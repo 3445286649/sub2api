@@ -559,6 +559,12 @@ func (s *OpenAIGatewayService) proxyOpenAIWSHTTPBridgeTurn(
 		if buildErr != nil {
 			return nil, buildErr
 		}
+		if account.Platform == PlatformOpenAI {
+			turnCtx := WithOpenAIImageGenerationRequest(ctx, actualModel, body)
+			if openAIImageRequestRejection(turnCtx, account, actualModel) != "" {
+				return nil, fmt.Errorf("image model is not available on this account")
+			}
+		}
 		resp, err = s.doOpenAIUpstream(upstreamReq, proxyURL, account)
 		if err != nil {
 			if upstreamCtx.Err() != nil {

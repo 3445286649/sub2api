@@ -4,12 +4,18 @@ package service
 
 import (
 	"context"
+	"io"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
+	coderws "github.com/coder/websocket"
+	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
+	"github.com/tidwall/gjson"
 )
 
 func imageRoutingTestAccount(id int64, models map[string]any) Account {
@@ -94,4 +100,50 @@ func TestOpenAIImagePermission403DoesNotDisableAccount(t *testing.T) {
 		require.Zero(t, repo.setErrorCalls)
 	}
 	require.False(t, isOpenAIImagePermissionError(http.StatusForbidden, []byte(`{"error":{"type":"permission_error","message":"Account disabled"}}`)))
+}
+
+func TestOpenAIWSHTTPBridgeRejectsUnmappedImageModelBeforeUpstream(t *testing.T) {
+	upstream := &httpUpstreamRecorder{}
+	svc := &OpenAIGatewayService{cfg: &config.Config{}, httpUpstream: upstream}
+	account := imageRoutingTestAccount(1, map[string]any{"gpt-5.1": "gpt-5.1"})
+	ginCtx, _ := gin.CreateTestContext(httptest.NewRecorder())
+	ginCtx.Request = httptest.NewRequest(http.MethodGet, "/v1/responses", nil)
+	payload := []byte(`{"type":"response.create","model":"gpt-5.1","tools":[{"type":"image_generation"}],"input":"draw"}`)
+
+	_, err := svc.proxyOpenAIWSHTTPBridgeTurn(context.Background(), ginCtx, &account, "sk-test", payload, len(payload), "gpt-5.1", "", "", "", "", 1, func([]byte) error { return nil })
+	require.ErrorContains(t, err, "image model is not available")
+	require.Nil(t, upstream.lastReq)
+}
+
+func TestOpenAIWSPassthroughRejectsUnmappedImageModelOnLaterTurn(t *testing.T) {
+	controlCtx, cancel := context.WithCancelCause(context.Background())
+	defer cancel(context.Canceled)
+	upstream := newStagedPassthroughConn()
+	account := passthroughLifecycleAccount()
+	account.Credentials["model_mapping"] = map[string]any{"gpt-5.1": "gpt-5.1"}
+	server, serverErr := startPassthroughLifecycleServer(t, controlCtx, newPassthroughLifecycleService(passthroughLifecycleConfig(), upstream), account)
+	defer server.Close()
+	client := dialPassthroughLifecycleClient(t, server)
+	defer func() { _ = client.CloseNow() }()
+	require.Equal(t, "response.create", strings.TrimSpace(gjson.GetBytes(requirePassthroughUpstreamWrite(t, upstream, time.Second), "type").String()))
+
+	upstream.Send(`{"type":"response.completed","response":{"id":"resp_text","model":"gpt-5.1","usage":{"input_tokens":1,"output_tokens":1}}}`)
+	_, err := readPassthroughLifecycleFrame(t, client, 3*time.Second)
+	require.NoError(t, err)
+	writeCtx, cancelWrite := context.WithTimeout(context.Background(), time.Second)
+	err = client.Write(writeCtx, coderws.MessageText, []byte(`{"type":"response.create","model":"gpt-5.1","tools":[{"type":"image_generation"}],"input":"draw"}`))
+	cancelWrite()
+	require.NoError(t, err)
+	upstream.Fail(io.EOF)
+	select {
+	case err := <-serverErr:
+		require.ErrorContains(t, err, "image model is not available")
+	case <-time.After(3 * time.Second):
+		t.Fatal("image turn was not rejected")
+	}
+	select {
+	case payload := <-upstream.writes:
+		t.Fatalf("rejected image turn reached upstream: %s", payload)
+	default:
+	}
 }
