@@ -814,8 +814,16 @@ func (s *AccountTestService) testOpenAIAccountConnection(c *gin.Context, account
 	// (post-#5641 semantics: compact_model_mapping is /responses/compact-only).
 	testModelID = account.GetMappedModel(testModelID)
 
-	// Route to image generation test if an image model is selected
-	if isOpenAIImageModel(testModelID) || isGeminiImageGenerationModel(testModelID) {
+	// Extra image models use the API-key Images path, with the same account grant.
+	extraImage := account.AllowsExtraImageModel(modelID) || account.AllowsExtraImageModel(testModelID)
+	if extraImage {
+		parsed := &OpenAIImagesRequest{Endpoint: openAIImagesGenerationsEndpoint, Model: firstNonEmptyString(modelID, testModelID)}
+		if err := parsed.ValidateAccountModels(account, ""); err != nil {
+			return s.sendErrorAndEnd(c, err.Error())
+		}
+	}
+	// Route to image generation test if an image model is selected.
+	if isOpenAIImageModel(testModelID) || isGeminiImageGenerationModel(testModelID) || extraImage {
 		imagePrompt := strings.TrimSpace(prompt)
 		if imagePrompt == "" {
 			imagePrompt = defaultOpenAIImageTestPrompt

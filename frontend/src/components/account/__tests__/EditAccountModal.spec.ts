@@ -352,6 +352,23 @@ describe('EditAccountModal', () => {
 
   afterEach(() => vi.useRealTimers())
 
+  it('round-trips and clears API-key image grants without changing other extra fields', async () => {
+    const account = buildAccount()
+    account.extra = { extra_image_models: ['my-nai'], extra_image_model_prefixes: ['nai-diffusion-'], unrelated: 'preserve' }
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    checkMixedChannelRiskMock.mockReset().mockResolvedValue({ has_risk: false })
+    const wrapper = mountModal(account)
+    expect(wrapper.get<HTMLTextAreaElement>('[data-testid="extra-image-model-ids"]').element.value).toBe('my-nai')
+    await wrapper.get('[data-testid="extra-image-model-ids"]').setValue('my-nai, other-image')
+    await wrapper.get('form#edit-account-form').trigger('submit.prevent')
+    const extra = updateAccountMock.mock.calls[0]?.[1]?.extra
+    expect(extra).toMatchObject({ extra_image_models: ['my-nai', 'other-image'], extra_image_model_prefixes: ['nai-diffusion-'], unrelated: 'preserve' })
+    await wrapper.get('[data-testid="extra-image-model-ids"]').setValue('')
+    await wrapper.get('[data-testid="extra-image-model-prefixes"]').setValue('')
+    await wrapper.get('form#edit-account-form').trigger('submit.prevent')
+    expect(updateAccountMock.mock.calls[1]?.[1]?.extra).toMatchObject({ extra_image_models: [], extra_image_model_prefixes: [], unrelated: 'preserve' })
+  })
+
   it('persists and clears custom Gemini image model labels', async () => {
     const account = { ...buildAccount(), platform: 'gemini' as const,
       extra: { image_generation_models: ['nano-banana-2'], quota_limit: 100 } }
