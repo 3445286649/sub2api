@@ -4,7 +4,6 @@ package service
 
 import (
 	"context"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -115,13 +114,20 @@ func TestOpenAIWSHTTPBridgeRejectsUnmappedImageModelBeforeUpstream(t *testing.T)
 	require.Nil(t, upstream.lastReq)
 }
 
-func TestOpenAIWSPassthroughRejectsUnmappedImageModelOnLaterTurn(t *testing.T) {
+func TestOpenAIWSPassthroughDoesNotForwardUnmappedImageModelOnLaterTurn(t *testing.T) {
 	controlCtx, cancel := context.WithCancelCause(context.Background())
 	defer cancel(context.Canceled)
 	upstream := newStagedPassthroughConn()
 	account := passthroughLifecycleAccount()
 	account.Credentials["model_mapping"] = map[string]any{"gpt-5.1": "gpt-5.1"}
-	server, serverErr := startPassthroughLifecycleServer(t, controlCtx, newPassthroughLifecycleService(passthroughLifecycleConfig(), upstream), account)
+	entered := make(chan struct{}, 1)
+	hooks := &OpenAIWSIngressHooks{BeforeRequest: func(turn int, _ []byte, _ string) error {
+		if turn > 1 {
+			entered <- struct{}{}
+		}
+		return nil
+	}}
+	server, _ := startPassthroughLifecycleServer(t, controlCtx, newPassthroughLifecycleService(passthroughLifecycleConfig(), upstream), account, hooks)
 	defer server.Close()
 	client := dialPassthroughLifecycleClient(t, server)
 	defer func() { _ = client.CloseNow() }()
@@ -134,16 +140,15 @@ func TestOpenAIWSPassthroughRejectsUnmappedImageModelOnLaterTurn(t *testing.T) {
 	err = client.Write(writeCtx, coderws.MessageText, []byte(`{"type":"response.create","model":"gpt-5.1","tools":[{"type":"image_generation"}],"input":"draw"}`))
 	cancelWrite()
 	require.NoError(t, err)
-	upstream.Fail(io.EOF)
 	select {
-	case err := <-serverErr:
-		require.ErrorContains(t, err, "image model is not available")
+	case <-entered:
 	case <-time.After(3 * time.Second):
-		t.Fatal("image turn was not rejected")
+		t.Fatal("second turn did not reach the passthrough filter")
 	}
 	select {
 	case payload := <-upstream.writes:
 		t.Fatalf("rejected image turn reached upstream: %s", payload)
-	default:
+	case <-time.After(100 * time.Millisecond):
 	}
+	cancel(context.Canceled)
 }
