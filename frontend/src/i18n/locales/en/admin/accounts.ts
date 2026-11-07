@@ -707,6 +707,10 @@ export default {
       },
       // OpenAI specific hints
       openai: {
+        extraImageModelsTitle: 'Extra image models (API Key)',
+        extraImageModelsExact: 'Exact model IDs',
+        extraImageModelsPrefixes: 'Model prefixes',
+        extraImageModelsHint: 'One model per line or comma-separated. Prefixes are case-sensitive and need no wildcard. Only this API Key account can generate with these models; image editing is excluded. Enable image generation in the group and configure an explicit image price before use.',
         baseUrlHint: 'Leave default for official OpenAI API',
         apiKeyHint: 'Your OpenAI API Key',
         oauthPassthrough: 'Auto passthrough (auth only)',

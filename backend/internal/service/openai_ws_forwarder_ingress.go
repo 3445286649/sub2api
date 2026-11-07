@@ -416,6 +416,12 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 		if imageIntent && !imageGenerationAllowed {
 			return openAIWSClientPayload{}, NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, ImageGenerationPermissionMessage(), nil)
 		}
+		if account.Platform == PlatformOpenAI {
+			turnCtx := WithOpenAIImageGenerationRequest(ctx, originalModel, normalized)
+			if reason := openAIImageRequestRejection(turnCtx, account, originalModel); reason != "" {
+				return openAIWSClientPayload{}, NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "image model is not available on this account", nil)
+			}
+		}
 		imageBillingModel := ""
 		imageSizeTier := ""
 		imageInputSize := ""

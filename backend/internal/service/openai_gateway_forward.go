@@ -22,6 +22,9 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 	ctx, tierSnapshot := freezeOpenAIGroupTier(ctx, account, gjson.GetBytes(body, "model").String())
 	defer func() { stampOpenAIGroupTier(forwardResult, tierSnapshot) }()
 	defer func() { stampGrokRejection(c, forwardResult) }()
+	if openAIImageRequestRejection(ctx, account, gjson.GetBytes(body, "model").String()) != "" {
+		return nil, fmt.Errorf("image model is not available on this account")
+	}
 	beginUpstreamResponseModelObservation(c)
 	ClearActualOpenAIUpstreamEndpoint(c)
 	if shouldForwardOpenAIResponsesViaRawChatCompletions(account) {

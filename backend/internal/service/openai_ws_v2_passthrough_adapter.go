@@ -813,6 +813,12 @@ func (s *OpenAIGatewayService) proxyResponsesWebSocketV2Passthrough(
 	usageMeta.captureRequestedReasoningEffort(originalFirstClientMessage, capturedSessionModel)
 	_, initialUpstreamModel := usageMeta.turnModels(initialRequestModel)
 	SetOpsUpstreamModel(c, initialUpstreamModel)
+	if account.Platform == PlatformOpenAI {
+		firstTurnCtx := WithOpenAIImageGenerationRequest(ctx, capturedSessionModel, firstClientMessage)
+		if openAIImageRequestRejection(firstTurnCtx, account, capturedSessionModel) != "" {
+			return NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "image model is not available on this account", nil)
+		}
+	}
 	wsURL, err := s.buildOpenAIResponsesWSURL(account)
 	if err != nil {
 		return fmt.Errorf("build ws url: %w", err)
@@ -1098,6 +1104,12 @@ func (s *OpenAIGatewayService) proxyResponsesWebSocketV2Passthrough(
 			}
 			if isResponseCreate && model != "" && model != strings.TrimSpace(gjson.GetBytes(payload, "model").String()) {
 				payload = s.ReplaceModelInBody(payload, model)
+			}
+			if isResponseCreate && account.Platform == PlatformOpenAI {
+				turnCtx := WithOpenAIImageGenerationRequest(ctx, model, payload)
+				if openAIImageRequestRejection(turnCtx, account, model) != "" {
+					return payload, nil, NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "image model is not available on this account", nil)
+				}
 			}
 			framePolicyCtx := ctx
 			if isResponseCreate {
