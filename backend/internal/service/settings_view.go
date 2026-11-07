@@ -18,6 +18,7 @@ type SystemSettings struct {
 	RegistrationEmailDomainQuotaEnabled bool
 	RegistrationIPLimitEnabled          bool
 	RegistrationEmailAliasBlockEnabled  bool // 屏蔽 Gmail 点号、+标签及域名尾点注册（默认开启）
+	LoginRateLimitEnabled               bool // 登录频率限制与失败 IP 封禁（默认开启）
 	PromoCodeEnabled                    bool
 	PasswordResetEnabled                bool
 	FrontendURL                         string
