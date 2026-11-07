@@ -197,6 +197,9 @@ export default {
         ipLimit: '同一 IP 注册上限',
         ipLimitHint:
           '开启后，同一 IPv4 地址或同一 IPv6 /64 网段累计最多注册 2 个账号，删号不退还额度，管理员代建账号不计入。开启前请确认 server.trusted_proxies 已正确配置，否则共用代理地址的用户会共用名额',
+        emailAliasBlock: '屏蔽邮箱别名注册',
+        emailAliasBlockHint:
+          '默认开启：拒绝 Gmail/Googlemail 用户名中带点号、邮箱中带 +标签、域名末尾带点号的地址注册（含第三方新用户注册）。其他域名用户名中的正常点号不受影响；已有账号仍可登录。关闭后仍会对同一邮箱的别名进行注册去重。',
         promoCode: '优惠码',
         promoCodeHint: '允许用户在注册时使用优惠码',
         invitationCode: '邀请码注册',

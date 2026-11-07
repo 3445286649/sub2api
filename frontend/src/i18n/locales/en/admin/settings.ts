@@ -197,6 +197,9 @@ export default {
         ipLimit: 'Registration IP Limit',
         ipLimitHint:
           'When enabled, one IPv4 address or one IPv6 /64 network can register at most 2 accounts in total. Deleting an account does not refund the quota, and accounts created by admins are not counted. Confirm server.trusted_proxies is configured correctly before enabling, otherwise users behind the same proxy address will share the quota',
+        emailAliasBlock: 'Block Email Alias Registration',
+        emailAliasBlockHint:
+          'Enabled by default: reject Gmail/Googlemail usernames containing dots, +tag addresses, and trailing domain dots, including new third-party accounts. Dots in usernames on other domains are allowed; existing accounts can still sign in. Disabling this switch keeps duplicate-inbox checks active.',
         promoCode: 'Promo Code',
         promoCodeHint: 'Allow users to use promo codes during registration',
         invitationCode: 'Invitation Code Registration',

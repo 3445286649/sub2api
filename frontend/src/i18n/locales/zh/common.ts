@@ -279,6 +279,7 @@ export default {
     emailDomainRegistrationLimit:
       '该邮箱域名无法注册新账户。请使用主流邮箱注册；如需使用企业邮箱，请联系客服添加域名白名单。',
     registrationIpLimit: '当前网络环境下已注册的账号数量达到上限，请联系客服处理。',
+    emailAliasNotAllowed: '不支持使用邮箱别名注册：请去掉 Gmail 用户名中的点号、+标签和域名末尾的点号后重试。',
     emailSuffixNotAllowed: '该邮箱域名不在允许注册范围内。',
     emailSuffixNotAllowedWithAllowed: '该邮箱域名不被允许。可用域名：{suffixes}',
     emailSuffixAllowedMore: '等 {count} 项',

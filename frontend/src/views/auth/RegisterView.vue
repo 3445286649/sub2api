@@ -1137,6 +1137,9 @@ function buildRegistrationErrorMessage(error: unknown, fallback: string): string
   if (extractApiErrorCode(error) === 'REGISTRATION_IP_LIMIT') {
     return t('auth.registrationIpLimit')
   }
+  if (extractApiErrorCode(error) === 'EMAIL_ALIAS_NOT_ALLOWED') {
+    return t('auth.emailAliasNotAllowed')
+  }
   return buildAuthErrorMessage(error, { fallback })
 }
 </script>

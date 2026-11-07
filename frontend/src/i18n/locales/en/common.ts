@@ -279,6 +279,7 @@ export default {
     emailDomainRegistrationLimit:
       'This email domain cannot register another account. Please use a mainstream email, or contact support to add your enterprise domain to the allowlist.',
     registrationIpLimit: 'The number of accounts registered from this network has reached the limit. Please contact support.',
+    emailAliasNotAllowed: 'Email aliases cannot be used to register. Remove dots from Gmail usernames, +tags and trailing domain dots, then try again.',
     emailSuffixNotAllowed: 'This email domain is not allowed for registration.',
     emailSuffixNotAllowedWithAllowed:
       'This email domain is not allowed. Allowed domains: {suffixes}',
