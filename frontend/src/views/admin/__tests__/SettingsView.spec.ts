@@ -375,6 +375,9 @@ const baseSettingsResponse = {
   registration_enabled: true,
   email_verify_enabled: false,
   registration_email_suffix_whitelist: [],
+  registration_ip_limit_enabled: false,
+  registration_email_alias_block_enabled: true,
+  login_rate_limit_enabled: true,
   promo_code_enabled: true,
   invitation_code_enabled: false,
   password_reset_enabled: false,
@@ -743,6 +746,46 @@ describe("admin SettingsView payment visible method controls", () => {
     await wrapper.find("form").trigger("submit.prevent");
     await flushPromises();
     expect(updateSettings.mock.calls[0]?.[0].infinite_canvas_enabled).toBe(!enabled);
+    wrapper.unmount();
+  });
+
+  it("loads and saves the independently merged feature switches together", async () => {
+    const loaded = {
+      registration_ip_limit_enabled: true,
+      registration_email_alias_block_enabled: false,
+      login_rate_limit_enabled: false,
+      balance_forecast_notify_enabled: true,
+    };
+    getSettings.mockResolvedValueOnce({ ...baseSettingsResponse, ...loaded });
+    const wrapper = mountView();
+    await flushPromises();
+    await openSecurityTab(wrapper);
+    const switches = [
+      ["registration_ip_limit_enabled", "admin.settings.registration.ipLimit"],
+      ["registration_email_alias_block_enabled", "admin.settings.registration.emailAliasBlock"],
+      ["login_rate_limit_enabled", "admin.settings.security.loginRateLimit"],
+      ["balance_forecast_notify_enabled", "admin.settings.balanceForecastNotify.enabled"],
+    ] as const;
+    for (const [key, label] of switches) {
+      if (key === "balance_forecast_notify_enabled") {
+        await wrapper.findAll("button").find(node => node.text().includes("admin.settings.tabs.email"))!.trigger("click");
+        await flushPromises();
+      }
+      const toggle = wrapper.findAll("input.toggle-stub").find(node =>
+        node.element.parentElement?.textContent?.includes(label),
+      );
+      expect(toggle, label).toBeDefined();
+      expect((toggle!.element as HTMLInputElement).checked).toBe(loaded[key]);
+      await toggle!.setValue(!loaded[key]);
+    }
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateSettings.mock.calls[0]?.[0]).toEqual(expect.objectContaining({
+      registration_ip_limit_enabled: false,
+      registration_email_alias_block_enabled: true,
+      login_rate_limit_enabled: true,
+      balance_forecast_notify_enabled: false,
+    }));
     wrapper.unmount();
   });
 
