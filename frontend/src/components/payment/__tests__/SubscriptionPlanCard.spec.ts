@@ -102,8 +102,8 @@ describe("SubscriptionPlanCard", () => {
     });
 
     const text = wrapper.text();
-    expect(text).toContain("payment.quotaReset.buyReset");
-    expect(text).toContain("payment.quotaReset.resetValue");
+    expect(text).toContain("Buy Reset");
+    expect(text).toContain("Reset Value");
     expect(text).not.toContain("Subscribe now");
     expect(text).not.toContain("Renew");
   });

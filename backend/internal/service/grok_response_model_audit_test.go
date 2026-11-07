@@ -208,7 +208,9 @@ func TestGrokResponseAuditChatRaw(t *testing.T) {
 			upstream := &httpUpstreamRecorder{resp: resp}
 			request := []byte(fmt.Sprintf(`{"model":"composer-2.5","messages":[{"role":"user","content":"hi"}],"stream":%t}`, tt.stream))
 			svc := &OpenAIGatewayService{cfg: rawChatCompletionsTestConfig(), httpUpstream: upstream}
-			result, err := svc.ForwardAsChatCompletions(context.Background(), c, grokAuditAPIKeyAccount(88600+int64(i)), request, "", "")
+			account := grokAuditAPIKeyAccount(88600 + int64(i))
+			account.Credentials["grok_upstream_protocol"] = GrokUpstreamProtocolOpenAIChatCompletions
+			result, err := svc.ForwardAsChatCompletions(context.Background(), c, account, request, "", "")
 			require.NoError(t, err)
 			require.Equal(t, "https://api.x.ai/v1/chat/completions", upstream.lastReq.URL.String())
 			require.Equal(t, "grok-composer-2.5-fast", result.UpstreamModel)
