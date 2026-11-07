@@ -79,7 +79,7 @@ func (s *GatewayService) buildUpstreamRequest(ctx context.Context, c *gin.Contex
 				targetURL = buildGrokAnthropicMessagesURL(validatedURL)
 				ctx = withGrokThirdPartyPublicNetworkValidation(ctx, account)
 			} else {
-				targetURL = validatedURL + "/v1/messages?beta=true"
+				targetURL = buildAnthropicMessagesURL(validatedURL)
 			}
 		}
 	} else if account.IsCustomBaseURLEnabled() {

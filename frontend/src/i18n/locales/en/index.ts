@@ -1,4 +1,5 @@
 import adminAccessKeys from './adminAccessKeys'
+import mcp from './mcp'
 import landing from './landing'
 import headerButtons from './headerButtons'
 import common from './common'
@@ -18,6 +19,7 @@ import { mergeLocaleFallback } from '../merge'
 const upstream = {
   ...headerButtons,
   adminAccessKeys,
+  mcp,
   ...landing,
   ...common,
   ...dashboard,

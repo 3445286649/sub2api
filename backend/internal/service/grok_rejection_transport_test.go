@@ -234,7 +234,7 @@ func TestGrokRejectionHTTPTransportInterceptsBeforePingFilter(t *testing.T) {
 	request, _ := http.NewRequest(http.MethodPost, "https://supe.example/v1/responses", nil)
 	response, err := s.doOpenAIUpstream(request, "", account, c)
 	require.NoError(t, err)
-	filtered := newGrokResponsesBillingPingFilterBody(response.Body, account, 1<<20)
+	filtered := newGrokResponsesBillingPingFilterBody(response.Body, account, 1<<20, s.cfg)
 	_, err = io.ReadAll(filtered)
 	require.NoError(t, err)
 	require.NoError(t, filtered.Close())
