@@ -6,6 +6,7 @@ import (
 
 	"github.com/Wei-Shaw/sub2api/internal/pkg/adminaccess"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
+	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/gin-gonic/gin"
 )
@@ -42,7 +43,7 @@ func (h *UserHandler) GetAccountRestrictions(c *gin.Context) {
 	if !ok {
 		return
 	}
-	restrictions, err := h.accountRestrictionRepo.GetByUserID(c.Request.Context(), userID)
+	restrictions, err := h.accountRestrictionRepo.GetActiveByUserID(c.Request.Context(), userID)
 	if err != nil {
 		response.ErrorFrom(c, err)
 		return
@@ -68,10 +69,16 @@ func (h *UserHandler) UpdateAccountRestrictions(c *gin.Context) {
 		response.BadRequest(c, "account_ids must be an array of at most 1000 account IDs (use [] to clear)")
 		return
 	}
+	// 变更前取库里的原始规则（含残留 ID），审计里才能看出这次到底动了什么。
+	before, beforeErr := h.accountRestrictionRepo.GetByUserID(c.Request.Context(), userID)
 	if err := h.accountRestrictionRepo.Replace(c.Request.Context(), userID, groupID, *req.AccountIDs); err != nil {
 		response.ErrorFrom(c, err)
 		return
 	}
 	h.authCacheInvalidator.InvalidateAuthCacheByUserID(c.Request.Context(), userID)
+	if beforeErr == nil {
+		middleware.SetAuditExtra(c, map[string]any{"before_count": len(before[groupID]), "before_ids": formatRestrictionIDs(before[groupID])})
+	}
+	middleware.SetAuditExtra(c, map[string]any{"after_count": len(*req.AccountIDs), "after_ids": formatRestrictionIDs(*req.AccountIDs)})
 	response.Success(c, gin.H{"account_ids": *req.AccountIDs})
 }

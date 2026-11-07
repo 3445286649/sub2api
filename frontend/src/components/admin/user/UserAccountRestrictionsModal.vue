@@ -11,14 +11,34 @@
       <template v-else>
         <div>
           <label for="restriction-group" class="input-label">{{ t('admin.users.accountRestrictions.group') }}</label>
-          <Select id="restriction-group" v-model="groupId" :aria-label="t('admin.users.accountRestrictions.group')" :options="groupOptions" :disabled="saving || dirty" :searchable="true" />
-          <p v-if="dirty" class="input-hint">{{ t('admin.users.accountRestrictions.unsaved') }}</p>
+          <Select id="restriction-group" :model-value="groupId" :aria-label="t('admin.users.accountRestrictions.group')" :options="groupOptions" :disabled="saving" :searchable="true" @update:model-value="requestGroupChange" />
+          <div v-if="pendingGroup !== null" role="alert" class="mt-2 space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200" data-test="switch-prompt">
+            <p>{{ t('admin.users.accountRestrictions.switchPending') }}</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="btn btn-primary" :disabled="saving" data-test="switch-save" @click="saveAndSwitch">{{ t('admin.users.accountRestrictions.saveAndSwitch') }}</button>
+              <button type="button" class="btn btn-secondary" :disabled="saving" data-test="switch-discard" @click="discardAndSwitch">{{ t('admin.users.accountRestrictions.discardAndSwitch') }}</button>
+              <button type="button" class="btn btn-secondary" :disabled="saving" data-test="switch-cancel" @click="cancelSwitch">{{ t('admin.users.accountRestrictions.cancelSwitch') }}</button>
+            </div>
+          </div>
         </div>
         <template v-if="groupId">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <p class="text-sm text-gray-600 dark:text-gray-300">{{ t('admin.users.accountRestrictions.selected', { count: selected.length }) }}</p>
-            <button type="button" class="btn btn-secondary" :disabled="saving || selected.length === 0" @click="selected = []">{{ t('admin.users.accountRestrictions.clear') }}</button>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="btn btn-secondary" :disabled="saving || accountsLoading || accounts.length === 0" @click="selectPage">{{ t('admin.users.accountRestrictions.selectPage') }}</button>
+              <button type="button" class="btn btn-secondary" :disabled="saving || accountsLoading || accounts.length === 0" @click="invertPage">{{ t('admin.users.accountRestrictions.invertPage') }}</button>
+              <button type="button" class="btn btn-secondary" :disabled="saving || selected.length === 0" @click="selected = []">{{ t('admin.users.accountRestrictions.clear') }}</button>
+            </div>
           </div>
+          <details v-if="selected.length > 0" class="rounded-lg border border-gray-200 p-3 dark:border-dark-600" data-test="blocked-summary">
+            <summary class="cursor-pointer text-sm text-gray-700 dark:text-gray-300">{{ t('admin.users.accountRestrictions.blockedSummary', { count: selected.length }) }}</summary>
+            <ul class="mt-2 max-h-40 space-y-1 overflow-y-auto">
+              <li v-for="id in selected" :key="id" class="flex items-center justify-between gap-2 text-xs text-gray-700 dark:text-gray-300">
+                <span class="min-w-0 break-all">#{{ id }} {{ knownAccounts[id]?.name ?? '' }}</span>
+                <button type="button" class="btn btn-secondary shrink-0" :disabled="saving" @click="unselect(id)">{{ t('admin.users.accountRestrictions.unblock') }}</button>
+              </li>
+            </ul>
+          </details>
           <form class="flex gap-2" @submit.prevent="searchAccounts">
             <input v-model="search" class="input min-w-0 flex-1" :aria-label="t('admin.users.accountRestrictions.search')" :placeholder="t('admin.users.accountRestrictions.search')" :disabled="saving" />
             <button type="submit" class="btn btn-secondary" :disabled="saving || accountsLoading">{{ t('common.search') }}</button>
@@ -35,6 +55,10 @@
               <span class="min-w-0 flex-1">
                 <span class="block break-all text-sm text-gray-900 dark:text-white">{{ account.name }}</span>
                 <span class="text-xs text-gray-500">#{{ account.id }} · {{ account.platform }} · {{ account.type }}</span>
+                <span v-if="account.status !== 'active'" class="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">{{ t('admin.users.accountRestrictions.accountStatus', { status: account.status }) }}</span>
+                <span v-if="!account.schedulable" class="ml-2 rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600 dark:bg-dark-700 dark:text-gray-300">{{ t('admin.users.accountRestrictions.unschedulable') }}</span>
+                <span v-if="account.parent_account_id" class="ml-2 rounded bg-blue-100 px-1.5 py-0.5 text-xs text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">{{ t('admin.users.accountRestrictions.childOf', { id: account.parent_account_id }) }}</span>
+                <span v-if="childCount(account.id) > 0" class="ml-2 rounded bg-blue-100 px-1.5 py-0.5 text-xs text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">{{ t('admin.users.accountRestrictions.hasChildren', { count: childCount(account.id) }) }}</span>
               </span>
               <span v-if="selected.includes(account.id)" class="shrink-0 text-xs text-red-600 dark:text-red-400">{{ t('admin.users.accountRestrictions.blocked') }}</span>
             </label>
@@ -75,6 +99,7 @@ const restrictions = ref<Record<number, number[]>>({})
 const groupId = ref<number | null>(null)
 const selected = ref<number[]>([])
 const accounts = ref<AccountListItem[]>([])
+const knownAccounts = ref<Record<number, AccountListItem>>({})
 const search = ref('')
 const appliedSearch = ref('')
 const page = ref(1)
@@ -95,7 +120,46 @@ const dirty = computed(() => {
 })
 
 function close() { if (!saving.value) emit('close') }
+function unselect(id: number) { selected.value = selected.value.filter(item => item !== id) }
+const MAX_BLOCKED = 1000
+function childCount(id: number) { return accounts.value.filter(account => account.parent_account_id === id).length }
+function selectPage() {
+  const merged = new Set(selected.value)
+  for (const account of accounts.value) {
+    if (merged.size >= MAX_BLOCKED) break
+    merged.add(account.id)
+  }
+  selected.value = [...merged]
+}
+function invertPage() {
+  const pageIds = new Set(accounts.value.map(account => account.id))
+  const kept = selected.value.filter(id => !pageIds.has(id))
+  const room = Math.max(0, MAX_BLOCKED - kept.length)
+  const flipped = accounts.value.filter(account => !selected.value.includes(account.id)).map(account => account.id).slice(0, room)
+  selected.value = [...kept, ...flipped]
+}
 function resetSelection() { selected.value = [...(restrictions.value[groupId.value!] || [])] }
+
+const pendingGroup = ref<number | null>(null)
+function requestGroupChange(value: string | number | boolean | null) {
+  const next = typeof value === 'number' ? value : null
+  if (next === null || next === groupId.value) return
+  if (dirty.value) { pendingGroup.value = next; return }
+  groupId.value = next
+}
+function cancelSwitch() { pendingGroup.value = null }
+function discardAndSwitch() {
+  const next = pendingGroup.value
+  pendingGroup.value = null
+  if (next !== null) groupId.value = next
+}
+async function saveAndSwitch() {
+  const next = pendingGroup.value
+  if (next === null) return
+  await save()
+  // 保存失败时 dirty 仍为 true，提示保留，已勾选的内容不丢。
+  if (!dirty.value) { pendingGroup.value = null; groupId.value = next }
+}
 
 async function initialize() {
   initialController?.abort()
@@ -106,6 +170,7 @@ async function initialize() {
   if (!props.show || !userId) return
   initialLoading.value = true
   loadError.value = ''
+  pendingGroup.value = null
   groupId.value = null
   selected.value = []
   groups.value = []
@@ -143,6 +208,7 @@ async function loadAccounts() {
     }, { signal: controller.signal })
     if (controller.signal.aborted) return
     accounts.value = result.items
+    for (const account of result.items) knownAccounts.value[account.id] = account
     total.value = result.total
   } catch {
     if (!controller.signal.aborted) accountsError.value = t('admin.users.accountRestrictions.loadError')

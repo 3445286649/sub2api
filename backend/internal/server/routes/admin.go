@@ -383,6 +383,9 @@ func registerUserManagementRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 	{
 		users.GET("", h.Admin.User.List)
 		users.GET("/:id", h.Admin.User.GetByID)
+		users.GET("/account-restrictions", h.Admin.User.ListAccountRestrictionOverview)
+		users.POST("/account-restrictions/remove", h.Admin.User.RemoveAccountRestrictions)
+		users.POST("/account-restrictions/batch", h.Admin.User.BatchAddAccountRestrictions)
 		users.GET("/:id/account-restrictions", h.Admin.User.GetAccountRestrictions)
 		users.PUT("/:id/groups/:group_id/account-restrictions", h.Admin.User.UpdateAccountRestrictions)
 		users.POST("/:id/auth-identities", h.Admin.User.BindAuthIdentity)

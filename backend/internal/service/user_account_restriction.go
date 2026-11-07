@@ -14,7 +14,15 @@ type UserAccountRestrictions map[int64][]int64
 
 type UserAccountRestrictionRepository interface {
 	GetByUserID(context.Context, int64) (UserAccountRestrictions, error)
+	// GetActiveByUserID 只返回账号仍属于该分组且未删除的规则，供管理端展示，避免残留 ID 卡住保存。
+	GetActiveByUserID(context.Context, int64) (UserAccountRestrictions, error)
 	Replace(context.Context, int64, int64, []int64) error
+	// List 是管理端总览：哪些用户在哪个分组屏蔽了哪个账号。
+	List(context.Context, UserAccountRestrictionFilter) ([]UserAccountRestrictionEntry, int64, error)
+	// Remove 按 (用户, 分组, 账号) 精确恢复，返回受影响的用户 ID 和删除条数。
+	Remove(context.Context, []UserAccountRestrictionKey) ([]int64, int64, error)
+	// AddBatch 给一批用户在同一分组屏蔽同一批账号，返回实际新增了规则的用户 ID。
+	AddBatch(context.Context, []int64, int64, []int64) ([]int64, error)
 }
 
 var ErrInvalidAccountRestriction = infraerrors.BadRequest("INVALID_ACCOUNT_RESTRICTION", "Every blocked account must belong to the selected group")

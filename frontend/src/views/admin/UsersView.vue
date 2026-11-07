@@ -263,6 +263,11 @@
               {{ t('admin.users.bulkDelete.action', { count: selectedCount }) }}
             </button>
 
+            <button type="button" class="btn btn-secondary flex-1 md:flex-initial" data-test="account-restriction-overview" @click="showRestrictionOverview = true">
+              <Icon name="key" size="md" class="mr-2" />
+              {{ t('admin.users.restrictionOverview.entry') }}
+            </button>
+
             <!-- Create User Button (full width on mobile, auto width on desktop) -->
             <button @click="showCreateModal = true" class="btn btn-primary flex-1 md:flex-initial">
               <Icon name="plus" size="md" class="mr-2" />
@@ -793,6 +798,7 @@
     <UserApiKeysModal :show="showApiKeysModal" :user="viewingUser" @close="closeApiKeysModal" />
     <UserAllowedGroupsModal :show="showAllowedGroupsModal" :user="allowedGroupsUser" @close="closeAllowedGroupsModal" @success="loadUsers" />
     <UserAccountRestrictionsModal :show="showAccountRestrictionsModal" :user="accountRestrictionsUser" @close="showAccountRestrictionsModal = false" />
+    <UserAccountRestrictionsOverviewModal :show="showRestrictionOverview" @close="showRestrictionOverview = false" />
     <UserBalanceModal :show="showBalanceModal" :user="balanceUser" :operation="balanceOperation" @close="closeBalanceModal" @success="loadUsers" />
     <UserBalanceHistoryModal :show="showBalanceHistoryModal" :user="balanceHistoryUser" @close="closeBalanceHistoryModal" @deposit="handleDepositFromHistory" @withdraw="handleWithdrawFromHistory" />
     <GroupReplaceModal :show="showGroupReplaceModal" :user="groupReplaceUser" :old-group="groupReplaceOldGroup" :all-groups="allGroups" @close="closeGroupReplaceModal" @success="loadUsers" />
@@ -837,6 +843,7 @@ import UserPlatformQuotaModal from '@/components/admin/user/UserPlatformQuotaMod
 import UserApiKeysModal from '@/components/admin/user/UserApiKeysModal.vue'
 import UserAllowedGroupsModal from '@/components/admin/user/UserAllowedGroupsModal.vue'
 import UserAccountRestrictionsModal from '@/components/admin/user/UserAccountRestrictionsModal.vue'
+import UserAccountRestrictionsOverviewModal from '@/components/admin/user/UserAccountRestrictionsOverviewModal.vue'
 import UserBalanceModal from '@/components/admin/user/UserBalanceModal.vue'
 import UserBalanceHistoryModal from '@/components/admin/user/UserBalanceHistoryModal.vue'
 import GroupReplaceModal from '@/components/admin/user/GroupReplaceModal.vue'
@@ -1548,6 +1555,7 @@ const handleClickOutside = (event: MouseEvent) => {
 // Allowed groups modal state
 const showAllowedGroupsModal = ref(false)
 const showAccountRestrictionsModal = ref(false)
+const showRestrictionOverview = ref(false)
 const accountRestrictionsUser = ref<AdminUser | null>(null)
 const allowedGroupsUser = ref<AdminUser | null>(null)
 

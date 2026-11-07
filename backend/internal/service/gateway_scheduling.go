@@ -653,6 +653,7 @@ func (s *GatewayService) SelectAccountWithLoadAwareness(ctx context.Context, gro
 	)
 	candidates := make([]*Account, 0, len(accounts))
 	channelRestrictedCount := 0
+	userRestrictedCount := 0
 	for i := range accounts {
 		acc := &accounts[i]
 		if isExcluded(acc.ID) {
@@ -677,6 +678,11 @@ func (s *GatewayService) SelectAccountWithLoadAwareness(ctx context.Context, gro
 			channelRestrictedCount++
 			continue
 		}
+		// 用户级分组账号限制单独计数，排查“无可用账号”时能分清是账号池问题还是限制导致的。
+		if !userAccountAllowed(ctx, acc) {
+			userRestrictedCount++
+			continue
+		}
 		if !s.isAccountSchedulableForModelSelection(ctx, acc, requestedModel) {
 			continue
 		}
@@ -696,6 +702,13 @@ func (s *GatewayService) SelectAccountWithLoadAwareness(ctx context.Context, gro
 	}
 
 	if len(candidates) == 0 {
+		if userRestrictedCount > 0 {
+			slog.Warn("user account restriction removed all candidates",
+				"group_id", derefGroupID(groupID),
+				"model", requestedModel,
+				"user_restricted_accounts", userRestrictedCount,
+				"total_accounts", len(accounts))
+		}
 		if channelRestrictedCount > 0 {
 			slog.Warn("channel pricing restriction blocked request",
 				"group_id", derefGroupID(groupID),

@@ -40,6 +40,19 @@ func (s *restrictionStoreStub) Replace(_ context.Context, _ int64, group int64, 
 	return nil
 }
 
+func (s *restrictionStoreStub) GetActiveByUserID(ctx context.Context, id int64) (service.UserAccountRestrictions, error) {
+	return s.GetByUserID(ctx, id)
+}
+func (s *restrictionStoreStub) List(context.Context, service.UserAccountRestrictionFilter) ([]service.UserAccountRestrictionEntry, int64, error) {
+	return nil, 0, s.err
+}
+func (s *restrictionStoreStub) Remove(context.Context, []service.UserAccountRestrictionKey) ([]int64, int64, error) {
+	return nil, 0, s.err
+}
+func (s *restrictionStoreStub) AddBatch(context.Context, []int64, int64, []int64) ([]int64, error) {
+	return nil, s.err
+}
+
 type restrictionInvalidatorStub struct {
 	service.APIKeyAuthCacheInvalidator
 	users []int64

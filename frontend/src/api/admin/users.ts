@@ -418,9 +418,81 @@ export async function updateAccountRestrictions(id: number, groupId: number, acc
   return data
 }
 
+export interface AccountRestrictionEntry {
+  user_id: number
+  user_email: string
+  user_status: string
+  group_id: number
+  group_name: string
+  group_platform: string
+  account_id: number
+  account_name: string
+  account_platform: string
+  account_status: string
+  account_schedulable: boolean
+  stale: boolean
+  created_at: string
+}
+
+export interface AccountRestrictionKey {
+  user_id: number
+  group_id: number
+  account_id: number
+}
+
+export interface AccountRestrictionOverviewParams {
+  user_id?: number
+  group_id?: number
+  account_id?: number
+  search?: string
+  stale_only?: boolean
+  page?: number
+  page_size?: number
+}
+
+export interface AccountRestrictionOverview {
+  items: AccountRestrictionEntry[]
+  total: number
+  page: number
+  page_size: number
+}
+
+export async function listAccountRestrictionOverview(
+  params: AccountRestrictionOverviewParams,
+  signal?: AbortSignal
+): Promise<AccountRestrictionOverview> {
+  const { data } = await apiClient.get<AccountRestrictionOverview>('/admin/users/account-restrictions', { params, signal })
+  return data
+}
+
+export async function removeAccountRestrictions(
+  keys: AccountRestrictionKey[]
+): Promise<{ removed: number; affected_user_ids: number[] }> {
+  const { data } = await apiClient.post<{ removed: number; affected_user_ids: number[] }>(
+    '/admin/users/account-restrictions/remove',
+    { keys }
+  )
+  return data
+}
+
+export async function batchAddAccountRestrictions(
+  userIds: number[],
+  groupId: number,
+  accountIds: number[]
+): Promise<{ affected_user_ids: number[] }> {
+  const { data } = await apiClient.post<{ affected_user_ids: number[] }>(
+    '/admin/users/account-restrictions/batch',
+    { user_ids: userIds, group_id: groupId, account_ids: accountIds }
+  )
+  return data
+}
+
 export const usersAPI = {
   getAccountRestrictions,
   updateAccountRestrictions,
+  listAccountRestrictionOverview,
+  removeAccountRestrictions,
+  batchAddAccountRestrictions,
   list,
   getById,
   create,
