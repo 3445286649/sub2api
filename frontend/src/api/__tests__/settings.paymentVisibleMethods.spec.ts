@@ -16,6 +16,10 @@ describe('admin settings payment visible method helpers', () => {
     expect(normalizePaymentVisibleMethodSource('alipay', 'jianpay')).toBe('jianpay_alipay')
     expect(normalizePaymentVisibleMethodSource('wxpay', 'jianpay')).toBe('jianpay_wxpay')
     expect(normalizePaymentVisibleMethodSource('alipay', 'jianpay_wxpay')).toBe('')
+    expect(normalizePaymentVisibleMethodSource('alipay', 'gateway_fiat')).toBe('gateway_fiat_alipay')
+    expect(normalizePaymentVisibleMethodSource('wxpay', 'gateway_fiat')).toBe('gateway_fiat_wxpay')
+    expect(normalizePaymentVisibleMethodSource('alipay', 'loucer')).toBe('loucer')
+    expect(normalizePaymentVisibleMethodSource('wxpay', 'loucer')).toBe('loucer')
 
     expect(normalizePaymentVisibleMethodSource('wxpay', 'official')).toBe('official_wxpay')
     expect(normalizePaymentVisibleMethodSource('wxpay', 'wechat')).toBe('official_wxpay')
@@ -25,6 +29,7 @@ describe('admin settings payment visible method helpers', () => {
   it('rejects unknown or cross-method source values', () => {
     expect(normalizePaymentVisibleMethodSource('alipay', 'official_wxpay')).toBe('')
     expect(normalizePaymentVisibleMethodSource('wxpay', 'official_alipay')).toBe('')
+    expect(normalizePaymentVisibleMethodSource('alipay', 'gateway_fiat_wxpay')).toBe('')
     expect(normalizePaymentVisibleMethodSource('alipay', 'unknown')).toBe('')
     expect(normalizePaymentVisibleMethodSource('wxpay', null)).toBe('')
   })
@@ -48,6 +53,8 @@ describe('admin settings payment visible method helpers', () => {
       },
       { value: 'zhifufm_alipay', labelZh: '支付FM 支付宝', labelEn: 'FM Alipay' },
       { value: 'jianpay_alipay', labelZh: '简付 支付宝', labelEn: 'JianPay Alipay' },
+      { value: 'loucer', labelZh: 'Loucer收款平台', labelEn: 'Loucer Payment Platform' },
+      { value: 'gateway_fiat_alipay', labelZh: '聚合网关 支付宝', labelEn: 'Gateway Alipay' },
     ])
 
     expect(getPaymentVisibleMethodSourceOptions('wxpay')).toEqual([
@@ -68,6 +75,8 @@ describe('admin settings payment visible method helpers', () => {
       },
       { value: 'zhifufm_wxpay', labelZh: '支付FM 微信', labelEn: 'FM WeChat Pay' },
       { value: 'jianpay_wxpay', labelZh: '简付 微信', labelEn: 'JianPay WeChat Pay' },
+      { value: 'loucer', labelZh: 'Loucer收款平台', labelEn: 'Loucer Payment Platform' },
+      { value: 'gateway_fiat_wxpay', labelZh: '聚合网关 微信', labelEn: 'Gateway WeChat Pay' },
     ])
   })
 })

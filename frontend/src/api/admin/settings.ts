@@ -138,7 +138,10 @@ export type PaymentVisibleMethodSource =
   | "zhifufm_alipay"
   | "zhifufm_wxpay"
   | "jianpay_alipay"
-  | "jianpay_wxpay";
+  | "jianpay_wxpay"
+  | "gateway_fiat_alipay"
+  | "gateway_fiat_wxpay"
+  | "loucer";
 export type WeChatConnectMode = "open" | "mp" | "mobile";
 
 export interface PaymentVisibleMethodSourceOption {
@@ -182,6 +185,8 @@ const PAYMENT_VISIBLE_METHOD_SOURCE_OPTIONS: Record<
     },
     { value: "zhifufm_alipay", labelZh: "支付FM 支付宝", labelEn: "FM Alipay" },
     { value: "jianpay_alipay", labelZh: "简付 支付宝", labelEn: "JianPay Alipay" },
+    { value: "loucer", labelZh: "Loucer收款平台", labelEn: "Loucer Payment Platform" },
+    { value: "gateway_fiat_alipay", labelZh: "聚合网关 支付宝", labelEn: "Gateway Alipay" },
   ],
   wxpay: [
     { value: "", labelZh: "未配置", labelEn: "Not configured" },
@@ -197,6 +202,8 @@ const PAYMENT_VISIBLE_METHOD_SOURCE_OPTIONS: Record<
     },
     { value: "zhifufm_wxpay", labelZh: "支付FM 微信", labelEn: "FM WeChat Pay" },
     { value: "jianpay_wxpay", labelZh: "简付 微信", labelEn: "JianPay WeChat Pay" },
+    { value: "loucer", labelZh: "Loucer收款平台", labelEn: "Loucer Payment Platform" },
+    { value: "gateway_fiat_wxpay", labelZh: "聚合网关 微信", labelEn: "Gateway WeChat Pay" },
   ],
 };
 const PAYMENT_VISIBLE_METHOD_SOURCE_ALIASES: Record<
@@ -214,6 +221,9 @@ const PAYMENT_VISIBLE_METHOD_SOURCE_ALIASES: Record<
     zhifufm_alipay: "zhifufm_alipay",
     jianpay: "jianpay_alipay",
     jianpay_alipay: "jianpay_alipay",
+    loucer: "loucer",
+    gateway_fiat: "gateway_fiat_alipay",
+    gateway_fiat_alipay: "gateway_fiat_alipay",
   },
   wxpay: {
     official_wxpay: "official_wxpay",
@@ -227,6 +237,9 @@ const PAYMENT_VISIBLE_METHOD_SOURCE_ALIASES: Record<
     zhifufm_wxpay: "zhifufm_wxpay",
     jianpay: "jianpay_wxpay",
     jianpay_wxpay: "jianpay_wxpay",
+    loucer: "loucer",
+    gateway_fiat: "gateway_fiat_wxpay",
+    gateway_fiat_wxpay: "gateway_fiat_wxpay",
   },
 };
 const WECHAT_CONNECT_MODE_OPTIONS: WeChatConnectModeOption[] = [
