@@ -166,6 +166,8 @@ export function buildCreateOrderPayload(input: BuildCreateOrderPayloadInput): Cr
   if (visibleMethod === 'usdt_gateway') {
     payload.crypto_network = input.cryptoNetwork
     payload.client_request_id = input.clientRequestId
+  } else if ((visibleMethod === 'alipay' || visibleMethod === 'wxpay') && input.clientRequestId) {
+    payload.client_request_id = input.clientRequestId
   }
 
   return payload
@@ -251,6 +253,9 @@ export function decidePaymentLaunch(
 
   const normalizedPaymentMode = baseState.paymentMode.trim().toLowerCase()
   if (visibleMethod === 'usdt_gateway') {
+    if (normalizedPaymentMode === 'popup' && baseState.payUrl) {
+      return { kind: 'redirect_waiting', paymentState: baseState, recovery: baseState }
+    }
     return { kind: 'qr_waiting', paymentState: baseState, recovery: baseState }
   }
   // When forceQRCode is on for alipay, treat the device as desktop so the mobile-redirect

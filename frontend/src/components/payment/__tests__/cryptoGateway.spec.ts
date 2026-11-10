@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { clearCryptoPaymentIntent, cryptoPaymentRequestId, cryptoTransactionUrl, gatewaySubscriptionPrice, supportedCryptoNetworks } from '../cryptoGateway'
+import { clearCryptoPaymentIntent, clearFiatPaymentIntent, cryptoPaymentRequestId, fiatPaymentRequestId, cryptoTransactionUrl, gatewaySubscriptionPrice, supportedCryptoNetworks } from '../cryptoGateway'
 import { buildCreateOrderPayload, decidePaymentLaunch } from '../paymentFlow'
 
 describe('crypto gateway boundaries', () => {
@@ -47,10 +47,24 @@ describe('crypto gateway boundaries', () => {
     expect(storage.getItem('payment.crypto.intent.8')).toBeNull()
   })
 
+  it('reuses a fiat request ID for the same visible payment intent', () => {
+    const storage = window.localStorage
+    storage.clear()
+    const intent = { amount: 12.34, paymentType: 'alipay', orderType: 'balance' }
+    const id = fiatPaymentRequestId(storage, 8, intent, () => '11111111-1111-4111-8111-111111111111')
+    expect(fiatPaymentRequestId(storage, 8, intent, () => { throw new Error('must reuse') })).toBe(id)
+    expect(fiatPaymentRequestId(storage, 8, { ...intent, paymentType: 'wxpay' }, () => '22222222-2222-4222-8222-222222222222')).not.toBe(id)
+    clearFiatPaymentIntent(storage, 8)
+    expect(storage.getItem('payment.gateway_fiat.intent.8')).toBeNull()
+    expect(buildCreateOrderPayload({ amount: 12.34, paymentType: 'alipay', orderType: 'balance', isMobile: false,
+      isWechatBrowser: false, clientRequestId: id })).toMatchObject({ payment_type: 'alipay', client_request_id: id })
+  })
+
   it('sends network and request ID only for the gateway and enters recovery without a QR response', () => {
     const input = { amount: 12, paymentType: 'usdt_gateway', orderType: 'balance' as const, isMobile: false, isWechatBrowser: false, cryptoNetwork: 'tron_mainnet' as const, clientRequestId: '11111111-1111-4111-8111-111111111111' }
     expect(buildCreateOrderPayload(input)).toMatchObject({ payment_type: 'usdt_gateway', crypto_network: 'tron_mainnet', client_request_id: input.clientRequestId })
     expect(buildCreateOrderPayload({ ...input, paymentType: 'usdt_bsc' })).not.toHaveProperty('crypto_network')
+    expect(buildCreateOrderPayload({ ...input, paymentType: 'usdt_bsc' })).not.toHaveProperty('client_request_id')
     const result = decidePaymentLaunch({ order_id: 8, amount: 12, pay_amount: 12, fee_rate: 0, expires_at: '2099-01-01T00:00:00Z', create_stage: 'unknown' }, { visibleMethod: 'usdt_gateway', orderType: 'balance', isMobile: false })
     expect(result.kind).toBe('qr_waiting')
     expect(result.paymentState.createStage).toBe('unknown')

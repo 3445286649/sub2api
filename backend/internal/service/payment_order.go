@@ -72,6 +72,13 @@ func (s *PaymentService) CreateOrder(ctx context.Context, req CreateOrderRequest
 			return s.resumeBepusdtCreation(ctx, existing)
 		}
 	}
+	if req.ClientRequestID != "" && req.PaymentType != payment.TypeUSDTGateway {
+		if existing, err := s.findGatewayFiatRequest(ctx, req); err != nil {
+			return nil, err
+		} else if existing != nil {
+			return s.resumeGatewayFiatCreation(ctx, existing, req)
+		}
+	}
 	if s.notificationEmailService != nil {
 		s.notificationEmailService.RememberRecipientLocale(ctx, req.UserID, user.Email, req.Locale)
 	}
@@ -113,6 +120,9 @@ func (s *PaymentService) CreateOrder(ctx context.Context, req CreateOrderRequest
 	if err := s.validateSelectedCreateOrderInstance(ctx, req, sel); err != nil {
 		return nil, err
 	}
+	if sel.ProviderKey != payment.ProviderGatewayFiat && req.PaymentType != payment.TypeUSDTGateway {
+		req.ClientRequestID = ""
+	}
 	selectedCurrency := payment.DefaultPaymentCurrency
 	if sel != nil {
 		selectedCurrency = paymentProviderConfigCurrency(sel.ProviderKey, sel.Config)
@@ -140,16 +150,24 @@ func (s *PaymentService) CreateOrder(ctx context.Context, req CreateOrderRequest
 				return s.resumeBepusdtCreation(ctx, existing)
 			}
 		}
+		if req.ClientRequestID != "" && dbent.IsConstraintError(err) {
+			if existing, lookupErr := s.findGatewayFiatRequest(ctx, req); lookupErr == nil && existing != nil {
+				return s.resumeGatewayFiatCreation(ctx, existing, req)
+			}
+		}
 		return nil, err
 	}
 	if req.PaymentType == payment.TypeUSDTGateway {
 		return s.resumeBepusdtCreation(ctx, order)
 	}
+	if sel.ProviderKey == payment.ProviderGatewayFiat {
+		return s.resumeGatewayFiatCreation(ctx, order, req)
+	}
 	resp, err := s.invokeProvider(ctx, order, req, cfg, limitAmount, payAmountStr, payAmount, plan, sel)
 	if err != nil {
 		// An upstream timeout does not prove that no JianPay order was created.
 		// Keep it reconcilable by its original merchant order number.
-		if sel.ProviderKey == payment.ProviderJianPay {
+		if sel.ProviderKey == payment.ProviderJianPay || sel.ProviderKey == payment.ProviderGatewayFiat {
 			s.writeAuditLog(ctx, order.ID, "PAYMENT_CREATION_UNCONFIRMED", sel.ProviderKey, map[string]any{"detail": "query the original order before retrying"})
 			return nil, infraerrors.ServiceUnavailable("PAYMENT_CREATION_UNCONFIRMED", "支付状态暂未确认，请先在订单记录中核验原订单，避免重复下单").WithMetadata(map[string]string{"order_id": strconv.FormatInt(order.ID, 10)})
 		}
@@ -221,7 +239,7 @@ func (s *PaymentService) createOrderInTx(ctx context.Context, req CreateOrderReq
 		return nil, fmt.Errorf("begin transaction: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	if sel != nil && (isCryptoProviderKey(sel.ProviderKey) || sel.ProviderKey == payment.ProviderJianPay) {
+	if sel != nil && (isCryptoProviderKey(sel.ProviderKey) || sel.ProviderKey == payment.ProviderJianPay || sel.ProviderKey == payment.ProviderGatewayFiat) {
 		id, e := strconv.ParseInt(sel.InstanceID, 10, 64)
 		if e != nil {
 			return nil, e
@@ -274,6 +292,9 @@ func (s *PaymentService) createOrderInTx(ctx context.Context, req CreateOrderReq
 			}
 			providerSnapshot[payment.ProviderBepusdt].(map[string]any)["plan_currency"] = planCurrency
 		}
+	}
+	if sel != nil && sel.ProviderKey == payment.ProviderGatewayFiat {
+		providerSnapshot = buildGatewayFiatInitialSnapshot(sel, req, outTradeNo, payAmount, exp)
 	}
 	selectedInstanceID := ""
 	selectedProviderKey := ""
@@ -388,6 +409,9 @@ func buildPaymentOrderProviderSnapshot(sel *payment.InstanceSelection, req Creat
 	providerKey := strings.TrimSpace(sel.ProviderKey)
 	if providerKey != "" {
 		snapshot["provider_key"] = providerKey
+		if sel.Config["platformProvider"] == payment.ProviderLoucer {
+			snapshot["platform_provider_key"] = payment.ProviderLoucer
+		}
 	}
 
 	paymentMode := strings.TrimSpace(sel.PaymentMode)
@@ -422,6 +446,11 @@ func buildPaymentOrderProviderSnapshot(sel *payment.InstanceSelection, req Creat
 		snapshot["merchant_id"] = strings.TrimSpace(sel.Config["clientNo"])
 		snapshot["currency"] = payment.DefaultPaymentCurrency
 		snapshot["payment_method"] = req.PaymentType
+	}
+	if providerKey == payment.ProviderGatewayFiat {
+		snapshot["merchant_id"] = strings.TrimSpace(sel.Config["merchantId"])
+		snapshot["currency"] = payment.DefaultPaymentCurrency
+		snapshot["payment_method"] = strings.TrimSpace(sel.Config["channelMethod"])
 	}
 	if providerKey == payment.TypeStripe {
 		snapshot["currency"] = paymentProviderConfigCurrency(providerKey, sel.Config)
@@ -486,7 +515,7 @@ func (s *PaymentService) selectCreateOrderInstance(ctx context.Context, req Crea
 	if sel == nil {
 		return nil, infraerrors.TooManyRequests("NO_AVAILABLE_INSTANCE", "no_available_instance")
 	}
-	return sel, nil
+	return loucerRuntimeSelection(sel, req.PaymentType)
 }
 
 func (s *PaymentService) prepareCreateOrderSelectionContext(ctx context.Context, req CreateOrderRequest) (context.Context, error) {
@@ -581,6 +610,9 @@ func (s *PaymentService) invokeProvider(ctx context.Context, order *dbent.Paymen
 		providerReq.Amount = intent.FiatAmount
 		providerReq.CryptoNetwork = intent.Network
 		providerReq.ExpiresAt = intent.ExpiresAt
+	}
+	if sel.ProviderKey == payment.ProviderGatewayFiat {
+		providerReq.ExpiresAt = order.ExpiresAt.UTC().Truncate(time.Second).Format(time.RFC3339)
 	}
 	providerReq.AlipayMobilePrecreate = shouldUseAlipayMobilePrecreate(req, cfg, sel)
 	finishProviderCall := servertiming.ObserveDependency(ctx, "payment")
@@ -729,7 +761,8 @@ func (s *PaymentService) maybeBuildWeChatOAuthRequiredResponse(ctx context.Conte
 }
 
 func (s *PaymentService) maybeBuildWeChatOAuthRequiredResponseForSelection(ctx context.Context, req CreateOrderRequest, amount, payAmount, feeRate float64, sel *payment.InstanceSelection) (*CreateOrderResponse, error) {
-	if sel != nil && sel.ProviderKey != "" && sel.ProviderKey != payment.TypeWxpay {
+	if sel != nil && sel.ProviderKey != "" && sel.ProviderKey != payment.TypeWxpay &&
+		!(sel.ProviderKey == payment.ProviderGatewayFiat && sel.Config["channelMethod"] == "wx_jsapi") {
 		return nil, nil
 	}
 	if strings.TrimSpace(req.OpenID) != "" || !req.IsWeChatBrowser || payment.GetBasePaymentType(req.PaymentType) != payment.TypeWxpay {
@@ -768,6 +801,18 @@ func (s *PaymentService) buildWeChatOAuthRequiredResponse(ctx context.Context, r
 }
 
 func (s *PaymentService) validateSelectedCreateOrderInstance(ctx context.Context, req CreateOrderRequest, sel *payment.InstanceSelection) error {
+	if sel != nil && sel.ProviderKey == payment.ProviderGatewayFiat && provider.GatewayFiatMethodType(sel.Config["channelMethod"]) != payment.GetBasePaymentType(req.PaymentType) {
+		return infraerrors.BadRequest("INVALID_PAYMENT_METHOD", "gateway fiat channel method does not match requested payment type")
+	}
+	if sel != nil && sel.ProviderKey == payment.ProviderGatewayFiat && sel.Config["channelMethod"] == "wx_jsapi" {
+		expectedAppID, _, err := s.getWeChatPaymentOAuthCredential(ctx)
+		if err != nil {
+			return err
+		}
+		if sel.Config["wxAppId"] == "" || sel.Config["wxAppId"] != expectedAppID {
+			return infraerrors.BadRequest("INVALID_PAYMENT_METHOD", "gateway JSAPI AppID does not match SubAPI OAuth AppID")
+		}
+	}
 	if !requiresWeChatJSAPICompatibleSelection(req, sel) {
 		return nil
 	}
@@ -864,6 +909,10 @@ func classifyCreatePaymentError(req CreateOrderRequest, providerKey string, err 
 }
 
 func buildCreateOrderResponse(order *dbent.PaymentOrder, req CreateOrderRequest, payAmount float64, sel *payment.InstanceSelection, pr *payment.CreatePaymentResponse, resultType payment.CreatePaymentResultType) *CreateOrderResponse {
+	mode := sel.PaymentMode
+	if resolved := pr.Metadata["payment_mode"]; resolved == "popup" || resolved == "qrcode" {
+		mode = resolved
+	}
 	return &CreateOrderResponse{
 		OrderID:        order.ID,
 		Amount:         order.Amount,
@@ -890,7 +939,7 @@ func buildCreateOrderResponse(order *dbent.PaymentOrder, req CreateOrderRequest,
 		JSAPI:          pr.JSAPI,
 		JSAPIPayload:   pr.JSAPI,
 		ExpiresAt:      order.ExpiresAt,
-		PaymentMode:    sel.PaymentMode,
+		PaymentMode:    mode,
 		BonusAmount:    order.BonusAmount,
 	}
 }
@@ -977,6 +1026,14 @@ func (s *PaymentService) GetOrder(ctx context.Context, orderID, userID int64) (*
 		_ = s.reconcileBepusdtOrder(ctx, o)
 		if fresh, err := s.entClient.PaymentOrder.Get(ctx, o.ID); err == nil {
 			o = fresh
+		}
+	}
+	if psStringValue(o.ProviderKey) == payment.ProviderGatewayFiat && o.PaidAt == nil && bepusdtVerifyAllowed(o.ID, time.Now()) {
+		result := s.reconcilePaid(ctx, o)
+		if result == checkPaidResultAlreadyPaid {
+			if fresh, err := s.entClient.PaymentOrder.Get(ctx, o.ID); err == nil {
+				o = fresh
+			}
 		}
 	}
 	return s.attachFMReviewStatus(ctx, o), nil

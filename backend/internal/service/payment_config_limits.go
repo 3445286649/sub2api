@@ -243,6 +243,9 @@ func pcGroupByPaymentType(instances []*dbent.PaymentProviderInstance) map[string
 	}
 	for _, inst := range instances {
 		// Stripe provider: all sub-types → single "stripe" group
+		if inst.ProviderKey == payment.ProviderLoucer && strings.TrimSpace(inst.SupportedTypes) != "" && payment.InstanceSupportsType(inst.SupportedTypes, payment.TypeUSDTGateway) {
+			add(payment.TypeUSDTGateway, inst)
+		}
 		if inst.ProviderKey == payment.ProviderBepusdt {
 			if payment.InstanceSupportsType(inst.SupportedTypes, payment.TypeUSDTGateway) {
 				add(payment.TypeUSDTGateway, inst)

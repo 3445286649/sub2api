@@ -422,3 +422,33 @@ describe('PaymentProviderDialog payment guide', () => {
     expect(wrapper.emitted('save')).toBeUndefined()
   })
 })
+
+
+describe('Loucer platform configuration', () => {
+  it('saves one credential set with independent method and presentation settings', async () => {
+    const wrapper = mountDialog()
+    ;(wrapper.vm as unknown as {reset:(key:string)=>void}).reset('loucer')
+    await nextTick()
+    const set = async (key:string,value:string) => wrapper.get(`[data-test="provider-config-${key}"]`).setValue(value)
+    expect(wrapper.text()).toContain('Loucer收款平台')
+    expect(wrapper.findAll('select')).toHaveLength(3)
+    const selects = wrapper.findAll('select')
+    await selects[0]!.setValue('popup')
+    await selects[1]!.setValue('qrcode')
+    await selects[2]!.setValue('popup')
+    // Public form controls expose the configured fields, and never ask which
+    // upstream merchant or FM/JianPay method should receive the payment.
+    expect(wrapper.find('[data-test="provider-config-channelMethod"]').exists()).toBe(false)
+    await set('apiUrl','https://pay.example')
+    await set('merchantId','merchant-test')
+    await set('keyId','primary')
+    await set('apiSecret','a'.repeat(32))
+    await set('callbackSecret','b'.repeat(32))
+    await wrapper.get('form').trigger('submit')
+    const payload = wrapper.emitted('save')?.[0]?.[0] as {provider_key:string;config:Record<string,string>;supported_types:string[]}
+    expect(payload.provider_key).toBe('loucer')
+    expect(payload.supported_types).toEqual(['alipay','wxpay','usdt_gateway'])
+    expect(payload.config).toMatchObject({merchantId:'merchant-test',alipayMode:'popup',wxpayMode:'qrcode',usdt_gatewayMode:'popup'})
+    wrapper.unmount()
+  })
+})

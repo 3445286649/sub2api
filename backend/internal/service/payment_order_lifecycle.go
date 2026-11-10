@@ -12,6 +12,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/paymentauditlog"
 	"github.com/Wei-Shaw/sub2api/ent/paymentorder"
 	"github.com/Wei-Shaw/sub2api/internal/payment"
+	"github.com/Wei-Shaw/sub2api/internal/payment/provider"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/servertiming"
 )
@@ -26,6 +27,7 @@ const (
 	rateLimitModeFixed         = "fixed"
 	checkPaidResultAlreadyPaid = "already_paid"
 	checkPaidResultCancelled   = "cancelled"
+	checkPaidResultAbandoned   = "cancelled_upstream_open"
 
 	pendingPaymentReconcileLimit = 20
 	pendingCryptoReconcileLimit  = 30
@@ -106,6 +108,9 @@ func (s *PaymentService) CancelOrder(ctx context.Context, orderID, userID int64)
 		return "", infraerrors.Forbidden("FORBIDDEN", "no permission for this order")
 	}
 	if o.Status != OrderStatusPending {
+		if o.Status == OrderStatusCancelled && psStringValue(o.ProviderKey) == payment.ProviderGatewayFiat {
+			return gatewayFiatCancelResult(o), nil
+		}
 		return "", infraerrors.BadRequest("INVALID_STATUS", "order cannot be cancelled in current status")
 	}
 	return s.cancelCore(ctx, o, OrderStatusCancelled, fmt.Sprintf("user:%d", userID), "user cancelled order")
@@ -117,12 +122,109 @@ func (s *PaymentService) AdminCancelOrder(ctx context.Context, orderID int64) (s
 		return "", infraerrors.NotFound("NOT_FOUND", "order not found")
 	}
 	if o.Status != OrderStatusPending {
+		if o.Status == OrderStatusCancelled && psStringValue(o.ProviderKey) == payment.ProviderGatewayFiat {
+			return gatewayFiatCancelResult(o), nil
+		}
 		return "", infraerrors.BadRequest("INVALID_STATUS", "order cannot be cancelled in current status")
 	}
 	return s.cancelCore(ctx, o, OrderStatusCancelled, "admin", "admin cancelled order")
 }
 
 func (s *PaymentService) cancelCore(ctx context.Context, o *dbent.PaymentOrder, fs, op, ad string) (string, error) {
+	if psStringValue(o.ProviderKey) == payment.ProviderGatewayFiat {
+		input, err := gatewayFiatStoredRequest(o)
+		if err != nil {
+			return "", err
+		}
+		expectedAmount, err := payment.YuanToFen(strconv.FormatFloat(o.PayAmount, 'f', 2, 64))
+		snapshot := psOrderProviderSnapshot(o)
+		if err != nil || snapshot == nil || snapshot.MerchantID == "" || input.AmountFen != expectedAmount ||
+			input.ExpiresAt != o.ExpiresAt.UTC().Truncate(time.Second).Format(time.RFC3339) ||
+			psSnapshotStringValue(gatewayFiatSnapshot(o)["request_digest"]) != provider.GatewayFiatRequestDigest(snapshot.MerchantID, input) {
+			return "", infraerrors.Conflict("GATEWAY_FIAT_INTENT_MISMATCH", "gateway fiat original payment intent cannot be verified")
+		}
+		prov, err := s.getOrderProvider(ctx, o)
+		if err != nil {
+			return "", err
+		}
+		gateway, ok := prov.(*provider.GatewayFiat)
+		if !ok {
+			return "", infraerrors.Conflict("GATEWAY_FIAT_CANCEL_UNAVAILABLE", "gateway fiat provider is unavailable")
+		}
+		validate := func(quote *provider.GatewayFiatOrder, gatewayID string) bool {
+			return quote != nil && quote.OutTradeNo == o.OutTradeNo && quote.MerchantID == snapshot.MerchantID &&
+				quote.Method == input.Method && quote.AmountFen == input.AmountFen && quote.ExpiresAt == input.ExpiresAt &&
+				quote.RequestDigest == psSnapshotStringValue(gatewayFiatSnapshot(o)["request_digest"]) &&
+				(gatewayID == "" || quote.GatewayOrderID == gatewayID)
+		}
+		acceptPaid := func(quote *provider.GatewayFiatOrder) (string, error) {
+			if quote.ProviderOrderID == "" {
+				return "", infraerrors.Conflict("GATEWAY_FIAT_PAYMENT_RECONCILIATION", "paid order is missing provider payment proof")
+			}
+			metadata := gateway.MerchantIdentityMetadata()
+			metadata["provider_order_id"] = quote.ProviderOrderID
+			if err := s.HandlePaymentNotification(ctx, &payment.PaymentNotification{OrderID: o.OutTradeNo,
+				TradeNo: quote.GatewayOrderID, Amount: float64(input.AmountFen) / 100,
+				Status: payment.NotificationStatusSuccess, Metadata: metadata}, payment.ProviderGatewayFiat); err != nil {
+				return "", err
+			}
+			return checkPaidResultAlreadyPaid, nil
+		}
+		before, err := gateway.Query(ctx, o.OutTradeNo)
+		if err != nil || !validate(before, o.PaymentTradeNo) {
+			return "", infraerrors.Conflict("GATEWAY_FIAT_INTENT_MISMATCH", "gateway fiat order does not match original payment intent")
+		}
+		if before.Status == "PAID" {
+			return acceptPaid(before)
+		}
+		if before.Status == "REVIEW" {
+			return "", infraerrors.Conflict("PAYMENT_REVIEW_REQUIRED", "gateway fiat payment requires review; order remains pending")
+		}
+		var closed *provider.GatewayFiatOrder
+		if fs == OrderStatusCancelled {
+			closed, err = gateway.CancelOrder(ctx, o.OutTradeNo)
+		} else {
+			closed, err = gateway.CloseOrder(ctx, o.OutTradeNo)
+		}
+		if err != nil {
+			return "", infraerrors.Conflict("GATEWAY_FIAT_CLOSE_UNCONFIRMED", "暂时无法确认支付取消结果，请稍后重试；请勿重复付款")
+		}
+		if !validate(closed, before.GatewayOrderID) {
+			return "", infraerrors.Conflict("GATEWAY_FIAT_INTENT_MISMATCH", "gateway fiat close response does not match original payment intent")
+		}
+		if closed.Status == "PAID" {
+			return acceptPaid(closed)
+		}
+		if closed.Status == "REVIEW" {
+			return "", infraerrors.Conflict("PAYMENT_REVIEW_REQUIRED", "gateway fiat payment requires review; order remains pending")
+		}
+		if closed.Status != "EXPIRED" && closed.Status != "CANCELLED" {
+			return "", infraerrors.Conflict("GATEWAY_FIAT_CLOSE_UNCONFIRMED", "upstream payment close is not confirmed; order remains pending")
+		}
+		if fs == OrderStatusCancelled && closed.Status == "CANCELLED" && !closed.UserCancelled {
+			return "", infraerrors.Conflict("GATEWAY_FIAT_CLOSE_UNCONFIRMED", "gateway did not confirm user cancellation")
+		}
+		state := OrderStatusExpired
+		action := "ORDER_EXPIRED"
+		if fs == OrderStatusCancelled {
+			state, action = OrderStatusCancelled, "ORDER_CANCELLED"
+		}
+		snapshotData := make(map[string]any, len(o.ProviderSnapshot)+1)
+		for key, value := range o.ProviderSnapshot {
+			snapshotData[key] = value
+		}
+		snapshotData["gateway_upstream_closed"] = closed.UpstreamClosed || closed.Status == "EXPIRED"
+		count, err := s.entClient.PaymentOrder.Update().Where(paymentorder.IDEQ(o.ID), paymentorder.StatusEQ(OrderStatusPending)).SetStatus(state).SetProviderSnapshot(snapshotData).ClearPayURL().ClearQrCode().Save(ctx)
+		if err != nil {
+			return "", err
+		}
+		if count == 0 {
+			return "", infraerrors.Conflict("INVALID_STATUS", "order status changed while closing")
+		}
+		o.ProviderSnapshot, o.Status = snapshotData, state
+		s.writeAuditLog(ctx, o.ID, action, op, map[string]any{"detail": ad, "upstream_status": closed.Status, "upstream_closed": closed.UpstreamClosed})
+		return gatewayFiatCancelResult(o), nil
+	}
 	if isFMOrder(o) {
 		active, err := s.fmOrderHasReview(ctx, o.ID)
 		if err != nil {
@@ -190,6 +292,35 @@ func (s *PaymentService) checkPaidWithOptions(ctx context.Context, o *dbent.Paym
 	if err != nil {
 		slog.Warn("query upstream failed", "orderID", o.ID, "error", err)
 		return ""
+	}
+	if psStringValue(o.ProviderKey) == payment.ProviderGatewayFiat {
+		input, intentErr := gatewayFiatStoredRequest(o)
+		snapshot := psOrderProviderSnapshot(o)
+		if intentErr != nil || snapshot == nil || resp.TradeNo != o.PaymentTradeNo || resp.Amount != float64(input.AmountFen)/100 || resp.Amount != o.PayAmount || resp.Metadata["request_digest"] != provider.GatewayFiatRequestDigest(snapshot.MerchantID, input) || resp.Metadata["expires_at"] != input.ExpiresAt {
+			return ""
+		}
+		if resp.Metadata["gateway_status"] == "REVIEW" {
+			copySnapshot := make(map[string]any, len(o.ProviderSnapshot)+1)
+			for key, value := range o.ProviderSnapshot {
+				copySnapshot[key] = value
+			}
+			copySnapshot["fm_review_status"] = "review"
+			o.ProviderSnapshot = copySnapshot
+			return ""
+		}
+		if resp.Metadata["gateway_status"] == "CANCELLED" && resp.Metadata["user_cancelled"] == "true" && o.Status == OrderStatusPending {
+			copySnapshot := make(map[string]any, len(o.ProviderSnapshot)+1)
+			for key, value := range o.ProviderSnapshot {
+				copySnapshot[key] = value
+			}
+			copySnapshot["gateway_upstream_closed"] = resp.Metadata["upstream_closed"] == "true"
+			n, updateErr := s.entClient.PaymentOrder.Update().Where(paymentorder.IDEQ(o.ID), paymentorder.StatusEQ(OrderStatusPending)).SetStatus(OrderStatusCancelled).SetProviderSnapshot(copySnapshot).ClearPayURL().ClearQrCode().Save(ctx)
+			if updateErr == nil && n > 0 {
+				o.Status, o.ProviderSnapshot = OrderStatusCancelled, copySnapshot
+				s.writeAuditLog(ctx, o.ID, "ORDER_CANCELLED", "gateway", map[string]any{"detail": "cashier cancellation synchronized"})
+			}
+			return ""
+		}
 	}
 	if resp.Status == payment.ProviderStatusPaid {
 		if !isValidProviderAmount(resp.Amount) {
@@ -281,6 +412,8 @@ func paymentOrderQueryReference(order *dbent.PaymentOrder, prov payment.Provider
 	}
 
 	switch payment.GetBasePaymentType(providerKey) {
+	case payment.ProviderGatewayFiat:
+		return strings.TrimSpace(order.OutTradeNo)
 	case payment.ProviderJianPay:
 		// Never send the merchant order number as a platform orderId. Orders
 		// without a saved ID remain recoverable through a verified callback.
@@ -328,7 +461,8 @@ func (s *PaymentService) VerifyOrderByOutTradeNo(ctx context.Context, outTradeNo
 	}
 	// Only verify orders that are still pending or recently expired.
 	// Gateway orders are throttled per order: each check costs a signed gateway query.
-	if (o.Status == OrderStatusPending || o.Status == OrderStatusExpired) && (psStringValue(o.ProviderKey) != payment.ProviderBepusdt || bepusdtVerifyAllowed(o.ID, time.Now())) {
+	if (o.Status == OrderStatusPending || o.Status == OrderStatusExpired || (o.Status == OrderStatusCancelled && psStringValue(o.ProviderKey) == payment.ProviderGatewayFiat)) &&
+		(psStringValue(o.ProviderKey) != payment.ProviderBepusdt && psStringValue(o.ProviderKey) != payment.ProviderGatewayFiat || bepusdtVerifyAllowed(o.ID, time.Now())) {
 		result := s.reconcilePaid(ctx, o)
 		if result == checkPaidResultAlreadyPaid {
 			// Reload order to get updated status
@@ -350,6 +484,7 @@ func (s *PaymentService) ReconcilePendingPaymentOrders(ctx context.Context) (int
 			paymentorder.StatusEQ(OrderStatusPending),
 			paymentorder.ExpiresAtGT(now),
 			paymentorder.Or(
+				paymentorder.ProviderKeyEQ(payment.ProviderGatewayFiat),
 				paymentorder.PaymentTypeEQ(payment.TypeWxpay),
 				paymentorder.PaymentTypeHasPrefix(payment.TypeWxpay+"_"),
 				paymentorder.ProviderKeyEQ(payment.TypeWxpay),
@@ -491,6 +626,9 @@ func (s *PaymentService) getOrderProvider(ctx context.Context, o *dbent.PaymentO
 		return nil, fmt.Errorf("load order provider instance: %w", err)
 	}
 	if inst != nil {
+		if inst.ProviderKey == payment.ProviderLoucer {
+			return s.createLoucerOrderProvider(ctx, inst, o)
+		}
 		return s.createProviderFromInstance(ctx, inst)
 	}
 	if !paymentOrderAllowsRegistryFallback(o) {

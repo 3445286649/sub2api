@@ -37,6 +37,8 @@ const (
 	VisibleMethodSourceFMWechat       = "zhifufm_wxpay"
 	VisibleMethodSourceJianPayAlipay  = "jianpay_alipay"
 	VisibleMethodSourceJianPayWechat  = "jianpay_wxpay"
+	VisibleMethodSourceGatewayAlipay  = "gateway_fiat_alipay"
+	VisibleMethodSourceGatewayWechat  = "gateway_fiat_wxpay"
 
 	wechatPaymentResumeTokenType = "wechat_payment_resume"
 
@@ -154,6 +156,9 @@ func NormalizePaymentSource(source string) string {
 }
 
 func NormalizeVisibleMethodSource(method, source string) string {
+	if strings.TrimSpace(strings.ToLower(source)) == payment.ProviderLoucer && (NormalizeVisibleMethod(method) == payment.TypeAlipay || NormalizeVisibleMethod(method) == payment.TypeWxpay) {
+		return payment.ProviderLoucer
+	}
 	switch NormalizeVisibleMethod(method) {
 	case payment.TypeAlipay:
 		switch strings.TrimSpace(strings.ToLower(source)) {
@@ -163,6 +168,8 @@ func NormalizeVisibleMethodSource(method, source string) string {
 			return VisibleMethodSourceFMAlipay
 		case VisibleMethodSourceJianPayAlipay, payment.ProviderJianPay:
 			return VisibleMethodSourceJianPayAlipay
+		case VisibleMethodSourceGatewayAlipay, payment.ProviderGatewayFiat:
+			return VisibleMethodSourceGatewayAlipay
 		case VisibleMethodSourceEasyPayAlipay, payment.TypeEasyPay:
 			return VisibleMethodSourceEasyPayAlipay
 		}
@@ -174,6 +181,8 @@ func NormalizeVisibleMethodSource(method, source string) string {
 			return VisibleMethodSourceFMWechat
 		case VisibleMethodSourceJianPayWechat, payment.ProviderJianPay:
 			return VisibleMethodSourceJianPayWechat
+		case VisibleMethodSourceGatewayWechat, payment.ProviderGatewayFiat:
+			return VisibleMethodSourceGatewayWechat
 		case VisibleMethodSourceEasyPayWechat, payment.TypeEasyPay:
 			return VisibleMethodSourceEasyPayWechat
 		}
@@ -183,6 +192,8 @@ func NormalizeVisibleMethodSource(method, source string) string {
 
 func VisibleMethodProviderKeyForSource(method, source string) (string, bool) {
 	switch NormalizeVisibleMethodSource(method, source) {
+	case payment.ProviderLoucer:
+		return payment.ProviderLoucer, true
 	case VisibleMethodSourceFMAlipay:
 		return payment.ProviderZhifuFM, NormalizeVisibleMethod(method) == payment.TypeAlipay
 	case VisibleMethodSourceFMWechat:
@@ -191,6 +202,10 @@ func VisibleMethodProviderKeyForSource(method, source string) (string, bool) {
 		return payment.ProviderJianPay, NormalizeVisibleMethod(method) == payment.TypeAlipay
 	case VisibleMethodSourceJianPayWechat:
 		return payment.ProviderJianPay, NormalizeVisibleMethod(method) == payment.TypeWxpay
+	case VisibleMethodSourceGatewayAlipay:
+		return payment.ProviderGatewayFiat, NormalizeVisibleMethod(method) == payment.TypeAlipay
+	case VisibleMethodSourceGatewayWechat:
+		return payment.ProviderGatewayFiat, NormalizeVisibleMethod(method) == payment.TypeWxpay
 	case VisibleMethodSourceOfficialAlipay:
 		return payment.TypeAlipay, NormalizeVisibleMethod(method) == payment.TypeAlipay
 	case VisibleMethodSourceEasyPayAlipay:

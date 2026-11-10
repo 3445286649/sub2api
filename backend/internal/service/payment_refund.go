@@ -780,6 +780,9 @@ func (s *PaymentService) getRefundProvider(ctx context.Context, o *dbent.Payment
 	if inst == nil {
 		return nil, fmt.Errorf("refund provider instance is unavailable for order %d", o.ID)
 	}
+	if inst.ProviderKey == payment.ProviderLoucer {
+		return s.createLoucerOrderProvider(ctx, inst, o)
+	}
 	return s.createProviderFromInstance(ctx, inst)
 }
 

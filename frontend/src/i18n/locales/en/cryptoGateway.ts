@@ -52,10 +52,12 @@ export default {
     settings: {
       payment: {
         providerBepusdt: 'BEpusdt Gateway',
+        providerGatewayFiat: 'Payment gateway',
         field_apiSecret: 'Merchant API secret',
         field_callbackSecret: 'Callback signing secret',
         allowedNetworks: 'Allowed networks',
         bepusdtWebhookHint: 'Gateway callback URL',
+        gatewayFiatWebhookHint: 'Fiat gateway callback URL',
         gatewayUrlInvalid: 'Gateway API URL must use HTTPS without credentials, query parameters or fragments.',
         gatewayNetworksRequired: 'Select at least one transfer network.',
         gatewayCheck: 'Check connection',

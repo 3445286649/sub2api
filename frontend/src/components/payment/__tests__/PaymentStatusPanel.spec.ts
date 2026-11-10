@@ -145,6 +145,38 @@ describe('PaymentStatusPanel', () => {
     wrapper.unmount()
   })
 
+  it('shows an honest warning when a hosted payment is abandoned', async () => {
+    cancelOrder.mockResolvedValue({ data: { message: 'cancelled_upstream_open' } })
+    const wrapper = mount(PaymentStatusPanel, {
+      props: { orderId: 42, qrCode: '', expiresAt: '2099-01-01T12:30:00Z', paymentType: 'alipay', orderType: 'balance' },
+      global: { stubs: usdtStubs },
+    })
+    await flushPromises()
+    const button = wrapper.findAll('button').find(item => item.text() === 'payment.qr.cancelOrder')!
+    await button.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('payment.qr.cancelledPaymentHint')
+    expect(wrapper.find('canvas').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows success when payment wins the cancellation race', async () => {
+    cancelOrder.mockResolvedValue({ data: { message: 'already_paid' } })
+    pollOrderStatus.mockResolvedValue(orderFactory('PENDING'))
+    const wrapper = mount(PaymentStatusPanel, {
+      props: { orderId: 42, qrCode: '', expiresAt: '2099-01-01T12:30:00Z', paymentType: 'alipay', orderType: 'balance' },
+      global: { stubs: usdtStubs },
+    })
+    await flushPromises()
+    pollOrderStatus.mockResolvedValue(orderFactory('COMPLETED'))
+    const button = wrapper.findAll('button').find(item => item.text() === 'payment.qr.cancelOrder')!
+    await button.trigger('click')
+    await flushPromises()
+    expect(wrapper.emitted('success')).toHaveLength(1)
+    expect(wrapper.text()).not.toContain('payment.qr.cancelled')
+    wrapper.unmount()
+  })
+
   it.each([
     ['PENDING', 'pending', 'payment.fmVerifying'],
     ['PAID', 'crediting', 'payment.fmCrediting'],

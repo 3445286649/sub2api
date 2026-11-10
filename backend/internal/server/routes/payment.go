@@ -90,6 +90,7 @@ func RegisterPaymentRoutes(
 		webhook.POST("/stripe", webhookHandler.StripeWebhook)
 		webhook.POST("/airwallex", webhookHandler.AirwallexWebhook)
 		webhook.POST("/bepusdt", webhookHandler.BepusdtWebhook)
+		webhook.POST("/gateway-fiat", webhookHandler.GatewayFiatWebhook)
 	}
 
 	// --- Admin payment endpoints (admin auth) ---

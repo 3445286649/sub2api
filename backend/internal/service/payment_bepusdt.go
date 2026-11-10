@@ -24,7 +24,7 @@ import (
 )
 
 func isCryptoProviderKey(key string) bool {
-	return key == payment.TypeUSDTBSC || key == payment.ProviderBepusdt
+	return key == payment.TypeUSDTBSC || key == payment.ProviderBepusdt || key == payment.ProviderLoucer
 }
 
 func bepusdtSubscriptionCNYPrice(price float64, currency string, rate float64) (float64, error) {
@@ -60,7 +60,7 @@ func (s *PaymentConfigService) CheckBepusdtConnection(ctx context.Context, id in
 	if err != nil {
 		return nil, err
 	}
-	if inst.ProviderKey != payment.ProviderBepusdt {
+	if inst.ProviderKey != payment.ProviderBepusdt && inst.ProviderKey != payment.ProviderLoucer {
 		return nil, infraerrors.BadRequest("INVALID_PROVIDER", "connection check is supported only for bepusdt")
 	}
 	cfg, err := s.decryptConfig(inst.Config)
@@ -74,13 +74,37 @@ func (s *PaymentConfigService) CheckBepusdtConnection(ctx context.Context, id in
 	return gateway.Health(ctx)
 }
 func sameCryptoInstanceSelection(current *dbent.PaymentProviderInstance, config map[string]string, selection *payment.InstanceSelection, req CreateOrderRequest) bool {
+	if current.ProviderKey == payment.ProviderLoucer {
+		if strings.TrimSpace(current.SupportedTypes) == "" {
+			return false
+		}
+		derived, err := loucerRuntimeSelection(&payment.InstanceSelection{ProviderKey: current.ProviderKey, Config: config}, req.PaymentType)
+		if err != nil {
+			return false
+		}
+		config = derived.Config
+	}
 	selected := map[string]string{}
 	for key, value := range selection.Config {
 		if key != "paymentMode" {
 			selected[key] = value
 		}
 	}
-	if current.ProviderKey != selection.ProviderKey || !reflect.DeepEqual(selected, config) {
+	expectedKey := current.ProviderKey
+	if expectedKey == payment.ProviderLoucer {
+		if req.PaymentType == payment.TypeUSDTGateway {
+			expectedKey = payment.ProviderBepusdt
+		} else {
+			expectedKey = payment.ProviderGatewayFiat
+		}
+	}
+	comparable := map[string]string{}
+	for k, v := range config {
+		if k != "paymentMode" {
+			comparable[k] = v
+		}
+	}
+	if expectedKey != selection.ProviderKey || !reflect.DeepEqual(selected, comparable) {
 		return false
 	}
 	if !payment.InstanceSupportsType(current.SupportedTypes, req.PaymentType) {
@@ -99,8 +123,17 @@ func sameCryptoInstanceSelection(current *dbent.PaymentProviderInstance, config 
 
 func validateBepusdtCreateInput(req CreateOrderRequest) error {
 	if req.PaymentType != payment.TypeUSDTGateway {
-		if req.CryptoNetwork != "" || req.ClientRequestID != "" {
-			return infraerrors.BadRequest("INVALID_CRYPTO_INPUT", "crypto network/request ID are only supported by usdt_gateway")
+		if req.CryptoNetwork != "" {
+			return infraerrors.BadRequest("INVALID_CRYPTO_INPUT", "crypto network is only supported by usdt_gateway")
+		}
+		if req.ClientRequestID != "" {
+			if payment.GetBasePaymentType(req.PaymentType) != payment.TypeAlipay && payment.GetBasePaymentType(req.PaymentType) != payment.TypeWxpay {
+				return infraerrors.BadRequest("INVALID_CLIENT_REQUEST_ID", "client_request_id is not supported for this payment method")
+			}
+			id, err := uuid.Parse(req.ClientRequestID)
+			if err != nil || id.String() != req.ClientRequestID {
+				return infraerrors.BadRequest("INVALID_CLIENT_REQUEST_ID", "client_request_id must be a canonical UUID")
+			}
 		}
 		return nil
 	}
@@ -193,6 +226,10 @@ func BepusdtOrderDisplay(order *dbent.PaymentOrder) *CreateOrderResponse {
 		return nil
 	}
 	result := &CreateOrderResponse{OrderID: order.ID, Amount: order.Amount, PayAmount: order.PayAmount, FeeRate: order.FeeRate, BonusAmount: order.BonusAmount, Status: order.Status, PaymentType: order.PaymentType, OutTradeNo: order.OutTradeNo, Currency: "CNY", CryptoCurrency: "USDT", CryptoNetwork: psSnapshotStringValue(snapshot["network"]), CreateStage: psSnapshotStringValue(snapshot["create_stage"]), ExpiresAt: order.ExpiresAt, ResultType: payment.CreatePaymentResultOrderCreated, PaymentMode: "qrcode"}
+	if psSnapshotStringValue(order.ProviderSnapshot["platform_provider_key"]) == payment.ProviderLoucer {
+		result.PaymentMode = psSnapshotStringValue(order.ProviderSnapshot["payment_mode"])
+		result.PayURL = psStringValue(order.PayURL)
+	}
 	if quote := bepusdtSnapshotOrder(order); quote != nil {
 		result.CryptoAmount, result.CryptoNetwork, result.ReceiveAddress, result.QRCode, result.CryptoRate = quote.CryptoAmount, quote.Network, quote.ReceiveAddress, quote.ReceiveAddress, quote.LockedRate
 		result.GatewayStatus, result.RequiredConfirmations = quote.Status, quote.RequiredConfirmations
@@ -314,13 +351,13 @@ func (s *PaymentService) markBepusdtCreation(ctx context.Context, orderID int64,
 }
 func (s *PaymentService) resumeBepusdtCreation(ctx context.Context, order *dbent.PaymentOrder) (*CreateOrderResponse, error) {
 	if order.PaidAt != nil || order.Status != OrderStatusPending {
-		return BepusdtOrderDisplay(order), nil
+		return s.loucerCryptoDisplay(ctx, order)
 	}
 	if quote := bepusdtSnapshotOrder(order); quote != nil {
-		return BepusdtOrderDisplay(order), nil
+		return s.loucerCryptoDisplay(ctx, order)
 	}
 	if retryAfter, err := time.Parse(time.RFC3339, psSnapshotStringValue(bepusdtSnapshot(order)["retry_after"])); err == nil && time.Now().Before(retryAfter) {
-		return BepusdtOrderDisplay(order), nil
+		return s.loucerCryptoDisplay(ctx, order)
 	}
 	prov, err := s.getOrderProvider(ctx, order)
 	if err != nil {
@@ -359,7 +396,7 @@ func (s *PaymentService) resumeBepusdtCreation(ctx context.Context, order *dbent
 		if e != nil {
 			return nil, e
 		}
-		return BepusdtOrderDisplay(fresh), nil
+		return s.loucerCryptoDisplay(ctx, fresh)
 	}
 	if err = s.persistBepusdtOrder(ctx, order, quote); err != nil {
 		return nil, err
@@ -373,7 +410,7 @@ func (s *PaymentService) resumeBepusdtCreation(ctx context.Context, order *dbent
 	if err != nil {
 		return nil, err
 	}
-	return BepusdtOrderDisplay(fresh), nil
+	return s.loucerCryptoDisplay(ctx, fresh)
 }
 
 func (s *PaymentService) HandleBepusdtEvent(ctx context.Context, raw string, headers map[string]string) (string, error) {

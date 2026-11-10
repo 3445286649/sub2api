@@ -33,7 +33,7 @@
       <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
         <ToggleSwitch :label="t('common.enabled')" :checked="form.enabled" @toggle="form.enabled = !form.enabled" />
         <ToggleSwitch v-if="!['bepusdt', 'zhifufm', 'jianpay'].includes(form.provider_key)" :label="t('admin.settings.payment.refundEnabled')" :checked="form.refund_enabled" @toggle="form.refund_enabled = !form.refund_enabled; if (!form.refund_enabled) form.allow_user_refund = false" />
-        <ToggleSwitch v-if="!['bepusdt', 'zhifufm', 'jianpay'].includes(form.provider_key) && form.refund_enabled" :label="t('admin.settings.payment.allowUserRefund')" :checked="form.allow_user_refund" @toggle="form.allow_user_refund = !form.allow_user_refund" />
+        <ToggleSwitch v-if="!['bepusdt', 'gateway_fiat', 'zhifufm', 'jianpay','loucer'].includes(form.provider_key) && form.refund_enabled" :label="t('admin.settings.payment.allowUserRefund')" :checked="form.allow_user_refund" @toggle="form.allow_user_refund = !form.allow_user_refund" />
         <div v-if="supportsPaymentMode" class="flex items-center gap-2">
           <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ t('admin.settings.payment.paymentMode') }}</span>
           <div class="flex gap-1.5">
@@ -51,7 +51,7 @@
             >{{ mode.label }}</button>
           </div>
         </div>
-        <div v-if="form.provider_key === 'jianpay'" class="flex flex-wrap items-center gap-2">
+        <div v-if="['jianpay', 'gateway_fiat'].includes(form.provider_key)" class="flex flex-wrap items-center gap-2">
           <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ t('admin.settings.payment.jianpayMerchantType') }}</span>
           <div class="flex gap-1.5" role="group" :aria-label="t('admin.settings.payment.jianpayMerchantType')">
             <button
@@ -69,7 +69,7 @@
             >{{ pt.label }}</button>
           </div>
         </div>
-        <div v-else-if="availableTypes.length > 1" class="flex items-center gap-2">
+        <div v-else-if="availableTypes.length > 1 && form.provider_key !== 'loucer'" class="flex items-center gap-2">
           <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ t('admin.settings.payment.supportedTypes') }}</span>
           <div class="flex flex-wrap gap-1.5">
             <button
@@ -136,6 +136,16 @@
       </div>
 
 
+      <div v-if="form.provider_key === 'loucer'" class="rounded-lg border border-gray-200 dark:border-dark-700">
+        <p class="border-b border-gray-200 p-3 text-sm text-gray-500 dark:border-dark-700">上游凭据和渠道选择统一在 Loucer收款平台设置。此处只配置一次平台信息。</p>
+        <div v-for="method in availableTypes" :key="method.value" class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 p-3 last:border-0 dark:border-dark-700">
+          <ToggleSwitch :label="method.label" :checked="isTypeSelected(method.value)" @toggle="toggleType(method.value)" />
+          <select v-model="config[method.value + 'Mode']" :aria-label="method.label + '展示方式'" class="input !w-auto" :disabled="!isTypeSelected(method.value)">
+            <option value="qrcode">二维码</option><option value="popup">弹窗收银台</option>
+          </select>
+        </div>
+        <p class="p-3 text-xs text-gray-500">仅有支付链接的渠道会显示“打开收银台”；不会把链接当成直接付款码。主站与测试站应使用独立商户号。</p>
+      </div>
       <!-- Config fields -->
       <div class="border-t border-gray-200 pt-4 dark:border-dark-700">
         <div class="mb-3 flex items-center gap-2">
@@ -244,7 +254,7 @@
           </div>
         </div>
 
-        <fieldset v-if="form.provider_key === 'bepusdt'" class="mt-4">
+        <fieldset v-if="['bepusdt', 'loucer'].includes(form.provider_key)" class="mt-4">
           <legend class="input-label">{{ t('admin.settings.payment.allowedNetworks') }}</legend>
           <div class="flex flex-wrap gap-4">
             <label v-for="network in CRYPTO_NETWORKS" :key="network.value" class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
@@ -464,6 +474,7 @@ const providerWebhookHintMap: Record<string, string> = {
   stripe: 'admin.settings.payment.stripeWebhookHint',
   airwallex: 'admin.settings.payment.airwallexWebhookHint',
   bepusdt: 'admin.settings.payment.bepusdtWebhookHint',
+  gateway_fiat: 'admin.settings.payment.gatewayFiatWebhookHint',
 }
 
 const providerWebhookUrl = computed(() => {
@@ -644,7 +655,7 @@ function removeEasyPayCustomMethod(index: number) {
 }
 
 function onKeyChange() {
-  form.supported_types = form.provider_key === 'jianpay' ? ['alipay'] : [...(PROVIDER_SUPPORTED_TYPES[form.provider_key] || [])]
+  form.supported_types = ['jianpay', 'gateway_fiat'].includes(form.provider_key) ? ['alipay'] : [...(PROVIDER_SUPPORTED_TYPES[form.provider_key] || [])]
   form.payment_mode = defaultPaymentMode(form.provider_key)
   clearConfig()
   applyDefaults()
@@ -668,7 +679,11 @@ function applyDefaults() {
   for (const f of PROVIDER_CONFIG_FIELDS[form.provider_key] || []) {
     if (f.defaultValue && !config[f.key]) config[f.key] = f.defaultValue
   }
-  if (form.provider_key === 'bepusdt' && !config.allowedNetworks) config.allowedNetworks = 'bsc_mainnet,tron_mainnet'
+  if (['bepusdt','loucer'].includes(form.provider_key) && !config.allowedNetworks) config.allowedNetworks = 'bsc_mainnet,tron_mainnet'
+  if (form.provider_key === 'loucer') {
+    for (const method of ['alipay', 'wxpay', 'usdt_gateway']) config[method + 'Mode'] ||= 'qrcode'
+    if (!props.editing) form.name = 'Loucer收款平台'
+  }
 }
 
 function getLimitVal(paymentType: string, field: string): string {
@@ -720,7 +735,7 @@ function handleSave() {
     emitValidationError(t('admin.settings.payment.validationNameRequired'))
     return
   }
-  if (form.provider_key === 'bepusdt') {
+  if (['bepusdt','loucer'].includes(form.provider_key)) {
     try {
       const url = new URL((config.apiUrl || '').trim())
       if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw new Error('invalid URL')
@@ -728,8 +743,17 @@ function handleSave() {
       emitValidationError(t('admin.settings.payment.gatewayUrlInvalid'))
       return
     }
-    if (!gatewayNetworks.value.length) {
+    if ((form.provider_key==='bepusdt' || form.supported_types.includes('usdt_gateway')) && !gatewayNetworks.value.length) {
       emitValidationError(t('admin.settings.payment.gatewayNetworksRequired'))
+      return
+    }
+  }
+  if (form.provider_key === 'gateway_fiat') {
+    const method = (config.channelMethod || '').trim()
+    const type = method.startsWith('wx_') || method === 'jianpay_wxpay' || method === 'zhifufm_wxpay' ? 'wxpay' : 'alipay'
+    const validMethods = ['alipay_qr', 'alipay_web', 'alipay_wap', 'wx_native', 'wx_h5', 'wx_jsapi', 'jianpay', 'jianpay_alipay', 'jianpay_wxpay', 'zhifufm', 'zhifufm_alipay', 'zhifufm_wxpay']
+    if (!validMethods.includes(method) || form.supported_types.length !== 1 || form.supported_types[0] !== type) {
+      emitValidationError('聚合网关只能绑定一个与渠道方式一致的支付方式')
       return
     }
   }
@@ -793,7 +817,7 @@ function handleSave() {
     enabled: form.enabled,
     payment_mode: supportsPaymentMode.value ? form.payment_mode : '',
     refund_enabled: !['bepusdt', 'zhifufm', 'jianpay'].includes(form.provider_key) && form.refund_enabled,
-    allow_user_refund: !['bepusdt', 'zhifufm', 'jianpay'].includes(form.provider_key) && form.refund_enabled ? form.allow_user_refund : false,
+    allow_user_refund: !['bepusdt', 'gateway_fiat', 'zhifufm', 'jianpay','loucer'].includes(form.provider_key) && form.refund_enabled ? form.allow_user_refund : false,
     config: filteredConfig,
     limits: serializeLimits(),
   })
@@ -859,8 +883,8 @@ function emitValidationError(msg: string) {
 function reset(defaultKey: string) {
   form.name = ''
   form.provider_key = defaultKey
-  form.supported_types = defaultKey === 'jianpay' ? ['alipay'] : [...(PROVIDER_SUPPORTED_TYPES[defaultKey] || [])]
-  form.enabled = true
+  form.supported_types = ['jianpay', 'gateway_fiat'].includes(defaultKey) ? ['alipay'] : [...(PROVIDER_SUPPORTED_TYPES[defaultKey] || [])]
+  form.enabled = !['gateway_fiat','loucer'].includes(defaultKey)
   form.payment_mode = defaultPaymentMode(defaultKey)
   form.refund_enabled = false
   form.allow_user_refund = false
@@ -895,7 +919,7 @@ function loadProvider(provider: ProviderInstance) {
         continue
       }
       if (['zhifufm', 'jianpay'].includes(provider.provider_key) && PROVIDER_CONFIG_FIELDS[provider.provider_key].some(field => field.key.toLowerCase() === k.toLowerCase() && field.sensitive)) continue
-      if (provider.provider_key === 'bepusdt' && PROVIDER_CONFIG_FIELDS.bepusdt.some(field => field.key.toLowerCase() === k.toLowerCase() && field.sensitive)) continue
+      if (['bepusdt', 'gateway_fiat','loucer'].includes(provider.provider_key) && PROVIDER_CONFIG_FIELDS[provider.provider_key].some(field => field.key.toLowerCase() === k.toLowerCase() && field.sensitive)) continue
       config[k] = v
     }
     // Extract base URLs from existing callback URLs

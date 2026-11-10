@@ -44,7 +44,7 @@ func enabledVisibleMethodsForProvider(providerKey, supportedTypes string) []stri
 				break
 			}
 		}
-	case payment.TypeEasyPay, payment.ProviderZhifuFM, payment.ProviderJianPay:
+	case payment.TypeEasyPay, payment.ProviderZhifuFM, payment.ProviderJianPay, payment.ProviderGatewayFiat, payment.ProviderLoucer:
 		for _, supportedType := range splitTypes(supportedTypes) {
 			addMethod(supportedType)
 		}
@@ -148,7 +148,22 @@ func (s *PaymentConfigService) validateVisibleMethodEnablementConflicts(
 	// Visible methods are selected by configured source (official/easypay),
 	// so multiple enabled providers can intentionally claim the same user-facing
 	// method. Order creation and limits will route through the configured source.
-	_, _, _, _, _ = ctx, excludeID, providerKey, supportedTypes, enabled
+	if providerKey == payment.ProviderGatewayFiat && enabled {
+		method := splitTypes(supportedTypes)
+		if len(method) != 1 {
+			return infraerrors.BadRequest("VALIDATION_ERROR", "gateway fiat must bind one visible method")
+		}
+		instances, err := s.entClient.PaymentProviderInstance.Query().Where(paymentproviderinstance.EnabledEQ(true),
+			paymentproviderinstance.ProviderKeyEQ(payment.ProviderGatewayFiat)).All(ctx)
+		if err != nil {
+			return err
+		}
+		for _, inst := range instances {
+			if int64(inst.ID) != excludeID && payment.InstanceSupportsType(inst.SupportedTypes, method[0]) {
+				return infraerrors.Conflict("PAYMENT_METHOD_CONFLICT", "another enabled gateway fiat instance already handles this payment type")
+			}
+		}
+	}
 	return nil
 }
 
@@ -214,7 +229,7 @@ func (s *PaymentConfigService) resolveVisibleMethodProviderKey(
 		var legacy []*dbent.PaymentProviderInstance
 		hasFM := false
 		for _, inst := range matching {
-			if inst.ProviderKey == payment.ProviderZhifuFM || inst.ProviderKey == payment.ProviderJianPay {
+			if inst.ProviderKey == payment.ProviderZhifuFM || inst.ProviderKey == payment.ProviderJianPay || inst.ProviderKey == payment.ProviderGatewayFiat || inst.ProviderKey == payment.ProviderLoucer {
 				hasFM = true
 			} else {
 				legacy = append(legacy, inst)

@@ -485,7 +485,7 @@ import AppLayout from '@/components/layout/AppLayout.vue'
 import AmountInput from '@/components/payment/AmountInput.vue'
 import PaymentMethodSelector from '@/components/payment/PaymentMethodSelector.vue'
 import CryptoNetworkSelector from '@/components/payment/CryptoNetworkSelector.vue'
-import { clearCryptoPaymentIntent, cryptoPaymentRequestId, gatewaySubscriptionPrice, supportedCryptoNetworks } from '@/components/payment/cryptoGateway'
+import { clearCryptoPaymentIntent, clearFiatPaymentIntent, cryptoPaymentRequestId, fiatPaymentRequestId, gatewaySubscriptionPrice, supportedCryptoNetworks } from '@/components/payment/cryptoGateway'
 import { METHOD_ORDER, getPaymentPopupFeatures } from '@/components/payment/providerConfig'
 import {
   PAYMENT_RECOVERY_STORAGE_KEY,
@@ -737,6 +737,7 @@ function buildWechatOAuthAuthorizeUrl(
 
 function onPaymentDone() {
   if (paymentState.value.paymentType === 'usdt_gateway' && user.value?.id) clearCryptoPaymentIntent(window.localStorage, user.value.id)
+  if (user.value?.id) clearFiatPaymentIntent(window.localStorage, user.value.id)
   const wasSubscription = paymentState.value.orderType === 'subscription'
   resetPayment()
   selectedPlan.value = null
@@ -747,6 +748,7 @@ function onPaymentDone() {
 
 async function onPaymentSuccess() {
   if (paymentState.value.paymentType === 'usdt_gateway' && user.value?.id) clearCryptoPaymentIntent(window.localStorage, user.value.id)
+  if (user.value?.id) clearFiatPaymentIntent(window.localStorage, user.value.id)
   const completedPayment = { ...paymentState.value }
   removeRecoverySnapshot()
   authStore.refreshUser()
@@ -763,6 +765,7 @@ function onPaymentSettled() {
 // The gateway order is closed (expired, cancelled or rejected): drop the saved request ID so the next attempt gets a fresh order instead of the closed one.
 function onGatewayClosed() {
   if (paymentState.value.paymentType === 'usdt_gateway' && user.value?.id) clearCryptoPaymentIntent(window.localStorage, user.value.id)
+  if (user.value?.id) clearFiatPaymentIntent(window.localStorage, user.value.id)
 }
 
 // All checkout data from single API call
@@ -1249,6 +1252,12 @@ async function createOrder(orderAmount: number, orderType: OrderType, planId?: n
         cryptoNetwork: selectedCryptoNetwork.value,
         clientRequestId: cryptoPaymentRequestId(window.localStorage, user.value.id, {
           amount: orderAmount, orderType, planId, network: selectedCryptoNetwork.value,
+        }),
+      } : {}),
+      ...(['alipay', 'wxpay'].includes(normalizeVisibleMethod(requestType) || requestType) && user.value?.id ? {
+        clientRequestId: fiatPaymentRequestId(window.localStorage, user.value.id, {
+          amount: orderAmount, paymentType: requestType, orderType, planId,
+          renewalMode: orderType === 'subscription' ? (options.renewalMode ?? renewalMode.value) : undefined,
         }),
       } : {}),
     })

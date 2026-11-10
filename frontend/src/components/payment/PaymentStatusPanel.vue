@@ -131,7 +131,7 @@
             </svg>
           </div>
           <p class="text-lg font-bold text-gray-900 dark:text-white">{{ t('payment.qr.cancelled') }}</p>
-          <p class="text-sm text-gray-500 dark:text-gray-400">{{ t('payment.qr.cancelledDesc') }}</p>
+          <p class="text-sm text-gray-500 dark:text-gray-400">{{ t(cancelledUpstreamOpen || ['alipay', 'wxpay'].includes(props.paymentType) ? 'payment.qr.cancelledPaymentHint' : 'payment.qr.cancelledDesc') }}</p>
           <button class="btn btn-primary" @click="handleDone">{{ t('common.confirm') }}</button>
         </div>
       </div>
@@ -383,6 +383,7 @@ const remainingSeconds = ref(0)
 // 订单总时长，等第一次轮询拿到 created_at 再算；0 表示未知
 const orderLifetimeSeconds = ref(0)
 const cancelling = ref(false)
+const cancelledUpstreamOpen = ref(false)
 const paidOrder = ref<PaymentOrder | null>(null)
 const gatewayOrder = ref<PaymentOrder | null>(null)
 const gatewayChecking = ref(false)
@@ -773,7 +774,9 @@ async function handleCancel() {
   if (!props.orderId || cancelling.value) return
   cancelling.value = true
   try {
-    await paymentAPI.cancelOrder(props.orderId)
+    const result = await paymentAPI.cancelOrder(props.orderId)
+    if (result?.data?.message === 'already_paid') { await pollStatus(); return }
+    cancelledUpstreamOpen.value = result?.data?.message === 'cancelled_upstream_open'
     if (isGateway.value) {
       await checkGatewayOrder()
       return

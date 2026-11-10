@@ -556,3 +556,13 @@ describe('readPaymentRecoverySnapshot', () => {
     expect(restored?.paymentEnv).toBe('')
   })
 })
+
+
+describe('Loucer platform cashier', () => {
+  it('opens the platform cashier for a USDT popup while retaining its chain quote', () => {
+    const decision=decidePaymentLaunch(createOrderResult({payment_type:'usdt_gateway',payment_mode:'popup',pay_url:'https://pay.example/pay/restricted-token',crypto_amount:'1.000001',crypto_currency:'USDT',crypto_network:'bsc_mainnet'}),{visibleMethod:'usdt_gateway',orderType:'balance',isMobile:false,isWechatBrowser:false})
+    expect(decision.kind).toBe('redirect_waiting')
+    expect(decision.paymentState.cryptoAmount).toBe('1.000001')
+    expect(decision.paymentState.payUrl).toBe('https://pay.example/pay/restricted-token')
+  })
+})

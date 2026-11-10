@@ -68,3 +68,26 @@ export function cryptoPaymentRequestId(
 export function clearCryptoPaymentIntent(storage: Pick<Storage, 'removeItem'>, userId: number): void {
   storage.removeItem(intentStoragePrefix + userId)
 }
+
+const fiatIntentStoragePrefix = 'payment.gateway_fiat.intent.'
+
+export function fiatPaymentRequestId(
+  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  userId: number,
+  intent: { amount: number; paymentType: string; orderType: string; planId?: number; renewalMode?: string },
+  newId = newCryptoRequestId,
+): string {
+  const key = fiatIntentStoragePrefix + userId
+  const fingerprint = JSON.stringify([intent.amount, intent.paymentType, intent.orderType, intent.planId || 0, intent.renewalMode || ''])
+  try {
+    const saved = JSON.parse(storage.getItem(key) || 'null')
+    if (saved?.fingerprint === fingerprint && uuidPattern.test(saved.id)) return saved.id
+  } catch { /* Damaged local state must not be reused as an order identity. */ }
+  const id = newId()
+  storage.setItem(key, JSON.stringify({ fingerprint, id }))
+  return id
+}
+
+export function clearFiatPaymentIntent(storage: Pick<Storage, 'removeItem'>, userId: number): void {
+  storage.removeItem(fiatIntentStoragePrefix + userId)
+}

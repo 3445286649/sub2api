@@ -648,6 +648,21 @@ func buildVisibleMethodSourceAvailability(instances []*dbent.PaymentProviderInst
 			if payment.InstanceSupportsType(inst.SupportedTypes, payment.TypeWxpay) {
 				available[VisibleMethodSourceJianPayWechat] = true
 			}
+		case payment.ProviderLoucer:
+			if strings.TrimSpace(inst.SupportedTypes) != "" {
+				for _, method := range []string{payment.TypeAlipay, payment.TypeWxpay} {
+					if payment.InstanceSupportsType(inst.SupportedTypes, method) {
+						available[payment.ProviderLoucer+":"+method] = true
+					}
+				}
+			}
+		case payment.ProviderGatewayFiat:
+			if payment.InstanceSupportsType(inst.SupportedTypes, payment.TypeAlipay) {
+				available[VisibleMethodSourceGatewayAlipay] = true
+			}
+			if payment.InstanceSupportsType(inst.SupportedTypes, payment.TypeWxpay) {
+				available[VisibleMethodSourceGatewayWechat] = true
+			}
 		case payment.TypeEasyPay:
 			for _, supportedType := range splitTypes(inst.SupportedTypes) {
 				switch NormalizeVisibleMethod(supportedType) {
@@ -709,5 +724,8 @@ func visibleMethodShouldBeExposed(method string, vals map[string]string, availab
 		return false
 	}
 	source := NormalizeVisibleMethodSource(method, vals[sourceKey])
+	if source == payment.ProviderLoucer {
+		return available[payment.ProviderLoucer+":"+method]
+	}
 	return source != "" && available[source]
 }

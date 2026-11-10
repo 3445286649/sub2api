@@ -13331,7 +13331,7 @@ function slog(...args: unknown[]) {
 const providersLoading = ref(false);
 const checkingProviderId = ref<number | null>(null);
 async function checkPaymentProvider(provider: ProviderInstance) {
-  if (checkingProviderId.value !== null || provider.provider_key !== "bepusdt") return;
+  if (checkingProviderId.value !== null || !["bepusdt","loucer"].includes(provider.provider_key)) return;
   checkingProviderId.value = provider.id;
   try {
     await adminAPI.payment.checkProvider(provider.id);
@@ -13353,6 +13353,7 @@ const providerDialogRef = ref<InstanceType<
 > | null>(null);
 
 const providerKeyOptions = computed(() => [
+ { value:"loucer", label:"Loucer收款平台" },
   { value: "easypay", label: t("admin.settings.payment.providerEasypay") },
   { value: "zhifufm", label: t("admin.settings.payment.providerZhifufm") },
   { value: "jianpay", label: t("admin.settings.payment.providerJianpay") },
@@ -13362,11 +13363,12 @@ const providerKeyOptions = computed(() => [
   { value: "airwallex", label: t("admin.settings.payment.providerAirwallex") },
   { value: "usdt_bsc", label: t("admin.settings.payment.providerUsdtBsc") },
   { value: "bepusdt", label: t("admin.settings.payment.providerBepusdt") },
+  { value: "gateway_fiat", label: t("admin.settings.payment.providerGatewayFiat") },
 ]);
 
 const enabledProviderKeyOptions = computed(() => {
   const enabled = form.payment_enabled_types;
-  return providerKeyOptions.value.filter((opt) => enabled.includes(opt.value === "bepusdt" ? "usdt_gateway" : opt.value));
+  return providerKeyOptions.value.filter((opt) => opt.value === "loucer" || enabled.includes(opt.value === "bepusdt" ? "usdt_gateway" : opt.value));
 });
 
 const loadBalanceOptions = computed(() => [

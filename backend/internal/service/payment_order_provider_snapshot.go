@@ -107,7 +107,10 @@ func (s *PaymentService) resolveSnapshotOrderProviderInstance(ctx context.Contex
 		return nil, err
 	}
 
-	if snapshot.ProviderKey != "" && !strings.EqualFold(strings.TrimSpace(inst.ProviderKey), snapshot.ProviderKey) {
+	platformBound := inst.ProviderKey == payment.ProviderLoucer && psSnapshotStringValue(order.ProviderSnapshot["platform_provider_key"]) == payment.ProviderLoucer &&
+		((order.PaymentType == payment.TypeUSDTGateway && snapshot.ProviderKey == payment.ProviderBepusdt) ||
+			((order.PaymentType == payment.TypeAlipay || order.PaymentType == payment.TypeWxpay) && snapshot.ProviderKey == payment.ProviderGatewayFiat))
+	if snapshot.ProviderKey != "" && !strings.EqualFold(strings.TrimSpace(inst.ProviderKey), snapshot.ProviderKey) && !platformBound {
 		return nil, fmt.Errorf("order %d provider snapshot key mismatch: snapshot=%s instance=%s", order.ID, snapshot.ProviderKey, inst.ProviderKey)
 	}
 
@@ -122,6 +125,10 @@ func expectedNotificationProviderKeyForOrder(registry *payment.Registry, order *
 	orderProviderKey := psStringValue(order.ProviderKey)
 	if snapshot := psOrderProviderSnapshot(order); snapshot != nil && snapshot.ProviderKey != "" {
 		orderProviderKey = snapshot.ProviderKey
+	}
+	if instanceProviderKey == payment.ProviderLoucer && psSnapshotStringValue(order.ProviderSnapshot["platform_provider_key"]) == payment.ProviderLoucer &&
+		(orderProviderKey == payment.ProviderGatewayFiat || orderProviderKey == payment.ProviderBepusdt) {
+		return orderProviderKey
 	}
 
 	return expectedNotificationProviderKey(registry, order.PaymentType, orderProviderKey, instanceProviderKey)
@@ -141,6 +148,12 @@ func validateProviderSnapshotMetadata(order *dbent.PaymentOrder, providerKey str
 	}
 
 	switch strings.TrimSpace(providerKey) {
+	case payment.ProviderGatewayFiat:
+		if snapshot.MerchantID == "" || metadata["merchant_id"] != snapshot.MerchantID ||
+			metadata["channel_method"] != psSnapshotStringValue(order.ProviderSnapshot["payment_method"]) ||
+			metadata["currency"] != payment.DefaultPaymentCurrency {
+			return fmt.Errorf("gateway fiat merchant, method or currency mismatch")
+		}
 	case payment.TypeWxpay:
 		if expected := strings.TrimSpace(snapshot.MerchantAppID); expected != "" {
 			actual := strings.TrimSpace(metadata["appid"])

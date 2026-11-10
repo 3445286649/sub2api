@@ -478,6 +478,7 @@ export default {
       expiredDesc: '订单已超时，请重新创建订单',
       cancelled: '订单已取消',
       cancelledDesc: '您已取消本次支付',
+      cancelledPaymentHint: '本次支付已取消，上游链接可能仍有效，请勿继续付款。如已付款，请联系管理员核对，勿重复支付。',
       waitingPayment: '等待支付...',
       cancelOrder: '取消订单',
       securePay: '安全支付',

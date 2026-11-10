@@ -141,6 +141,9 @@ function onDragEnd() {
 }
 
 function isEnabled(providerKey: string): boolean {
+  // One platform spans several payment types; keep its configuration controls
+  // usable even when an individual payment entry has been switched off.
+  if (providerKey === 'loucer') return true
   return props.enabledPaymentTypes.includes(providerKey === 'bepusdt' ? 'usdt_gateway' : providerKey)
 }
 

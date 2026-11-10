@@ -281,7 +281,9 @@ async function handleCancel() {
   if (!props.orderId || cancelling.value) return
   cancelling.value = true
   try {
-    await paymentAPI.cancelOrder(props.orderId)
+    const result = await paymentAPI.cancelOrder(props.orderId)
+    if (result?.data?.message === 'already_paid') { await pollStatus(); return }
+    if (result?.data?.message === 'cancelled_upstream_open') appStore.showInfo(t('payment.qr.cancelledPaymentHint'))
     cleanup()
     emit('close')
   } catch (err: unknown) {

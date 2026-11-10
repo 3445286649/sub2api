@@ -27,7 +27,13 @@ import (
 
 // The gateway address pool is not shared with SubAPI, so a BSC gateway cannot
 // coexist with a legacy BSC allocator. TRON-only gateways remain independent.
-func (s *PaymentConfigService) validateCryptoEnablement(ctx context.Context, id int64, key string, cfg map[string]string) error {
+func (s *PaymentConfigService) validateCryptoEnablement(ctx context.Context, id int64, key string, cfg map[string]string, supportedTypes ...string) error {
+	if key == payment.ProviderLoucer && len(supportedTypes) > 0 && (strings.TrimSpace(supportedTypes[0]) == "" || !payment.InstanceSupportsType(supportedTypes[0], payment.TypeUSDTGateway)) {
+		return nil
+	}
+	if key == payment.ProviderLoucer && len(provider.BepusdtNetworks(cfg)) == 0 {
+		return infraerrors.BadRequest("INVALID_CRYPTO_NETWORK", "enable at least one supported platform USDT network")
+	}
 	if !isCryptoProviderKey(key) {
 		return nil
 	}
@@ -37,7 +43,7 @@ func (s *PaymentConfigService) validateCryptoEnablement(ctx context.Context, id 
 			return err
 		}
 	}
-	bscGateway := key == payment.ProviderBepusdt && slices.Contains(provider.BepusdtNetworks(cfg), "bsc_mainnet")
+	bscGateway := (key == payment.ProviderBepusdt || key == payment.ProviderLoucer) && slices.Contains(provider.BepusdtNetworks(cfg), "bsc_mainnet")
 	if key == payment.TypeUSDTBSC {
 		var cursor int64
 		for {
@@ -57,7 +63,7 @@ func (s *PaymentConfigService) validateCryptoEnablement(ctx context.Context, id 
 			}
 		}
 	}
-	instances, err := s.entClient.PaymentProviderInstance.Query().Where(paymentproviderinstance.IDNEQ(id), paymentproviderinstance.EnabledEQ(true), paymentproviderinstance.ProviderKeyIn(payment.TypeUSDTBSC, payment.ProviderBepusdt)).All(ctx)
+	instances, err := s.entClient.PaymentProviderInstance.Query().Where(paymentproviderinstance.IDNEQ(id), paymentproviderinstance.EnabledEQ(true), paymentproviderinstance.ProviderKeyIn(payment.TypeUSDTBSC, payment.ProviderBepusdt, payment.ProviderLoucer)).All(ctx)
 	if err != nil {
 		return err
 	}
@@ -66,7 +72,7 @@ func (s *PaymentConfigService) validateCryptoEnablement(ctx context.Context, id 
 		if err != nil {
 			return err
 		}
-		if (bscGateway && inst.ProviderKey == payment.TypeUSDTBSC) || (key == payment.TypeUSDTBSC && inst.ProviderKey == payment.ProviderBepusdt && slices.Contains(provider.BepusdtNetworks(otherConfig), "bsc_mainnet")) {
+		if (bscGateway && inst.ProviderKey == payment.TypeUSDTBSC) || (key == payment.TypeUSDTBSC && (inst.ProviderKey == payment.ProviderBepusdt || inst.ProviderKey == payment.ProviderLoucer && payment.InstanceSupportsType(inst.SupportedTypes, payment.TypeUSDTGateway)) && slices.Contains(provider.BepusdtNetworks(otherConfig), "bsc_mainnet")) {
 			return infraerrors.Conflict("CRYPTO_CHANNEL_CONFLICT", "legacy BSC and a BSC gateway cannot accept new orders simultaneously; disable the other channel first")
 		}
 	}

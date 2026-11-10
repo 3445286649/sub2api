@@ -52,10 +52,12 @@ export default {
     settings: {
       payment: {
         providerBepusdt: 'BEpusdt 多链网关',
+        providerGatewayFiat: '聚合支付网关',
         field_apiSecret: '商户 API 密钥',
         field_callbackSecret: '通知签名密钥',
         allowedNetworks: '允许网络',
         bepusdtWebhookHint: '网关通知地址',
+        gatewayFiatWebhookHint: '聚合网关法币通知地址',
         gatewayUrlInvalid: '网关 API 地址必须为不含凭据、查询参数或片段的 HTTPS 地址。',
         gatewayNetworksRequired: '至少选择一个转账网络。',
         gatewayCheck: '检查连接',

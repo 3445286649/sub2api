@@ -28,7 +28,7 @@
             <span class="min-w-0 truncate text-sm font-medium text-gray-900 dark:text-white">{{ provider.name }}</span>
           </div>
           <div class="flex shrink-0 items-center gap-1 sm:hidden">
-            <button v-if="provider.provider_key === 'bepusdt'" type="button" :disabled="checking" @click="emit('check')" :title="t('admin.settings.payment.gatewayCheck')" :aria-label="t('admin.settings.payment.gatewayCheck')" class="rounded-md p-1.5 text-gray-500 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50 dark:hover:bg-blue-900/20 dark:hover:text-blue-400"><Icon name="refresh" size="sm" :class="checking ? 'animate-spin' : ''" /></button>
+            <button v-if="['bepusdt','loucer'].includes(provider.provider_key)" type="button" :disabled="checking" @click="emit('check')" :title="t('admin.settings.payment.gatewayCheck')" :aria-label="t('admin.settings.payment.gatewayCheck')" class="rounded-md p-1.5 text-gray-500 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50 dark:hover:bg-blue-900/20 dark:hover:text-blue-400"><Icon name="refresh" size="sm" :class="checking ? 'animate-spin' : ''" /></button>
             <button type="button" @click="emit('edit')" :title="t('common.edit')" :aria-label="t('common.edit')" class="rounded-md p-1.5 text-gray-500 hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-900/20 dark:hover:text-blue-400"><Icon name="edit" size="sm" /></button>
             <button type="button" @click="emit('delete')" :title="t('common.delete')" :aria-label="t('common.delete')" class="rounded-md p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"><Icon name="trash" size="sm" /></button>
           </div>
@@ -68,9 +68,9 @@
       <div class="flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-nowrap sm:gap-4">
         <ToggleSwitch layout="inline" :label="t('common.enabled')" :checked="provider.enabled" @toggle="emit('toggleField', 'enabled')" />
         <ToggleSwitch v-if="!['bepusdt', 'zhifufm', 'jianpay'].includes(provider.provider_key)" layout="inline" :label="t('admin.settings.payment.refundEnabled')" :checked="provider.refund_enabled" @toggle="emit('toggleField', 'refund_enabled')" />
-        <ToggleSwitch v-if="!['bepusdt', 'zhifufm', 'jianpay'].includes(provider.provider_key) && provider.refund_enabled" layout="inline" :label="t('admin.settings.payment.allowUserRefund')" :checked="provider.allow_user_refund" @toggle="emit('toggleField', 'allow_user_refund')" />
+        <ToggleSwitch v-if="!['bepusdt', 'gateway_fiat', 'zhifufm', 'jianpay','loucer'].includes(provider.provider_key) && provider.refund_enabled" layout="inline" :label="t('admin.settings.payment.allowUserRefund')" :checked="provider.allow_user_refund" @toggle="emit('toggleField', 'allow_user_refund')" />
         <div class="hidden items-center gap-2 border-l border-gray-200 pl-3 dark:border-dark-600 sm:flex">
-          <button v-if="provider.provider_key === 'bepusdt'" type="button" :disabled="checking" @click="emit('check')" class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50 dark:hover:bg-blue-900/20 dark:hover:text-blue-400">
+          <button v-if="['bepusdt','loucer'].includes(provider.provider_key)" type="button" :disabled="checking" @click="emit('check')" class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50 dark:hover:bg-blue-900/20 dark:hover:text-blue-400">
             <Icon name="refresh" size="sm" :class="checking ? 'animate-spin' : ''" />
             <span class="text-xs">{{ t('admin.settings.payment.gatewayCheck') }}</span>
           </button>
@@ -107,6 +107,7 @@ const PROVIDER_KEY_LABELS: Record<string, string> = {
   airwallex: 'admin.settings.payment.providerAirwallex',
   usdt_bsc: 'admin.settings.payment.providerUsdtBsc',
   bepusdt: 'admin.settings.payment.providerBepusdt',
+  gateway_fiat: 'admin.settings.payment.providerGatewayFiat',
 }
 
 const props = defineProps<{
@@ -126,7 +127,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const keyLabel = computed(() => t(PROVIDER_KEY_LABELS[props.provider.provider_key] || props.provider.provider_key))
+const keyLabel = computed(() => props.provider.provider_key==='loucer' ? 'Loucer收款平台' : t(PROVIDER_KEY_LABELS[props.provider.provider_key] || props.provider.provider_key))
 
 const modeLabel = computed(() => {
   if (props.provider.payment_mode === PAYMENT_MODE_QRCODE) return t('admin.settings.payment.modeQRCode')

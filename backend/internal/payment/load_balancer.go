@@ -138,8 +138,11 @@ func (lb *DefaultLoadBalancer) queryEnabledInstances(
 	var matched []*dbent.PaymentProviderInstance
 	expectedWxpayJSAPIAppID := wxpayJSAPIAppIDFromContext(ctx)
 	for _, inst := range instances {
+		if inst.ProviderKey == ProviderLoucer && strings.TrimSpace(inst.SupportedTypes) == "" {
+			continue
+		}
 		if paymentType == TypeUSDTGateway {
-			if inst.ProviderKey != ProviderBepusdt {
+			if inst.ProviderKey != ProviderBepusdt && inst.ProviderKey != ProviderLoucer {
 				continue
 			}
 			cfg, cfgErr := lb.decryptConfig(inst.Config)

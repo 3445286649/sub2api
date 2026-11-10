@@ -12,6 +12,15 @@ vi.mock('vue-draggable-plus', () => ({ VueDraggable: { template: '<div><slot /><
 const provider: ProviderInstance = { id: 42, provider_key: 'bepusdt', name: 'USDT Gateway', config: {}, supported_types: ['usdt_gateway'], enabled: false, payment_mode: '', refund_enabled: false, allow_user_refund: false, limits: '', sort_order: 0 }
 
 describe('independent crypto provider controls', () => {
+  it('keeps the unified platform editable without a fictional loucer payment type', () => {
+    const wrapper = mount(PaymentProviderList, {
+      props: { providers: [{ ...provider, provider_key: 'loucer', supported_types: ['alipay', 'wxpay', 'usdt_gateway'] }], loading: false, canCreate: true, enabledPaymentTypes: ['alipay'], allPaymentTypes: [], redirectLabel: '' },
+      global: { stubs: { Icon: true } },
+    })
+    expect(wrapper.findComponent(ProviderCard).props('enabled')).toBe(true)
+    expect(wrapper.findComponent(ProviderCard).props('availableTypes').map((item: {value:string}) => item.value)).toEqual(['alipay', 'wxpay', 'usdt_gateway'])
+    wrapper.unmount()
+  })
   it('keeps ToggleSwitch stacked by default and opts ProviderCard into mobile inline layout', () => {
     const toggle = mount(ToggleSwitch, { props: { label: 'Enabled', checked: true } })
     expect(toggle.find('label').classes()).toContain('flex-col')

@@ -12,20 +12,22 @@ type PaymentType = string
 
 // Supported payment type constants.
 const (
-	TypeAlipay       PaymentType = "alipay"
-	TypeWxpay        PaymentType = "wxpay"
-	TypeAlipayDirect PaymentType = "alipay_direct"
-	TypeWxpayDirect  PaymentType = "wxpay_direct"
-	TypeStripe       PaymentType = "stripe"
-	TypeCard         PaymentType = "card"
-	TypeLink         PaymentType = "link"
-	TypeEasyPay      PaymentType = "easypay"
-	TypeAirwallex    PaymentType = "airwallex"
-	TypeUSDTBSC      PaymentType = "usdt_bsc"
-	TypeUSDTGateway  PaymentType = "usdt_gateway"
-	ProviderBepusdt  PaymentType = "bepusdt"
-	ProviderZhifuFM  PaymentType = "zhifufm"
-	ProviderJianPay  PaymentType = "jianpay"
+	TypeAlipay          PaymentType = "alipay"
+	TypeWxpay           PaymentType = "wxpay"
+	TypeAlipayDirect    PaymentType = "alipay_direct"
+	TypeWxpayDirect     PaymentType = "wxpay_direct"
+	TypeStripe          PaymentType = "stripe"
+	TypeCard            PaymentType = "card"
+	TypeLink            PaymentType = "link"
+	TypeEasyPay         PaymentType = "easypay"
+	TypeAirwallex       PaymentType = "airwallex"
+	TypeUSDTBSC         PaymentType = "usdt_bsc"
+	TypeUSDTGateway     PaymentType = "usdt_gateway"
+	ProviderBepusdt     PaymentType = "bepusdt"
+	ProviderGatewayFiat PaymentType = "gateway_fiat"
+	ProviderLoucer      PaymentType = "loucer"
+	ProviderZhifuFM     PaymentType = "zhifufm"
+	ProviderJianPay     PaymentType = "jianpay"
 )
 
 // Order status constants shared across payment and service layers.

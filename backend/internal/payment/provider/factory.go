@@ -9,6 +9,8 @@ import (
 // CreateProvider creates a Provider from a provider key, instance ID and decrypted config.
 func CreateProvider(providerKey string, instanceID string, config map[string]string) (payment.Provider, error) {
 	switch providerKey {
+	case payment.ProviderLoucer:
+		return NewLoucer(instanceID, config)
 	case payment.ProviderJianPay:
 		return NewJianPay(instanceID, config)
 	case payment.ProviderZhifuFM:
@@ -27,6 +29,8 @@ func CreateProvider(providerKey string, instanceID string, config map[string]str
 		return NewUSDTBSC(instanceID, config)
 	case payment.ProviderBepusdt:
 		return NewBepusdt(instanceID, config)
+	case payment.ProviderGatewayFiat:
+		return NewGatewayFiat(instanceID, config)
 	default:
 		return nil, fmt.Errorf("unknown provider key: %s", providerKey)
 	}

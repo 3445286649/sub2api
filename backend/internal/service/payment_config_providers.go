@@ -113,15 +113,17 @@ var pendingOrderStatuses = []string{
 // Key matching is case-insensitive. Non-listed keys (e.g. appId, notifyUrl,
 // stripe publishableKey) are returned in plaintext by the admin GET API.
 var providerSensitiveConfigFields = map[string]map[string]struct{}{
-	payment.TypeEasyPay:     {"pkey": {}},
-	payment.ProviderZhifuFM: {"pkey": {}},
-	payment.ProviderJianPay: {"merchantkey": {}},
-	payment.TypeAlipay:      {"privatekey": {}, "publickey": {}, "alipaypublickey": {}},
-	payment.TypeWxpay:       {"privatekey": {}, "apiv3key": {}, "publickey": {}},
-	payment.TypeStripe:      {"secretkey": {}, "webhooksecret": {}},
-	payment.TypeAirwallex:   {"apikey": {}, "webhooksecret": {}},
-	payment.TypeUSDTBSC:     {"bscscanapikey": {}, "apikey": {}},
-	payment.ProviderBepusdt: {"apisecret": {}, "callbacksecret": {}},
+	payment.TypeEasyPay:         {"pkey": {}},
+	payment.ProviderZhifuFM:     {"pkey": {}},
+	payment.ProviderJianPay:     {"merchantkey": {}},
+	payment.TypeAlipay:          {"privatekey": {}, "publickey": {}, "alipaypublickey": {}},
+	payment.TypeWxpay:           {"privatekey": {}, "apiv3key": {}, "publickey": {}},
+	payment.TypeStripe:          {"secretkey": {}, "webhooksecret": {}},
+	payment.TypeAirwallex:       {"apikey": {}, "webhooksecret": {}},
+	payment.TypeUSDTBSC:         {"bscscanapikey": {}, "apikey": {}},
+	payment.ProviderBepusdt:     {"apisecret": {}, "callbacksecret": {}},
+	payment.ProviderGatewayFiat: {"apisecret": {}, "callbacksecret": {}},
+	payment.ProviderLoucer:      {"apisecret": {}, "callbacksecret": {}},
 }
 
 // providerPendingOrderProtectedConfigFields lists config keys that cannot be
@@ -129,14 +131,16 @@ var providerSensitiveConfigFields = map[string]map[string]struct{}{
 // all provider identity fields that are snapshotted into orders or used by
 // webhook/refund verification.
 var providerPendingOrderProtectedConfigFields = map[string]map[string]struct{}{
-	payment.TypeEasyPay:     {"pkey": {}, "pid": {}},
-	payment.ProviderZhifuFM: {"pkey": {}, "pid": {}, "apibase": {}, "querybase": {}, "verifyaftercallback": {}},
-	payment.ProviderJianPay: {"merchantkey": {}, "clientno": {}, "apibase": {}},
-	payment.TypeAlipay:      {"privatekey": {}, "publickey": {}, "alipaypublickey": {}, "appid": {}},
-	payment.TypeWxpay:       {"privatekey": {}, "apiv3key": {}, "publickey": {}, "appid": {}, "mpappid": {}, "mchid": {}, "publickeyid": {}, "certserial": {}},
-	payment.TypeStripe:      {"secretkey": {}, "webhooksecret": {}, "currency": {}},
-	payment.TypeAirwallex:   {"clientid": {}, "apikey": {}, "webhooksecret": {}, "apibase": {}, "accountid": {}, "currency": {}},
-	payment.TypeUSDTBSC:     {"receiveaddress": {}, "tokencontract": {}, "cnyperusdt": {}, "ratemode": {}, "rateapiurl": {}, "ratejsonpath": {}, "ratecacheseconds": {}, "ratefallbacktomanual": {}, "confirmations": {}, "bscscanapibase": {}, "bscscanapikey": {}, "apikey": {}},
+	payment.ProviderLoucer:      {"apisecret": {}, "callbacksecret": {}, "merchantid": {}, "keyid": {}, "apiurl": {}},
+	payment.TypeEasyPay:         {"pkey": {}, "pid": {}},
+	payment.ProviderZhifuFM:     {"pkey": {}, "pid": {}, "apibase": {}, "querybase": {}, "verifyaftercallback": {}},
+	payment.ProviderJianPay:     {"merchantkey": {}, "clientno": {}, "apibase": {}},
+	payment.TypeAlipay:          {"privatekey": {}, "publickey": {}, "alipaypublickey": {}, "appid": {}},
+	payment.TypeWxpay:           {"privatekey": {}, "apiv3key": {}, "publickey": {}, "appid": {}, "mpappid": {}, "mchid": {}, "publickeyid": {}, "certserial": {}},
+	payment.TypeStripe:          {"secretkey": {}, "webhooksecret": {}, "currency": {}},
+	payment.TypeAirwallex:       {"clientid": {}, "apikey": {}, "webhooksecret": {}, "apibase": {}, "accountid": {}, "currency": {}},
+	payment.TypeUSDTBSC:         {"receiveaddress": {}, "tokencontract": {}, "cnyperusdt": {}, "ratemode": {}, "rateapiurl": {}, "ratejsonpath": {}, "ratecacheseconds": {}, "ratefallbacktomanual": {}, "confirmations": {}, "bscscanapibase": {}, "bscscanapikey": {}, "apikey": {}},
+	payment.ProviderGatewayFiat: {"apisecret": {}, "callbacksecret": {}, "merchantid": {}, "keyid": {}, "apiurl": {}, "channelmethod": {}, "wxappid": {}},
 }
 
 func isSensitiveProviderConfigField(providerKey, fieldName string) bool {
@@ -189,10 +193,11 @@ func (s *PaymentConfigService) countPendingOrdersByPlan(ctx context.Context, pla
 var validProviderKeys = map[string]bool{
 	payment.TypeEasyPay: true, payment.TypeAlipay: true, payment.TypeWxpay: true, payment.TypeStripe: true, payment.TypeAirwallex: true, payment.TypeUSDTBSC: true,
 	payment.ProviderBepusdt: true, payment.ProviderZhifuFM: true, payment.ProviderJianPay: true,
+	payment.ProviderGatewayFiat: true, payment.ProviderLoucer: true,
 }
 
 func (s *PaymentConfigService) CreateProviderInstance(ctx context.Context, req CreateProviderInstanceRequest) (*dbent.PaymentProviderInstance, error) {
-	if !isCryptoProviderKey(req.ProviderKey) && req.ProviderKey != payment.ProviderJianPay {
+	if !isCryptoProviderKey(req.ProviderKey) && req.ProviderKey != payment.ProviderJianPay && req.ProviderKey != payment.ProviderGatewayFiat {
 		return s.createProviderInstance(ctx, req)
 	}
 	tx, err := s.entClient.Tx(ctx)
@@ -202,7 +207,7 @@ func (s *PaymentConfigService) CreateProviderInstance(ctx context.Context, req C
 	defer tx.Rollback()
 	copyService := *s
 	copyService.entClient = tx.Client()
-	if req.ProviderKey == payment.ProviderJianPay {
+	if req.ProviderKey == payment.ProviderJianPay || req.ProviderKey == payment.ProviderGatewayFiat {
 		if err = lockJianPayMerchantMethods(ctx, tx.Client()); err != nil {
 			return nil, err
 		}
@@ -232,8 +237,14 @@ func (s *PaymentConfigService) createProviderInstance(ctx context.Context, req C
 	if (req.ProviderKey == payment.ProviderBepusdt || req.ProviderKey == payment.ProviderZhifuFM || req.ProviderKey == payment.ProviderJianPay) && (req.RefundEnabled || req.AllowUserRefund) {
 		return nil, infraerrors.BadRequest("REFUND_UNSUPPORTED", "this provider does not support refunds")
 	}
+	if (req.ProviderKey == payment.ProviderGatewayFiat || req.ProviderKey == payment.ProviderLoucer) && req.AllowUserRefund {
+		return nil, infraerrors.BadRequest("REFUND_UNSUPPORTED", "gateway fiat refunds require administrator approval")
+	}
 	typesStr := joinTypes(req.SupportedTypes)
 	if err := validateProviderRequest(req.ProviderKey, req.Name, typesStr); err != nil {
+		return nil, err
+	}
+	if err := validateGatewayFiatMethod(req.ProviderKey, req.Config, typesStr, req.Enabled); err != nil {
 		return nil, err
 	}
 	if req.ProviderKey == payment.TypeEasyPay || req.ProviderKey == payment.ProviderZhifuFM {
@@ -248,7 +259,7 @@ func (s *PaymentConfigService) createProviderInstance(ctx context.Context, req C
 		return nil, err
 	}
 	if req.Enabled {
-		if err := s.validateCryptoEnablement(ctx, 0, req.ProviderKey, req.Config); err != nil {
+		if err := s.validateCryptoEnablement(ctx, 0, req.ProviderKey, req.Config, typesStr); err != nil {
 			return nil, err
 		}
 		if err := s.validateProviderConfig(req.ProviderKey, req.Config); err != nil {
@@ -328,7 +339,36 @@ func validateProviderRequest(providerKey, name, supportedTypes string) error {
 			}
 		}
 	}
+	if providerKey == payment.ProviderGatewayFiat {
+		for _, entry := range splitTypes(supportedTypes) {
+			if entry != payment.TypeAlipay && entry != payment.TypeWxpay {
+				return infraerrors.BadRequest("VALIDATION_ERROR", "gateway fiat only supports alipay and wxpay")
+			}
+		}
+	}
+	if providerKey == payment.ProviderLoucer {
+		for _, entry := range splitTypes(supportedTypes) {
+			if entry != payment.TypeAlipay && entry != payment.TypeWxpay && entry != payment.TypeUSDTGateway {
+				return infraerrors.BadRequest("VALIDATION_ERROR", "Loucer platform supports alipay, wxpay and usdt_gateway only")
+			}
+		}
+	}
 	// supported_types can be empty (provider accepts no payment types until configured)
+	return nil
+}
+
+func validateGatewayFiatMethod(providerKey string, config map[string]string, supportedTypes string, enabled bool) error {
+	if providerKey != payment.ProviderGatewayFiat {
+		return nil
+	}
+	method := strings.TrimSpace(config["channelMethod"])
+	if method == "" && !enabled {
+		return nil
+	}
+	types := splitTypes(supportedTypes)
+	if len(types) != 1 || provider.GatewayFiatMethodType(method) != types[0] {
+		return infraerrors.BadRequest("VALIDATION_ERROR", "gateway fiat instance must bind exactly one payment type matching channelMethod")
+	}
 	return nil
 }
 
@@ -402,7 +442,7 @@ func (s *PaymentConfigService) UpdateProviderInstance(ctx context.Context, id in
 	if err != nil {
 		return nil, err
 	}
-	if !isCryptoProviderKey(inst.ProviderKey) && inst.ProviderKey != payment.ProviderJianPay {
+	if !isCryptoProviderKey(inst.ProviderKey) && inst.ProviderKey != payment.ProviderJianPay && inst.ProviderKey != payment.ProviderGatewayFiat {
 		return s.updateProviderInstance(ctx, id, req)
 	}
 	tx, err := s.entClient.Tx(ctx)
@@ -410,7 +450,7 @@ func (s *PaymentConfigService) UpdateProviderInstance(ctx context.Context, id in
 		return nil, err
 	}
 	defer tx.Rollback()
-	if inst.ProviderKey == payment.ProviderJianPay {
+	if inst.ProviderKey == payment.ProviderJianPay || inst.ProviderKey == payment.ProviderGatewayFiat {
 		if err = lockJianPayMerchantMethods(ctx, tx.Client()); err != nil {
 			return nil, err
 		}
@@ -476,16 +516,25 @@ func (s *PaymentConfigService) updateProviderInstance(ctx context.Context, id in
 		if err != nil {
 			return nil, err
 		}
-		if current.ProviderKey == payment.ProviderJianPay && hasPendingOrderProtectedConfigChange(current.ProviderKey, currentConfig, mergedConfig) {
+		if (current.ProviderKey == payment.ProviderJianPay || current.ProviderKey == payment.ProviderGatewayFiat) && hasPendingOrderProtectedConfigChange(current.ProviderKey, currentConfig, mergedConfig) {
 			count, err := s.countProviderHistory(ctx, id)
 			if err != nil {
 				return nil, err
 			}
 			if count > 0 {
-				return nil, infraerrors.Conflict("PROVIDER_HISTORY_FROZEN", "JianPay merchant credentials are referenced by orders; create a new instance")
+				return nil, infraerrors.Conflict("PROVIDER_HISTORY_FROZEN", "merchant credentials are referenced by orders; create a new instance")
 			}
 		}
-		if isCryptoProviderKey(current.ProviderKey) && !reflect.DeepEqual(currentConfig, mergedConfig) {
+		if current.ProviderKey == payment.ProviderLoucer && hasPendingOrderProtectedConfigChange(current.ProviderKey, currentConfig, mergedConfig) {
+			count, err := s.countProviderHistory(ctx, id)
+			if err != nil {
+				return nil, err
+			}
+			if count > 0 {
+				return nil, infraerrors.Conflict("PROVIDER_HISTORY_FROZEN", "platform signing identity is referenced by historical orders; create a new instance")
+			}
+		}
+		if isCryptoProviderKey(current.ProviderKey) && current.ProviderKey != payment.ProviderLoucer && !reflect.DeepEqual(currentConfig, mergedConfig) {
 			count, e := s.countProviderHistory(ctx, id)
 			if e != nil {
 				return nil, e
@@ -531,6 +580,9 @@ func (s *PaymentConfigService) updateProviderInstance(ctx context.Context, id in
 			return nil, fmt.Errorf("decrypt existing config: %w", err)
 		}
 	}
+	if err := validateGatewayFiatMethod(current.ProviderKey, configToValidate, nextSupportedTypes, nextEnabled); err != nil {
+		return nil, err
+	}
 	if current.ProviderKey == payment.TypeEasyPay || current.ProviderKey == payment.ProviderZhifuFM {
 		if err := validateEasyPayCustomMethods(configToValidate, nextSupportedTypes); err != nil {
 			return nil, err
@@ -547,7 +599,7 @@ func (s *PaymentConfigService) updateProviderInstance(ctx context.Context, id in
 		finalEnabled = *req.Enabled
 	}
 	if finalEnabled {
-		if err := s.validateCryptoEnablement(ctx, id, current.ProviderKey, configToValidate); err != nil {
+		if err := s.validateCryptoEnablement(ctx, id, current.ProviderKey, configToValidate, nextSupportedTypes); err != nil {
 			return nil, err
 		}
 		if err := s.validateProviderConfig(current.ProviderKey, configToValidate); err != nil {
@@ -556,6 +608,9 @@ func (s *PaymentConfigService) updateProviderInstance(ctx context.Context, id in
 	}
 	if (current.ProviderKey == payment.ProviderBepusdt || current.ProviderKey == payment.ProviderZhifuFM || current.ProviderKey == payment.ProviderJianPay) && ((req.RefundEnabled != nil && *req.RefundEnabled) || (req.AllowUserRefund != nil && *req.AllowUserRefund)) {
 		return nil, infraerrors.BadRequest("REFUND_UNSUPPORTED", "this provider does not support refunds")
+	}
+	if (current.ProviderKey == payment.ProviderGatewayFiat || current.ProviderKey == payment.ProviderLoucer) && req.AllowUserRefund != nil && *req.AllowUserRefund {
+		return nil, infraerrors.BadRequest("REFUND_UNSUPPORTED", "gateway fiat refunds require administrator approval")
 	}
 	u := s.entClient.PaymentProviderInstance.UpdateOneID(id)
 	if req.Name != nil {
@@ -574,8 +629,8 @@ func (s *PaymentConfigService) updateProviderInstance(ctx context.Context, id in
 		if err != nil {
 			return nil, err
 		}
-		if count > 0 {
-			// Load current instance to compare types
+		if count > 0 && current.ProviderKey != payment.ProviderLoucer {
+			// Platform orders retain their bound adapter after a method is disabled.
 			oldTypes := strings.Split(current.SupportedTypes, ",")
 			newTypes := req.SupportedTypes
 			for _, ot := range oldTypes {
@@ -704,7 +759,7 @@ func (s *PaymentConfigService) DeleteProviderInstance(ctx context.Context, id in
 	if loadErr != nil {
 		return loadErr
 	}
-	if isCryptoProviderKey(inst.ProviderKey) || inst.ProviderKey == payment.ProviderJianPay {
+	if isCryptoProviderKey(inst.ProviderKey) || inst.ProviderKey == payment.ProviderJianPay || inst.ProviderKey == payment.ProviderGatewayFiat {
 		tx, err := s.entClient.Tx(ctx)
 		if err != nil {
 			return err

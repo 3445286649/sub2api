@@ -46,6 +46,8 @@ export const PROVIDER_SUPPORTED_TYPES: Record<string, string[]> = {
   airwallex: ['airwallex'],
   usdt_bsc: ['usdt_bsc'],
   bepusdt: ['usdt_gateway'],
+  gateway_fiat: ['alipay', 'wxpay'],
+  loucer: ['alipay','wxpay','usdt_gateway'],
 }
 
 /** Available payment modes for EasyPay providers. */
@@ -117,6 +119,7 @@ export const WEBHOOK_PATHS: Record<string, string> = {
   stripe: '/api/v1/payment/webhook/stripe',
   airwallex: '/api/v1/payment/webhook/airwallex',
   bepusdt: '/api/v1/payment/webhook/bepusdt',
+  gateway_fiat: '/api/v1/payment/webhook/gateway-fiat',
 }
 
 export const RETURN_PATH = '/payment/result'
@@ -134,6 +137,33 @@ export const PROVIDER_CALLBACK_PATHS: Record<string, CallbackPaths> = {
 
 /** Per-provider config fields (excludes notifyUrl/returnUrl which are handled separately). */
 export const PROVIDER_CONFIG_FIELDS: Record<string, ConfigFieldDef[]> = {
+ loucer: [
+ { key: "apiUrl", label:"平台地址", sensitive:false },
+ { key: "merchantId", label:"商户号", sensitive:false },
+ { key: "keyId", label:"密钥编号", sensitive:false },
+ { key: "apiSecret", label:"接口密钥", sensitive:true },
+ { key: "callbackSecret", label:"通知密钥", sensitive:true },
+ ],
+  gateway_fiat: [
+    { key: 'apiUrl', label: 'API URL', sensitive: false },
+    { key: 'merchantId', label: 'Merchant ID', sensitive: false },
+    { key: 'keyId', label: 'Key ID', sensitive: false },
+    { key: 'channelMethod', label: 'Channel method', sensitive: false, options: [
+      { value: 'alipay_qr', label: '支付宝扫码' },
+      { value: 'alipay_web', label: '支付宝网页' },
+      { value: 'alipay_wap', label: '支付宝手机' },
+      { value: 'wx_native', label: '微信 Native' },
+      { value: 'wx_h5', label: '微信 H5' },
+      { value: 'wx_jsapi', label: '微信 JSAPI' },
+      { value: 'jianpay_alipay', label: '简付 支付宝' },
+      { value: 'jianpay_wxpay', label: '简付 微信' },
+      { value: 'zhifufm_alipay', label: 'FM 支付宝' },
+      { value: 'zhifufm_wxpay', label: 'FM 微信' },
+    ] },
+    { key: 'wxAppId', label: 'WeChat JSAPI AppID', sensitive: false, optional: true },
+    { key: 'apiSecret', label: 'API secret', sensitive: true },
+    { key: 'callbackSecret', label: 'Callback secret', sensitive: true },
+  ],
   jianpay: [
     { key: 'clientNo', label: '', sensitive: false },
     { key: 'merchantKey', label: '', sensitive: true },

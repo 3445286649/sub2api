@@ -417,6 +417,7 @@ export default {
       expiredDesc: 'This order has expired. Please create a new one.',
       cancelled: 'Order Cancelled',
       cancelledDesc: 'You have cancelled this payment.',
+      cancelledPaymentHint: 'This payment was cancelled. The upstream link may still work; do not pay it. If you already paid, contact support for reconciliation and do not pay again.',
       waitingPayment: 'Waiting for payment...',
       cancelOrder: 'Cancel Order',
       securePay: 'Secure Payment',
