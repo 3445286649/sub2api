@@ -7,11 +7,13 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	dbent "github.com/Wei-Shaw/sub2api/ent"
 	"github.com/Wei-Shaw/sub2api/internal/payment"
 	"github.com/Wei-Shaw/sub2api/internal/payment/provider"
 	"github.com/google/uuid"
@@ -19,6 +21,11 @@ import (
 )
 
 func TestGatewayFiatRetryReusesLocalOrderAndOriginalIntent(t *testing.T) {
+	for _, origin := range []string{"", "https://codeplan.codes", "https://subapi.loucer.cn", "https://usapi.codeplan.codes"} {
+		t.Run(origin, func(t *testing.T) { testGatewayFiatRetryReturn(t, origin) })
+	}
+}
+func testGatewayFiatRetryReturn(t *testing.T, origin string) {
 	ctx := context.Background()
 	expiry := time.Now().UTC().Add(30 * time.Minute).Truncate(time.Second)
 	created := time.Now().UTC().Truncate(time.Second)
@@ -54,15 +61,41 @@ func TestGatewayFiatRetryReusesLocalOrderAndOriginalIntent(t *testing.T) {
 	request.UserID = user.ID
 	selection := &payment.InstanceSelection{InstanceID: strconv.FormatInt(inst.ID, 10), ProviderKey: payment.ProviderGatewayFiat,
 		Config: cfg, SupportedTypes: payment.TypeAlipay}
-	snapshot := buildGatewayFiatInitialSnapshot(selection, request, localOrderNo, 12.34, expiry)
-	order, err := client.PaymentOrder.Create().SetUserID(user.ID).SetUserEmail(user.Email).SetUserName(user.Username).
-		SetAmount(12.34).SetPayAmount(12.34).SetRechargeCode("PAY-" + uuid.NewString()).SetOutTradeNo(localOrderNo).
-		SetPaymentType(payment.TypeAlipay).SetProviderKey(payment.ProviderGatewayFiat).SetProviderInstanceID(selection.InstanceID).
-		SetClientRequestID(request.ClientRequestID).SetPaymentTradeNo("").SetStatus(OrderStatusPending).SetExpiresAt(expiry).
-		SetClientIP("127.0.0.1").SetSrcHost("example.com").SetProviderSnapshot(snapshot).Save(ctx)
-	require.NoError(t, err)
 	svc := &PaymentService{entClient: client, configService: NewPaymentConfigService(client, &paymentFulfillmentSettingRepoStub{}, nil),
 		loadBalancer: payment.NewDefaultLoadBalancer(client, nil), registry: payment.NewRegistry()}
+	var order *dbent.PaymentOrder
+	if origin == "" {
+		snapshot := buildGatewayFiatInitialSnapshot(selection, request, localOrderNo, 12.34, expiry)
+		order, err = client.PaymentOrder.Create().SetUserID(user.ID).SetUserEmail(user.Email).SetUserName(user.Username).
+			SetAmount(12.34).SetPayAmount(12.34).SetRechargeCode("PAY-" + uuid.NewString()).SetOutTradeNo(localOrderNo).
+			SetPaymentType(payment.TypeAlipay).SetProviderKey(payment.ProviderGatewayFiat).SetProviderInstanceID(selection.InstanceID).
+			SetClientRequestID(request.ClientRequestID).SetPaymentTradeNo("").SetStatus(OrderStatusPending).SetExpiresAt(expiry).
+			SetClientIP("127.0.0.1").SetSrcHost("example.com").SetProviderSnapshot(snapshot).Save(ctx)
+		require.NoError(t, err)
+	} else {
+		request.ReturnURL = origin + "/payment/result"
+		request.SrcHost = strings.TrimPrefix(origin, "https://")
+		request.ClientIP = "127.0.0.1"
+		svc.resumeService = NewPaymentResumeService([]byte(strings.Repeat("r", 32)))
+		order, err = svc.createOrderInTx(ctx, request, &User{ID: user.ID, Email: user.Email, Username: user.Username}, nil,
+			&PaymentConfig{MaxPendingOrders: 3, OrderTimeoutMin: 30}, 12.34, 12.34, 0, 12.34, 0, selection)
+		require.NoError(t, err)
+		localOrderNo = order.OutTradeNo
+		create, err = gatewayFiatStoredRequest(order)
+		require.NoError(t, err)
+		target, err := url.Parse(create.ReturnURL)
+		require.NoError(t, err)
+		require.Equal(t, origin+"/payment/result", target.Scheme+"://"+target.Host+target.Path)
+		require.Equal(t, order.OutTradeNo, target.Query().Get("out_trade_no"))
+		claims, err := svc.resumeService.ParseToken(target.Query().Get("resume_token"))
+		require.NoError(t, err)
+		require.Equal(t, order.ID, claims.OrderID)
+		require.Equal(t, user.ID, claims.UserID)
+		require.Equal(t, selection.InstanceID, claims.ProviderInstanceID)
+		require.Equal(t, request.ReturnURL, claims.CanonicalReturnURL)
+		// A retried request must not redirect a persisted order to a new origin.
+		request.ReturnURL = "https://other.example/payment/result"
+	}
 	found, err := svc.findGatewayFiatRequest(ctx, request)
 	require.NoError(t, err)
 	require.Equal(t, order.ID, found.ID)
@@ -76,6 +109,10 @@ func TestGatewayFiatRetryReusesLocalOrderAndOriginalIntent(t *testing.T) {
 	require.Equal(t, localOrderNo, result.OutTradeNo)
 	require.Equal(t, "https://pay.example/checkout", result.PayURL)
 	require.Equal(t, 2, posts)
+	if origin != "" {
+		target, _ := url.Parse(create.ReturnURL)
+		require.Equal(t, target.Query().Get("resume_token"), result.ResumeToken)
+	}
 	request.Amount = 12.35
 	_, err = svc.findGatewayFiatRequest(ctx, request)
 	require.Error(t, err)

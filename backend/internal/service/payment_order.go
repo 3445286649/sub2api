@@ -351,7 +351,14 @@ func (s *PaymentService) createOrderInTx(ctx context.Context, req CreateOrderReq
 		return nil, fmt.Errorf("create order: %w", err)
 	}
 	code := fmt.Sprintf("PAY-%d-%d", order.ID, time.Now().UnixNano()%100000)
-	order, err = tx.PaymentOrder.UpdateOneID(order.ID).SetRechargeCode(code).Save(ctx)
+	updateOrder := tx.PaymentOrder.UpdateOneID(order.ID).SetRechargeCode(code)
+	if sel != nil && sel.ProviderKey == payment.ProviderGatewayFiat {
+		if err := s.bindGatewayFiatReturn(order, req, sel); err != nil {
+			return nil, err
+		}
+		updateOrder.SetProviderSnapshot(order.ProviderSnapshot)
+	}
+	order, err = updateOrder.Save(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("set recharge code: %w", err)
 	}

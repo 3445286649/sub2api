@@ -34,6 +34,9 @@ func TestGatewayFiatCallbackCreditsOnlyMatchingPaidOrder(t *testing.T) {
 			expiry := time.Now().UTC().Add(time.Hour).Truncate(time.Second)
 			created := time.Now().UTC().Add(-time.Minute).Truncate(time.Second)
 			create := provider.GatewayFiatCreateRequest{OutTradeNo: orderID, AmountFen: 1234, Method: method, ExpiresAt: expiry.Format(time.RFC3339)}
+			if platform {
+				create.ReturnURL = "https://subapi.example/payment/result?resume_token=fixture"
+			}
 			quote := provider.GatewayFiatOrder{ProtocolVersion: "2", MerchantID: "subapi", OutTradeNo: orderID,
 				GatewayOrderID: "gateway-1", RequestDigest: provider.GatewayFiatRequestDigest("subapi", create),
 				Channel: "jianpay", Method: method, AmountFen: 1234, Status: "WAITING", ProviderOrderID: "platform-1",

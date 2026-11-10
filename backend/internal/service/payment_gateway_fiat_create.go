@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"net/url"
 	"strconv"
 	"time"
 
@@ -108,7 +109,7 @@ func (s *PaymentService) resumeGatewayFiatCreation(ctx context.Context, order *d
 	}
 	pr, err := gateway.CreatePayment(ctx, payment.CreatePaymentRequest{OrderID: input.OutTradeNo,
 		Amount: decimal.NewFromInt(input.AmountFen).Shift(-2).StringFixed(2), ExpiresAt: input.ExpiresAt,
-		OpenID: input.OpenID, ClientIP: input.ClientIP})
+		OpenID: input.OpenID, ClientIP: input.ClientIP, ReturnURL: input.ReturnURL})
 	if err != nil {
 		return nil, infraerrors.ServiceUnavailable("PAYMENT_CREATION_UNCONFIRMED", "payment creation is pending reconciliation").
 			WithMetadata(map[string]string{"order_id": strconv.FormatInt(order.ID, 10)})
@@ -125,5 +126,37 @@ func (s *PaymentService) resumeGatewayFiatCreation(ctx context.Context, order *d
 	if resultType == "" {
 		resultType = payment.CreatePaymentResultOrderCreated
 	}
-	return buildCreateOrderResponse(order, req, order.PayAmount, selected, pr, resultType), nil
+	response := buildCreateOrderResponse(order, req, order.PayAmount, selected, pr, resultType)
+	if target, err := url.Parse(input.ReturnURL); err == nil {
+		response.ResumeToken = target.Query().Get("resume_token")
+	}
+	return response, nil
+}
+
+// Bind recovery inside the order creation transaction, before any upstream call.
+// Retries must replay this persisted URL, including the original token and origin.
+func (s *PaymentService) bindGatewayFiatReturn(order *dbent.PaymentOrder, req CreateOrderRequest, sel *payment.InstanceSelection) error {
+	if req.ReturnURL == "" {
+		return nil
+	} // Existing/internal callers without browser returns.
+	resume := s.paymentResume()
+	token, err := resume.CreateToken(ResumeTokenClaims{OrderID: order.ID, UserID: order.UserID,
+		ProviderInstanceID: sel.InstanceID, ProviderKey: payment.ProviderGatewayFiat,
+		PaymentType: req.PaymentType, CanonicalReturnURL: req.ReturnURL})
+	if err != nil {
+		return err
+	}
+	target, err := buildPaymentReturnURL(req.ReturnURL, order.ID, order.OutTradeNo, token)
+	if err != nil {
+		return err
+	}
+	input, err := gatewayFiatStoredRequest(order)
+	if err != nil {
+		return err
+	}
+	input.ReturnURL = target
+	snapshot := gatewayFiatSnapshot(order)
+	snapshot["create_request"] = input
+	snapshot["request_digest"] = provider.GatewayFiatRequestDigest(sel.Config["merchantId"], input)
+	return nil
 }

@@ -453,6 +453,12 @@ func (s *PaymentService) VerifyOrderByOutTradeNo(ctx context.Context, outTradeNo
 	o, err := s.entClient.PaymentOrder.Query().
 		Where(paymentorder.OutTradeNo(outTradeNo)).
 		Only(ctx)
+	// Legacy native checkouts returned the gateway ID. Resolve it only for the
+	// authenticated owner and this provider; never broaden the anonymous lookup.
+	if dbent.IsNotFound(err) && userID > 0 {
+		o, err = s.entClient.PaymentOrder.Query().Where(paymentorder.UserIDEQ(userID),
+			paymentorder.ProviderKeyEQ(payment.ProviderGatewayFiat), paymentorder.PaymentTradeNoEQ(outTradeNo)).Only(ctx)
+	}
 	if err != nil {
 		return nil, infraerrors.NotFound("NOT_FOUND", "order not found")
 	}

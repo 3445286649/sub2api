@@ -43,3 +43,28 @@ An uncertain refund retains its fixed refund request ID for subsequent
 reconciliation. Do not enable a channel or a SubAPI provider instance until
 simulated responses, callback delivery and exact amount checks pass against
 the deployment's configuration.
+
+## Browser return recovery
+
+New fiat orders persist a per-order HTTPS `return_url` in their immutable creation
+snapshot, including the original site, order ID and signed `resume_token`.
+Retries reuse that exact URL. The merchant API signature and request digest cover
+it; a nonempty URL is appended as the final newline-delimited digest component.
+Absent URLs retain the legacy digest. Existing orders are not rewritten.
+
+FM, JianPay and official Alipay page/WAP channels receive this URL instead of the
+static channel fallback. SubAPI selects the return origin from its deployment
+allowlist. The gateway accepts a target only in an authenticated merchant create
+request, validates HTTPS/size/no credentials/no fragment, and never fetches it or
+accepts an unauthenticated redirect target.
+
+The result page uses server state, not upstream `TRADE_SUCCESS`, and preserves
+recovery on query errors. Unknown results retry at most 15 times after the initial
+lookup, with a manual retry and an instruction not to pay twice. A legacy gateway
+trade number can resolve only through the authenticated owner's fiat orders;
+anonymous lookup remains restricted to the original SubAPI order number.
+
+Rollout order: update the gateway first, then SubAPI. Older gateways reject the
+new JSON field. No database schema change is required. Rollback must retain
+support for the extended digest until orders created with `return_url` finish;
+do not roll back to a binary that computes only the old digest for new orders.

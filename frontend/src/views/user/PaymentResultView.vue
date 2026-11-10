@@ -15,7 +15,7 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <div v-else-if="isPending"
+          <div v-else-if="isPending || isUnresolved"
             class="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-yellow-100 dark:bg-yellow-900/30">
             <div class="h-10 w-10 animate-spin rounded-full border-4 border-yellow-500 border-t-transparent"></div>
           </div>
@@ -28,7 +28,10 @@
           <h2 class="mt-4 text-2xl font-bold text-gray-900 dark:text-white">
             {{ statusTitle }}
           </h2>
-          <p v-if="isPending && !order?.payment_review_status" class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+          <p v-if="isUnresolved" class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+            {{ t('payment.result.unconfirmedHint') }}
+          </p>
+          <p v-else-if="isPending && !order?.payment_review_status" class="mt-2 text-sm text-gray-500 dark:text-gray-400">
             {{ t('payment.result.processingHint') }}
           </p>
         </div>
@@ -104,6 +107,8 @@
             </div>
           </div>
         </div>
+        <button v-if="refreshExhausted && (isPending || isUnresolved) && retryLookup"
+          class="btn btn-secondary w-full" :disabled="checking" @click="retryVerification">{{ t('payment.result.retryVerification') }}</button>
         <!-- Actions -->
         <div class="flex gap-3">
           <button class="btn btn-secondary flex-1" @click="router.push('/purchase')">{{ t('payment.result.backToRecharge') }}</button>
@@ -162,7 +167,13 @@ const STATUS_REFRESH_MAX_ATTEMPTS = 15
 
 let statusRefreshTimer: ReturnType<typeof setTimeout> | null = null
 let userBalanceRefreshStarted = false
+let disposed = false
+let retryLookup: (() => Promise<ResolvedOrder | null>) | null = null
+let recoverySnapshotAtMount: string | null = null
 const refreshAttempts = ref(0)
+const checking = ref(false)
+const isUnresolved = computed(() => !order.value)
+const refreshExhausted = computed(() => refreshAttempts.value >= STATUS_REFRESH_MAX_ATTEMPTS)
 
 /** 充值金额 = pay_amount / (1 + fee_rate/100)，fee_rate=0 时等于 pay_amount */
 const baseAmount = computed(() => {
@@ -222,6 +233,7 @@ const isPending = computed(() => {
 })
 
 const statusTitle = computed(() => {
+  if (isUnresolved.value) return t(refreshExhausted.value || !retryLookup ? 'payment.result.unconfirmed' : 'payment.result.verifying')
   if (order.value?.payment_review_status) return t(order.value.payment_review_status === 'review' ? 'payment.fmReviewRequired' : order.value.payment_review_status === 'crediting' ? 'payment.fmCrediting' : 'payment.fmVerifying')
   if (order.value && 'gateway_status' in order.value && order.value.gateway_status === 'REVIEW') return t('payment.gateway.review')
   if (isSuccess.value) {
@@ -242,6 +254,7 @@ function formatGatewayAmount(value: number): string {
 }
 
 function setResolvedOrder(nextOrder: ResolvedOrder | null): void {
+  if (disposed) return
   order.value = nextOrder
   if (nextOrder && 'currency' in nextOrder && nextOrder.currency) {
     currency.value = normalizePaymentCurrency(nextOrder.currency)
@@ -379,6 +392,11 @@ function clearStatusRefreshTimer(): void {
 
 function clearRecoverySnapshot(): void {
   if (typeof window === 'undefined') return
+  // Another checkout/tab may have replaced the shared snapshot while we waited.
+  const raw = window.localStorage.getItem(PAYMENT_RECOVERY_STORAGE_KEY)
+  if (!raw || raw !== recoverySnapshotAtMount || !order.value) return
+  const saved = readPaymentRecoverySnapshot(raw)
+  if (!saved || saved.outTradeNo !== order.value.out_trade_no) return
   clearPaymentRecoverySnapshot(window.localStorage, PAYMENT_RECOVERY_STORAGE_KEY)
 }
 
@@ -391,25 +409,35 @@ function clearRecoverySnapshotForTerminalStatus(status: string | null | undefine
 
 function scheduleStatusRefresh(refreshOrder: (() => Promise<ResolvedOrder | null>) | null): void {
   clearStatusRefreshTimer()
-  if (!refreshOrder || !isPending.value || refreshAttempts.value >= STATUS_REFRESH_MAX_ATTEMPTS) {
+  if (disposed || !refreshOrder || (!isPending.value && !isUnresolved.value) || refreshExhausted.value) {
     return
   }
 
   statusRefreshTimer = setTimeout(async () => {
     refreshAttempts.value += 1
-    const refreshedOrder = await refreshOrder()
+    checking.value = true
+    const refreshedOrder = await refreshOrder().catch(() => null)
+    checking.value = false
+    if (disposed) return
     if (refreshedOrder) {
       setResolvedOrder(refreshedOrder)
       if (!refreshedOrder.payment_review_status) clearRecoverySnapshotForTerminalStatus(refreshedOrder.status)
     }
 
-    if (isPending.value) {
+    if (isPending.value || isUnresolved.value) {
       scheduleStatusRefresh(refreshOrder)
     }
   }, STATUS_REFRESH_INTERVAL_MS)
 }
 
+function retryVerification(): void {
+  if (checking.value || disposed) return
+  refreshAttempts.value = 0
+  scheduleStatusRefresh(retryLookup)
+}
+
 onMounted(async () => {
+  recoverySnapshotAtMount = window.localStorage.getItem(PAYMENT_RECOVERY_STORAGE_KEY)
   const resumeToken = readRouteQueryString('resume_token')
   const routeOrderId = Number(readRouteQueryString('order_id')) || 0
   let outTradeNo = readRouteQueryString('out_trade_no')
@@ -488,7 +516,8 @@ onMounted(async () => {
 
     if (orderId) {
       try {
-        return await paymentStore.pollOrderStatus(orderId)
+        const polled = await paymentStore.pollOrderStatus(orderId)
+        if (polled) return polled
       } catch (_err: unknown) {
         // Fall through to legacy public verification when order polling is unavailable.
       }
@@ -501,17 +530,17 @@ onMounted(async () => {
     return null
   }
 
-  if (isPending.value) {
-    scheduleStatusRefresh(refreshOrder)
+  retryLookup = resumeToken || orderId || shouldUsePublicOutTradeNo ? refreshOrder : null
+  if (isPending.value || isUnresolved.value) {
+    scheduleStatusRefresh(retryLookup)
   } else if (order.value) {
     clearRecoverySnapshotForTerminalStatus(order.value.status)
-  } else if (returnInfo.value) {
-    clearRecoverySnapshot()
   }
   loading.value = false
 })
 
 onBeforeUnmount(() => {
+  disposed = true
   clearStatusRefreshTimer()
 })
 </script>

@@ -26,6 +26,7 @@ const GatewayFiatWebhookPath = "/api/v1/payment/webhook/gateway-fiat"
 var gatewayFiatIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 
 type GatewayFiatCreateRequest struct {
+	ReturnURL  string `json:"return_url,omitempty"`
 	OutTradeNo string `json:"out_trade_no"`
 	AmountFen  int64  `json:"amount_fen"`
 	Method     string `json:"method"`
@@ -84,7 +85,12 @@ func GatewayFiatMethodType(method string) string {
 }
 
 func GatewayFiatRequestDigest(merchant string, req GatewayFiatCreateRequest) string {
-	hash := sha256.Sum256([]byte(strings.Join([]string{merchant, req.OutTradeNo, strconv.FormatInt(req.AmountFen, 10), req.Method, req.ExpiresAt, req.OpenID, req.ClientIP}, "\n")))
+	parts := []string{merchant, req.OutTradeNo, strconv.FormatInt(req.AmountFen, 10), req.Method, req.ExpiresAt, req.OpenID, req.ClientIP}
+	// Preserve the digest of existing orders whose intent has no return URL.
+	if req.ReturnURL != "" {
+		parts = append(parts, req.ReturnURL)
+	}
+	hash := sha256.Sum256([]byte(strings.Join(parts, "\n")))
 	return hex.EncodeToString(hash[:])
 }
 
@@ -219,7 +225,7 @@ func (p *GatewayFiat) CreatePayment(ctx context.Context, req payment.CreatePayme
 	if err != nil || expiry.Nanosecond() != 0 || !strings.HasSuffix(req.ExpiresAt, "Z") {
 		return nil, errors.New("gateway fiat requires a fixed UTC order expiry")
 	}
-	input := GatewayFiatCreateRequest{OutTradeNo: req.OrderID, AmountFen: amount, Method: p.method, ExpiresAt: req.ExpiresAt}
+	input := GatewayFiatCreateRequest{OutTradeNo: req.OrderID, AmountFen: amount, Method: p.method, ExpiresAt: req.ExpiresAt, ReturnURL: req.ReturnURL}
 	if p.method == "wx_jsapi" {
 		input.OpenID = req.OpenID
 	}
