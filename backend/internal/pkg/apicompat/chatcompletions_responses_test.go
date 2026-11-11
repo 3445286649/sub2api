@@ -1986,9 +1986,11 @@ func TestBufferedResponseAccumulator_ToolCallOutputItemDoneOnlyArguments(t *test
 		Type:        "response.output_item.added",
 		OutputIndex: 0,
 		Item: &ResponsesOutput{
-			Type:   "function_call",
-			CallID: "toolu_write",
-			Name:   "Write",
+			Type:                  "function_call",
+			CallID:                "toolu_write",
+			Name:                  "Write",
+			Namespace:             "workspace",
+			EncryptedFunctionArgs: json.RawMessage(`"sealed-args"`),
 		},
 	})
 	acc.ProcessEvent(&ResponsesStreamEvent{
@@ -2007,5 +2009,7 @@ func TestBufferedResponseAccumulator_ToolCallOutputItemDoneOnlyArguments(t *test
 	assert.Equal(t, "function_call", output[0].Type)
 	assert.Equal(t, "toolu_write", output[0].CallID)
 	assert.Equal(t, "Write", output[0].Name)
+	assert.Equal(t, "workspace", output[0].Namespace)
+	assert.JSONEq(t, `"sealed-args"`, string(output[0].EncryptedFunctionArgs))
 	assert.JSONEq(t, `{"file_path":"/tmp/a.py","content":"print(1)\n"}`, output[0].Arguments)
 }

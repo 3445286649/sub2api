@@ -65,7 +65,7 @@
         v-if="creditMultiplier !== 1"
         class="mt-3 text-xs text-gray-500 dark:text-gray-400"
       >
-        {{ t('payment.rechargeRatePreview', { currency, usd: creditMultiplier.toFixed(2) }) }}
+        {{ t('payment.rechargeRatePreview', { currency, usd: formatBalanceRechargeMultiplier(creditMultiplier) }) }}
       </p>
     </template>
   </div>
@@ -76,6 +76,7 @@ import { computed, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/icons/Icon.vue'
 import { useCountUp } from '@/composables/useCountUp'
+import { formatBalanceRechargeMultiplier } from '@/utils/rechargeBonus'
 
 const props = withDefaults(defineProps<{
   discountAmount?: number
