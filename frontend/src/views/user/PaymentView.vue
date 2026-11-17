@@ -1236,6 +1236,9 @@ async function createOrder(orderAmount: number, orderType: OrderType, planId?: n
   errorMessage.value = ''
   errorHintMessage.value = ''
   const requestType = normalizeVisibleMethod(options.paymentType || selectedMethod.value) || options.paymentType || selectedMethod.value
+  const reserveWindow = !isMobileDevice() && !options.isResume && ['alipay', 'wxpay', 'usdt_gateway'].includes(requestType)
+  let reservedPopup: Window | null = null
+  let popupUsed = false
   try {
     const payload = buildCreateOrderPayload({
       amount: orderAmount,
@@ -1268,12 +1271,31 @@ async function createOrder(orderAmount: number, orderType: OrderType, planId?: n
       payload.wechat_resume_token = options.wechatResumeToken
     }
 
+    // Keep the browser's click activation: preparing the order can take longer
+    // than the popup allowance. QR/error paths close this unused window below.
+    if (reserveWindow) {
+      try {
+        reservedPopup = window.open('about:blank', '_blank', getPaymentPopupFeatures())
+        if (reservedPopup && !reservedPopup.closed) {
+          reservedPopup.document.title = t('common.loading')
+          reservedPopup.document.body.textContent = t('common.loading')
+        }
+      } catch { /* The current tab remains a usable fallback. */ }
+    }
     const result = await paymentStore.createOrder(payload) as CreateOrderResult & { resume_token?: string }
     const openWindow = (url: string) => {
-      const win = window.open(url, 'paymentPopup', getPaymentPopupFeatures())
-      if (!win || win.closed) {
-        window.location.href = url
-      }
+      try {
+        const win = reserveWindow ? reservedPopup : window.open(url, 'paymentPopup', getPaymentPopupFeatures())
+        if (win && !win.closed) {
+          if (reserveWindow) {
+            if (new URL(url, window.location.href).origin !== window.location.origin) win.opener = null
+            win.location.replace(url)
+            popupUsed = true
+          }
+          return
+        }
+      } catch { /* A closed or inaccessible window must not strand the order. */ }
+      window.location.href = url
     }
     const visibleMethod = normalizeVisibleMethod(requestType) || requestType
     // When user clicks the dedicated Stripe button, leave method blank so the
@@ -1430,6 +1452,9 @@ async function createOrder(orderAmount: number, orderType: OrderType, planId?: n
     }
     appStore.showError(buildPaymentErrorToastMessage(errorMessage.value, errorHintMessage.value))
   } finally {
+    if (reservedPopup && !popupUsed) {
+      try { reservedPopup.close() } catch { /* It may already have been closed. */ }
+    }
     submitting.value = false
   }
 }

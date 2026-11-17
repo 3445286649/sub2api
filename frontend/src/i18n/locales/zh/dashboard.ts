@@ -587,6 +587,17 @@ export default {
 
   // Shared keys for channel monitor (admin + user views)
   monitorCommon: {
+    sortTitle: '排序',
+    sortHint: '拖动或使用上下按钮调整全部监控项。保存后同步到后台列表与用户卡片；用户卡片保留分类，在分类内按此顺序展示。',
+    moveUp: '上移',
+    moveDown: '下移',
+    sortLoadFailed: '加载排序失败',
+    sortSaveFailed: '保存失败，请刷新排序列表后重试',
+    sortSaved: '监控排序已保存',
+    groupRate: '分组倍率',
+    groupRateHint: '关联分组的基础倍率；个人优惠、模型及高峰规则等以实际计费为准。',
+    linkedGroup: '关联分组',
+    linkedGroupHint: '用于统计与倍率展示；关闭数据融合也可展示倍率。未关联时不显示倍率。',
     displayCategory: '展示分类',
     displayOrder: '分类内排序',
     invalidDisplayOrder: '排序必须为 0–999999 的整数',

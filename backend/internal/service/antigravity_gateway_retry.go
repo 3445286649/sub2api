@@ -686,7 +686,9 @@ urlFallbackLoop:
 
 				// INTERNAL 500 渐进惩罚：3 次重试全部命中特定 500 时递增计数器并惩罚
 				if allAttemptsInternal500 && isAntigravityInternalServerError(resp.StatusCode, respBody) {
-					s.handleInternal500ForModel(p.ctx, p.prefix, p.account, resolveFinalAntigravityModelKey(p.ctx, p.account, p.requestedModel))
+					if _, healthProbe := p.ctx.Value(healthProbeExecutionKey{}).(healthProbeExecution); !healthProbe {
+						s.handleInternal500ForModel(p.ctx, p.prefix, p.account, resolveFinalAntigravityModelKey(p.ctx, p.account, p.requestedModel))
+					}
 				}
 
 				// 其他 4xx 错误或重试用尽，直接返回
@@ -709,7 +711,9 @@ urlFallbackLoop:
 
 	// 成功响应时清零 INTERNAL 500 连续失败计数器（覆盖所有成功路径，含 smart retry）
 	if resp != nil && resp.StatusCode < 400 {
-		s.resetInternal500Counter(p.ctx, p.prefix, p.account.ID)
+		if _, healthProbe := p.ctx.Value(healthProbeExecutionKey{}).(healthProbeExecution); !healthProbe {
+			s.resetInternal500Counter(p.ctx, p.prefix, p.account.ID)
+		}
 	}
 
 	return &antigravityRetryLoopResult{resp: resp}, nil

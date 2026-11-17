@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 
@@ -82,17 +83,6 @@ func (r *AccountHealthRunner) runDueProbes() {
 		if state == nil || !r.tryClaim(state.AccountID) {
 			continue
 		}
-		now := time.Now()
-		claimed, err := r.healthSvc.ClaimDueProbe(ctx, state.AccountID, now, now.Add(accountHealthProbeLease))
-		if err != nil {
-			r.release(state.AccountID)
-			logger.LegacyPrintf("service.account_health_runner", "[AccountHealthRunner] ClaimDueProbe account_id=%d error: %v", state.AccountID, err)
-			continue
-		}
-		if !claimed {
-			r.release(state.AccountID)
-			continue
-		}
 		sem <- struct{}{}
 		wg.Add(1)
 		go func(accountID int64) {
@@ -125,18 +115,10 @@ func (r *AccountHealthRunner) release(accountID int64) {
 }
 
 func (r *AccountHealthRunner) probeOne(ctx context.Context, accountID int64) {
-	result, err := r.accountTestSvc.RunTestBackground(ctx, accountID, r.healthSvc.HealthProbeModel(ctx, accountID))
-	if err != nil {
-		_ = r.healthSvc.RecordProbeFailure(ctx, accountID, "probe_error", err.Error())
-		return
+	if err := r.healthSvc.ExecuteProbe(ctx, r.accountTestSvc, accountID, false, nil); err != nil {
+		if errors.Is(err, ErrAccountProbeBusy) || errors.Is(err, ErrAccountProbeNotDue) {
+			return
+		}
+		logger.LegacyPrintf("service.account_health_runner", "[AccountHealthRunner] probe account_id=%d error: %v", accountID, err)
 	}
-	if result != nil && result.Status == "success" {
-		_ = r.healthSvc.RecordProbeSuccess(ctx, accountID, result.LatencyMs)
-		return
-	}
-	message := ""
-	if result != nil {
-		message = result.ErrorMessage
-	}
-	_ = r.healthSvc.RecordProbeFailure(ctx, accountID, accountHealthProbeFailureCategory(message), message)
 }

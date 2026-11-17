@@ -375,6 +375,8 @@ export async function listHistory(
 }
 
 export const channelMonitorAPI = {
+  getSortOrder,
+  saveSortOrder,
   listDisplayCategories,
   list,
   get,
@@ -384,6 +386,22 @@ export const channelMonitorAPI = {
   del,
   runNow,
   listHistory,
+}
+
+export interface MonitorOrderItem {
+  id: number
+  name: string
+  provider: string
+  display_category: string
+  display_order: number
+  enabled: boolean
+}
+export async function getSortOrder(): Promise<{ items: MonitorOrderItem[]; version: string }> {
+  const { data } = await apiClient.get('/admin/channel-monitors/sort-order')
+  return data
+}
+export async function saveSortOrder(ids: number[], version: string): Promise<void> {
+  await apiClient.put('/admin/channel-monitors/sort-order', { ids, version })
 }
 
 export default channelMonitorAPI

@@ -70,9 +70,10 @@ func TestForward_GroupTierBillingSnapshot_HTTPAndSSE(t *testing.T) {
 	for _, tc := range []struct {
 		tier   string
 		stream bool
-	}{{"ultrafast", false}, {"ultrafast", true}, {"default", false}, {"default", true}} {
+		mapped bool
+	}{{"ultrafast", false, false}, {"ultrafast", true, false}, {"default", false, false}, {"default", true, false}, {"ultrafast", false, true}, {"ultrafast", true, true}} {
 		tier, stream := tc.tier, tc.stream
-		t.Run(fmt.Sprintf("tier=%s/stream=%v", tier, stream), func(t *testing.T) {
+		t.Run(fmt.Sprintf("tier=%s/stream=%v/mapped=%v", tier, stream, tc.mapped), func(t *testing.T) {
 			repo := &openAIRecordUsageLogRepoStub{inserted: true}
 			svc := newOpenAIRecordUsageServiceForTest(repo, &openAIRecordUsageUserRepoStub{}, &openAIRecordUsageSubRepoStub{}, nil)
 			svc.settingService = NewSettingService(&openAIFastPolicyRepoStub{values: map[string]string{}}, svc.cfg)
@@ -88,14 +89,24 @@ func TestForward_GroupTierBillingSnapshot_HTTPAndSSE(t *testing.T) {
 				ForceOpenAIFast: true, ForceOpenAIUltrafast: true, FreeOpenAIFast: tier == "default", OpenAIModelTiers: map[string]string{"public-astra": tier}}
 			ctx := context.WithValue(context.Background(), ctxkey.Group, group)
 			ctx = context.WithValue(ctx, ctxkey.Model, "public-astra")
-			body := []byte(fmt.Sprintf(`{"model":"gpt-6-astra","input":"OK","stream":%v,"service_tier":"ultrafast"}`, stream))
+			requestModel := "gpt-6-astra"
+			if tc.mapped {
+				requestModel = "public-astra"
+			}
+			body := []byte(fmt.Sprintf(`{"model":%q,"input":"OK","stream":%v,"service_tier":"ultrafast"}`, requestModel, stream))
 			rec := httptest.NewRecorder()
 			c, _ := gin.CreateTestContext(rec)
 			c.Request = httptest.NewRequest("POST", "/v1/responses", bytes.NewReader(body)).WithContext(ctx)
 			account := &Account{ID: 7, Platform: PlatformOpenAI, Type: AccountTypeAPIKey, Credentials: map[string]any{"api_key": "test"}, Extra: map[string]any{"openai_responses_supported": true}, Concurrency: 1}
+			if tc.mapped {
+				// A second mapping must not be applied to the already resolved
+				// model when evaluating capability or freezing the price tier.
+				account.Credentials["model_mapping"] = map[string]any{"public-astra": "gpt-6-astra", "gpt-6-astra": "gpt-5.6-sol"}
+			}
 			result, err := svc.Forward(ctx, c, account, body)
 			require.NoError(t, err)
 			require.Equal(t, tier, gjson.GetBytes(upstream.lastBody, "service_tier").String())
+			require.Equal(t, "gpt-6-astra", gjson.GetBytes(upstream.lastBody, "model").String())
 			require.Equal(t, 1000, result.Usage.InputTokens)
 			require.Equal(t, 500, result.Usage.OutputTokens)
 			require.Equal(t, "priority", result.UpstreamResponseServiceTier)

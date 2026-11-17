@@ -582,6 +582,17 @@ export default {
 
   // Shared keys for channel monitor (admin + user views)
   monitorCommon: {
+    sortTitle: 'Sort',
+    sortHint: 'Drag or use the arrow buttons to reorder all monitors. Saving updates the admin list and user cards. Cards retain their categories and follow this order within each category.',
+    moveUp: 'Move up',
+    moveDown: 'Move down',
+    sortLoadFailed: 'Failed to load monitor order',
+    sortSaveFailed: 'Save failed. Reload the order and try again.',
+    sortSaved: 'Monitor order saved',
+    groupRate: 'Group rate',
+    groupRateHint: 'Base multiplier of the linked group. Personal discounts, model and peak rules may affect actual billing.',
+    linkedGroup: 'Linked group',
+    linkedGroupHint: 'Used for statistics and rate display, even with fusion disabled. Unlinked monitors do not show a rate.',
     displayCategory: 'Display category',
     displayOrder: 'Order within category',
     invalidDisplayOrder: 'Order must be an integer between 0 and 999999',

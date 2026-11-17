@@ -60,12 +60,12 @@ func TestUsageBadge_RealTierAndFreeFastTakePrecedence(t *testing.T) {
 		{"default", true, true, true, "default", false},
 	} {
 		t.Run(fmt.Sprintf("%+v", tc), func(t *testing.T) {
-			group := &Group{ID: 7, Platform: PlatformOpenAI, Status: StatusActive, Hydrated: true, UsageAccelerationBadge: "ultrafast", ForceOpenAIFast: tc.fast, ForceOpenAIUltrafast: tc.ultra, FreeOpenAIFast: tc.free, OpenAIModelTiers: map[string]string{"test-model": tc.tier}}
+			group := &Group{ID: 7, Platform: PlatformOpenAI, Status: StatusActive, Hydrated: true, UsageAccelerationBadge: "ultrafast", ForceOpenAIFast: tc.fast, ForceOpenAIUltrafast: tc.ultra, FreeOpenAIFast: tc.free, OpenAIModelTiers: map[string]string{"gpt-6.1-sol": tc.tier}}
 			account := &Account{Platform: PlatformOpenAI, Type: AccountTypeAPIKey}
 			ctx := context.WithValue(context.Background(), ctxkey.Group, group)
-			require.Equal(t, tc.want, openAIGroupForcedTier(ctx, account, "test-model"))
-			result := &OpenAIForwardResult{Model: "test-model"}
-			details, free, err := resolveOpenAIRecordServiceTier(&APIKey{GroupID: &group.ID, Group: group}, account, result, "test-model")
+			require.Equal(t, tc.want, openAIGroupForcedTier(ctx, account, "gpt-6.1-sol"))
+			result := &OpenAIForwardResult{Model: "gpt-6.1-sol"}
+			details, free, err := resolveOpenAIRecordServiceTier(&APIKey{GroupID: &group.ID, Group: group}, account, result, "gpt-6.1-sol")
 			require.NoError(t, err)
 			require.Equal(t, tc.wantFree, free)
 			require.Equal(t, customerServiceTier(tc.want), details.BillingTier)

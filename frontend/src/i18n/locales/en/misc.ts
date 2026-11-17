@@ -410,7 +410,7 @@ export default {
       scanAlipayHint: 'Open Alipay on your phone and scan the QR code to pay',
       scanWxpayHint: 'Open WeChat on your phone and scan the QR code to pay',
       payInNewWindow: 'Complete Payment in New Window',
-      payInNewWindowHint: 'The payment page has opened in a new window. Please complete the payment there and return to this page.',
+      payInNewWindowHint: 'Complete your payment on the payment page. If it did not open, use the button below to continue.',
       openPayWindow: 'Reopen Payment Page',
       expiresIn: 'Expires in',
       expired: 'Order Expired',

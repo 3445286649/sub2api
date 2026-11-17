@@ -100,4 +100,15 @@ describe('MonitorCard quota snapshot visibility', () => {
     expect(wrapper.text()).toContain('claude-sonnet-4-5')
     expect(wrapper.text()).not.toContain('monitorCommon.checkMode.quota')
   })
+
+  it.each([0, 0.8, 1, 1.25])('shows group multiplier %s including zero', (rate) => {
+    const wrapper = mountCard(makeItem({ group_rate_multiplier: rate }))
+    expect(wrapper.text()).toContain(`${rate}×`)
+    expect(wrapper.find('[role="tooltip"]').text()).toContain('monitorCommon.groupRateHint')
+  })
+
+  it.each([undefined, null, NaN, -1])('hides unavailable or invalid multipliers (%s)', (rate) => {
+    const wrapper = mountCard(makeItem({ group_rate_multiplier: rate }))
+    expect(wrapper.find('[role="tooltip"]').exists()).toBe(false)
+  })
 })

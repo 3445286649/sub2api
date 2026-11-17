@@ -57,10 +57,15 @@ func (r *accountHealthRepository) ClaimDueProbe(ctx context.Context, accountID i
 
 func (r *accountHealthRepository) ScheduleNextProbe(ctx context.Context, accountID int64, nextProbeAt *time.Time, now time.Time) error {
 	_, err := r.sql.ExecContext(ctx, `
+		WITH probe_write AS MATERIALIZED (
+			SELECT set_config('subapi.probe_policy_write', 'on', true)
+		)
 		INSERT INTO account_health_states (account_id, next_probe_at, created_at, updated_at)
-		VALUES ($1, $2, $3, $3)
+		SELECT $1, $2, $3, $3 FROM probe_write
 		ON CONFLICT (account_id) DO UPDATE SET
-			next_probe_at = EXCLUDED.next_probe_at,
+			next_probe_at = GREATEST(EXCLUDED.next_probe_at,
+				CASE WHEN account_health_states.probe_lease_until > $3 THEN account_health_states.probe_lease_until END,
+				CASE WHEN account_health_states.probe_legacy_lease_until > $3 THEN account_health_states.probe_legacy_lease_until END),
 			updated_at = EXCLUDED.updated_at
 	`, accountID, accountHealthNullTime(nextProbeAt), now)
 	return err

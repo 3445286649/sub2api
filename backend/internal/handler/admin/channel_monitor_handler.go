@@ -38,6 +38,31 @@ func NewChannelMonitorHandler(monitorService *service.ChannelMonitorService) *Ch
 
 // --- Request / Response ---
 
+func (h *ChannelMonitorHandler) GetSortOrder(c *gin.Context) {
+	order, err := h.monitorService.GetMonitorOrder(c.Request.Context())
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, order)
+}
+
+func (h *ChannelMonitorHandler) SaveSortOrder(c *gin.Context) {
+	var req struct {
+		IDs     []int64 `json:"ids" binding:"required,min=1,max=10000"`
+		Version string  `json:"version" binding:"required,len=64"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "invalid monitor order")
+		return
+	}
+	if err := h.monitorService.SaveMonitorOrder(c.Request.Context(), req.IDs, req.Version); err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, gin.H{"success": true})
+}
+
 func (h *ChannelMonitorHandler) ListDisplayCategories(c *gin.Context) {
 	items, err := h.monitorService.ListDisplayCategories(c.Request.Context())
 	if err != nil {

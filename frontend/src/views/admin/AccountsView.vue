@@ -307,8 +307,8 @@
               <span v-else-if="!probeTrendsByAccount[row.id]?.total" class="text-xs text-gray-400 dark:text-dark-500">{{ t('admin.accounts.probeNoData') }}</span>
               <template v-else>
                 <span class="flex items-center justify-between gap-2 text-[11px] leading-4">
-                  <span :class="probeTrendsByAccount[row.id].last_result === 'failure' ? 'text-red-600 dark:text-red-400' : probeTrendsByAccount[row.id].last_result === 'success' ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-500 dark:text-gray-400'">
-                    {{ probeResultLabel(probeTrendsByAccount[row.id].last_result) }}
+                  <span :class="probeTrendsByAccount[row.id].probe_status === 'suspect' ? 'text-amber-600 dark:text-amber-400' : probeTrendsByAccount[row.id].last_result === 'failure' ? 'text-red-600 dark:text-red-400' : probeTrendsByAccount[row.id].last_result === 'success' ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-500 dark:text-gray-400'">
+                    {{ probePolicyLabel(probeTrendsByAccount[row.id]) }}
                   </span>
                   <span class="font-mono text-gray-500 dark:text-gray-400">{{ formatLatencyMs(probeTrendsByAccount[row.id].last_latency_ms) }}</span>
                 </span>
@@ -522,7 +522,7 @@
             <div class="rounded-md border border-gray-200 p-3 dark:border-gray-700">
               <div class="text-xs text-gray-500">{{ t('admin.accounts.probeLastResult') }}</div>
               <div :class="['mt-1 text-sm font-semibold', probeDetail.last_result === 'failure' ? 'text-red-600 dark:text-red-400' : probeDetail.last_result === 'success' ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-500 dark:text-gray-400']">
-                {{ probeResultLabel(probeDetail.last_result) }} · {{ formatLatencyMs(probeDetail.last_latency_ms) }}
+                {{ probePolicyLabel(probeDetail) }} · {{ formatLatencyMs(probeDetail.last_latency_ms) }}
               </div>
               <div class="mt-1 text-xs text-gray-500">{{ probeDetail.last_probed_at ? formatDateTime(probeDetail.last_probed_at) : '-' }}</div>
             </div>
@@ -2038,7 +2038,13 @@ function probeResultLabel(result?: string): string {
 function probeTrendTitle(accountID: number): string {
   const trend = probeTrendsByAccount[accountID]
   if (!trend?.total) return t('admin.accounts.probeNoData')
-  return `${probeResultLabel(trend.last_result)} · ${trend.success_count}/${trend.total} · P95 ${formatLatencyMs(trend.p95_latency_ms)}`
+  return `${probePolicyLabel(trend)} · ${trend.success_count}/${trend.total} · P95 ${formatLatencyMs(trend.p95_latency_ms)}`
+}
+
+function probePolicyLabel(trend: AccountProbeTrend): string {
+  if (trend.probe_status === 'probe_hard_error') return t('admin.accounts.probeHardStopped')
+  if (trend.probe_status === 'rate_limited') return t('admin.accounts.probeCoolingDown')
+  return probeResultLabel(trend.last_result)
 }
 
 // All available columns
@@ -2568,6 +2574,7 @@ const handleRateMultiplierCommit = async (account: Account, event: Event) => {
 }
 
 const handleHealthProbe = async (account: Account) => {
+  if (probingHealth.value !== null) return
   probingHealth.value = account.id
   try {
     const detail = await adminAPI.accounts.probeHealth(account.id)
@@ -2582,7 +2589,11 @@ const handleHealthProbe = async (account: Account) => {
       appStore.showSuccess(t('admin.accounts.healthProbeSuccess'))
     }
   } catch (error: any) {
-    appStore.showError(error?.message || t('admin.accounts.healthProbeFailed'))
+    if (error?.reason === 'ACCOUNT_PROBE_BUSY') {
+      appStore.showInfo(t('admin.accounts.healthProbeRunning'))
+    } else {
+      appStore.showError(error?.message || t('admin.accounts.healthProbeFailed'))
+    }
   } finally {
     probingHealth.value = null
   }

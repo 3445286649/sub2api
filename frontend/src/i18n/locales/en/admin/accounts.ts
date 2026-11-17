@@ -301,6 +301,9 @@ export default {
       probeNoData: 'No data',
       probeNormal: 'Normal',
       probeAbnormal: 'Abnormal',
+      probeHardStopped: 'Hard error · Disabled',
+      healthProbeRunning: 'A probe is already running for this account. Check the result shortly.',
+      probeCoolingDown: 'Rate limit cooldown',
       probeSuccessRate: 'Success Rate',
       probeLastResult: 'Latest Result',
       probeLatencyTrend: 'Probe Latency Trend',
@@ -312,7 +315,7 @@ export default {
       cacheRateSample: '{count} requests',
       lastError: 'Last Error',
       probeSettings: 'Probe Settings',
-      probeSettingsHint: 'Controls scheduled observation and recording only; it never disables or restores accounts.',
+      probeSettingsHint: 'Ordinary failures are recorded without disabling the account. Permanent errors and cooldowns follow the upstream connection test rules.',
       healthProbe: 'Manual Probe',
       probeEnabled: 'Enable Scheduled Probes',
       probeWhenUnschedulable: 'Keep probing while scheduling is disabled',
@@ -716,6 +719,9 @@ export default {
         oauthPassthrough: 'Auto passthrough (auth only)',
         oauthPassthroughDesc:
           'When enabled, this OpenAI account uses automatic passthrough: the gateway forwards request/response as-is and only swaps auth, while keeping billing/concurrency/audit and necessary safety filtering.',
+        passthroughModelFilter: 'Filter passthrough accounts by model',
+        passthroughModelFilterDesc:
+          'Use the account model whitelist and mapping source names to select this account. Mapping targets do not rename passthrough requests. An empty list allows all models. Disabled by default.',
         flattenNamespaces: 'Flatten Codex namespace tools (compatibility)',
         flattenNamespacesDesc:
           'Disabled by default: Codex namespace tool declarations are forwarded as-is on /responses, which is what the ChatGPT Codex backend expects. Enable only when this OAuth account is routed to a relay that rejects namespace tools — flattening renames them to namespace__tool, which breaks models that address collaboration tools as functions.<namespace>.<tool>. Compaction requests always flatten regardless of this switch.',
@@ -830,7 +836,7 @@ export default {
         testMode: 'Test mode',
         testModeDefault: 'Default request',
         testModeCompact: 'Compact probe',
-        modelRestrictionDisabledByPassthrough: 'Automatic passthrough is enabled: model whitelist/mapping will not take effect.',
+        modelRestrictionDisabledByPassthrough: 'Automatic passthrough ignores model restrictions by default. Enable "Filter passthrough accounts by model" to use them for account selection only.',
       },
       grok: {
         baseUrlHint: 'Grok OAuth uses the official xAI API by default; third-party channels can use their own Base URL.',
@@ -955,6 +961,7 @@ export default {
       enterCustomModelName: 'Enter custom model name',
       addModel: 'Add',
       modelExists: 'Model already exists',
+      modelWildcardNotSupported: 'Wildcards are not supported in the model whitelist. Enter an exact model name.',
       modelMappingConflict: 'A mapping already exists for {from} → {to}. Modify or remove it under Model Mapping before adding this whitelist model',
       modelCount: '{count} models',
       poolMode: 'Pool Mode',
@@ -1901,6 +1908,10 @@ export default {
         grokLastHeadersSeen: 'Headers {time}',
         passiveSampled: 'Passive',
         activeQuery: 'Query',
+        quotaRefreshFailedCached: 'Refresh failed. Showing a previous observation; remaining quota is unconfirmed.',
+        quotaRefreshFailedUnknown: 'Refresh failed. Current quota is unknown.',
+        quotaObservedAt: 'Quota observed: ',
+        quotaObservationUnknown: 'Unknown (cached)',
         estimatedTotalCost: 'Est. total ${cost}',
         estimatedTotalCostTooltip: 'Estimated total cost at 100% utilization, based on current window cost and utilization'
       },

@@ -20,6 +20,7 @@ const routerReplace = vi.hoisted(() => vi.fn())
 const routerPush = vi.hoisted(() => vi.fn())
 const routerResolve = vi.hoisted(() => vi.fn(() => ({ href: '/payment/stripe?mock=1' })))
 const createOrder = vi.hoisted(() => vi.fn())
+const deviceState = vi.hoisted(() => ({ mobile: true }))
 const refreshUser = vi.hoisted(() => vi.fn())
 const fetchActiveSubscriptions = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
 const showError = vi.hoisted(() => vi.fn())
@@ -121,7 +122,7 @@ vi.mock('@/api/payment', () => ({
 }))
 
 vi.mock('@/utils/device', () => ({
-  isMobileDevice: () => true,
+  isMobileDevice: () => deviceState.mobile,
 }))
 
 function checkoutInfoFixture(overrides: Partial<CheckoutInfoResponse> = {}) {
@@ -454,6 +455,48 @@ describe('PaymentView recharge rate preview', () => {
     })
     expect(en.payment.rechargeRatePreview).toBe('Current rate: 1 {currency} = {usd} USD')
     expect(zh.payment.rechargeRatePreview).toBe('当前倍率：1 {currency} = {usd} USD')
+  })
+})
+
+describe('PaymentView desktop checkout launch', () => {
+  let restoreOpen = () => {}
+  afterEach(() => { deviceState.mobile = true; restoreOpen() })
+
+  it('reserves the window in the click before a slow create response and reuses it', async () => {
+    deviceState.mobile = false
+    const popup = { closed: false, close: vi.fn(), location: { replace: vi.fn() }, document: { title: '', body: { textContent: '' } }, opener: window }
+    const open = vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window)
+    restoreOpen = () => open.mockRestore()
+    const wrapper = await mountSubscriptionConfirm()
+    let finish!: (value: unknown) => void
+    createOrder.mockImplementation(() => new Promise(resolve => { finish = resolve }))
+    const pay = wrapper.findAll('button').find(button => button.text().includes('payment.createOrder'))!
+    await pay.trigger('click')
+    expect(open).toHaveBeenCalledWith('about:blank', '_blank', expect.any(String))
+    expect(open.mock.invocationCallOrder[0]).toBeLessThan(createOrder.mock.invocationCallOrder[0])
+    finish({ order_id: 42, amount: 128, pay_amount: 128, fee_rate: 0, expires_at: '2099-01-01T00:00:00Z', payment_mode: 'popup', pay_url: 'https://pay.example/order' })
+    await flushPromises()
+    expect(popup.location.replace).toHaveBeenCalledWith('https://pay.example/order')
+    expect(open).toHaveBeenCalledTimes(1)
+    expect(popup.opener).toBeNull()
+    expect(popup.close).not.toHaveBeenCalled()
+    expect(window.localStorage.getItem(PAYMENT_RECOVERY_STORAGE_KEY)).toContain('42')
+    wrapper.unmount()
+  })
+
+  it.each(['failure', 'qr'])('closes the unused placeholder on %s', async (result) => {
+    deviceState.mobile = false
+    const popup = { closed: false, close: vi.fn(), location: { replace: vi.fn() }, document: { title: '', body: { textContent: '' } } }
+    const open = vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window)
+    restoreOpen = () => open.mockRestore()
+    const wrapper = await mountSubscriptionConfirm()
+    if (result === 'failure') createOrder.mockRejectedValue(new Error('network unavailable'))
+    else createOrder.mockResolvedValue({ order_id: 42, amount: 128, pay_amount: 128, fee_rate: 0, expires_at: '2099-01-01T00:00:00Z', payment_mode: 'qrcode', qr_code: 'fixture-qr' })
+    await wrapper.findAll('button').find(button => button.text().includes('payment.createOrder'))!.trigger('click')
+    await flushPromises()
+    expect(popup.close).toHaveBeenCalledTimes(1)
+    expect(popup.location.replace).not.toHaveBeenCalled()
+    wrapper.unmount()
   })
 })
 

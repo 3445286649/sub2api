@@ -748,17 +748,9 @@ func (h *AccountHandler) ProbeHealth(c *gin.Context) {
 		return
 	}
 	actorUserID := adminActorUserID(c)
-	result, err := h.accountTestService.RunTestBackground(c.Request.Context(), accountID, h.accountHealthService.HealthProbeModel(c.Request.Context(), accountID))
-	if err != nil {
-		_ = h.accountHealthService.RecordManualProbeFailure(c.Request.Context(), accountID, "probe_error", err.Error(), actorUserID)
-	} else if result != nil && result.Status == "success" {
-		_ = h.accountHealthService.RecordManualProbeSuccess(c.Request.Context(), accountID, result.LatencyMs, actorUserID)
-	} else {
-		msg := ""
-		if result != nil {
-			msg = result.ErrorMessage
-		}
-		_ = h.accountHealthService.RecordManualProbeFailure(c.Request.Context(), accountID, service.AccountHealthProbeFailureCategory(msg), msg, actorUserID)
+	if err := h.accountHealthService.ExecuteProbe(c.Request.Context(), h.accountTestService, accountID, true, actorUserID); err != nil {
+		response.ErrorFrom(c, err)
+		return
 	}
 	health, err := h.accountHealthService.GetProbeDetail(c.Request.Context(), accountID)
 	if err != nil {

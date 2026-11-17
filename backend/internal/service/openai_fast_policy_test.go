@@ -368,33 +368,33 @@ func TestApplyOpenAIFastPolicyToBody_GroupModelTiersAreIsolated(t *testing.T) {
 	}
 	ctx := context.WithValue(context.Background(), ctxkey.Group, group)
 	ctx = context.WithValue(ctx, ctxkey.Model, "gpt-6-astra")
-	body := []byte(`{"model":"mapped-upstream-model","service_tier":"default"}`)
-	updated, err := svc.applyOpenAIFastPolicyToBody(ctx, account, "mapped-upstream-model", body)
+	body := []byte(`{"model":"gpt-6.1-sol","service_tier":"default"}`)
+	updated, err := svc.applyOpenAIFastPolicyToBody(ctx, account, "gpt-6.1-sol", body)
 	require.NoError(t, err)
 	require.Equal(t, OpenAIFastTierUltrafast, gjson.GetBytes(updated, "service_tier").String())
 
 	otherModelCtx := context.WithValue(ctx, ctxkey.Model, "gpt-6-sol")
-	updated, err = svc.applyOpenAIFastPolicyToBody(otherModelCtx, account, "mapped-upstream-model", body)
+	updated, err = svc.applyOpenAIFastPolicyToBody(otherModelCtx, account, "gpt-6.1-sol", body)
 	require.NoError(t, err)
 	require.Equal(t, OpenAIFastTierPriority, gjson.GetBytes(updated, "service_tier").String())
 
 	group.ForceOpenAIUltrafast = false
-	updated, err = svc.applyOpenAIFastPolicyToBody(ctx, account, "mapped-upstream-model", body)
+	updated, err = svc.applyOpenAIFastPolicyToBody(ctx, account, "gpt-6.1-sol", body)
 	require.NoError(t, err)
 	require.Equal(t, OpenAIFastTierPriority, gjson.GetBytes(updated, "service_tier").String())
 
 	otherGroup := &Group{ID: 8, Platform: PlatformOpenAI, Status: StatusActive, Hydrated: true}
 	otherGroupCtx := context.WithValue(ctx, ctxkey.Group, otherGroup)
-	updated, err = svc.applyOpenAIFastPolicyToBody(otherGroupCtx, account, "mapped-upstream-model", body)
+	updated, err = svc.applyOpenAIFastPolicyToBody(otherGroupCtx, account, "gpt-6.1-sol", body)
 	require.NoError(t, err)
 	require.Equal(t, "default", gjson.GetBytes(updated, "service_tier").String())
 
 	group.ForceOpenAIFast = false
 	group.ForceOpenAIUltrafast = true
-	updated, err = svc.applyOpenAIFastPolicyToBody(otherModelCtx, account, "mapped-upstream-model", body)
+	updated, err = svc.applyOpenAIFastPolicyToBody(otherModelCtx, account, "gpt-6.1-sol", body)
 	require.NoError(t, err)
 	require.Equal(t, "default", gjson.GetBytes(updated, "service_tier").String())
-	updated, err = svc.applyOpenAIFastPolicyToBody(ctx, account, "mapped-upstream-model", body)
+	updated, err = svc.applyOpenAIFastPolicyToBody(ctx, account, "gpt-6.1-sol", body)
 	require.NoError(t, err)
 	require.Equal(t, OpenAIFastTierUltrafast, gjson.GetBytes(updated, "service_tier").String())
 }
@@ -624,4 +624,191 @@ func TestSetOpenAIFastPolicySettings_Validation(t *testing.T) {
 	require.Equal(t, []int64{42, 43}, got.Rules[0].UserIDs)
 	require.Equal(t, BetaPolicyActionPass, got.Rules[1].Action)
 	require.Equal(t, OpenAIFastPolicyActionForcePriority, got.Rules[2].Action)
+}
+
+func openAIUltrafastGroupContext() context.Context {
+	return context.WithValue(context.Background(), ctxkey.Group, &Group{
+		ID: 7, Platform: PlatformOpenAI, Status: StatusActive, Hydrated: true, ForceOpenAIUltrafast: true, OpenAIModelTiers: map[string]string{"gpt-6.1-sol": "ultrafast", "gpt-6-astra": "ultrafast", "gpt-6.1-sol-high": "ultrafast"},
+	})
+}
+
+func TestApplyOpenAIFastPolicyToBody_GroupForceUltrafastInjectsAndOverridesTier(t *testing.T) {
+	svc := newOpenAIGatewayServiceWithSettings(t, DefaultOpenAIFastPolicySettings())
+	account := &Account{Platform: PlatformOpenAI, Type: AccountTypeOAuth}
+
+	for _, body := range [][]byte{
+		[]byte(`{"model":"gpt-6.1-sol","input":"hi"}`),
+		[]byte(`{"model":"gpt-6.1-sol","service_tier":"default"}`),
+		[]byte(`{"model":"gpt-6.1-sol","service_tier":"fast"}`),
+		[]byte(`{"model":"gpt-6.1-sol","service_tier":"priority"}`),
+		[]byte(`{"model":"gpt-6.1-sol","service_tier":"flex"}`),
+		[]byte(`{"model":"gpt-6.1-sol","service_tier":"ultrafast"}`),
+		[]byte(`{"model":"gpt-6.1-sol","service_tier":"client-unknown"}`),
+	} {
+		updated, err := svc.applyOpenAIFastPolicyToBody(openAIUltrafastGroupContext(), account, "gpt-6.1-sol", body)
+		require.NoError(t, err)
+		require.Equal(t, OpenAIFastTierUltrafast, gjson.GetBytes(updated, "service_tier").String(), "body %s", body)
+	}
+}
+
+// 全局策略在分组强制之后裁决：针对 ultrafast 的 filter / block / force_priority
+// 规则必须作用在分组写入的 ultrafast 上，而只针对 priority 的规则不应误伤。
+func TestApplyOpenAIFastPolicyToBody_GroupForceUltrafastStillHonorsGlobalPolicy(t *testing.T) {
+	account := &Account{Platform: PlatformOpenAI, Type: AccountTypeOAuth}
+	body := []byte(`{"model":"gpt-6.1-sol"}`)
+	rule := func(tier, action string) *OpenAIFastPolicySettings {
+		return &OpenAIFastPolicySettings{Rules: []OpenAIFastPolicyRule{{
+			ServiceTier: tier, Action: action, Scope: BetaPolicyScopeAll, ErrorMessage: "ultrafast disabled",
+		}}}
+	}
+
+	t.Run("ultrafast filter rejects a conflicting configured tier", func(t *testing.T) {
+		svc := newOpenAIGatewayServiceWithSettings(t, rule(OpenAIFastTierUltrafast, BetaPolicyActionFilter))
+		_, err := svc.applyOpenAIFastPolicyToBody(openAIUltrafastGroupContext(), account, "gpt-6.1-sol", body)
+		require.ErrorContains(t, err, "conflicts")
+	})
+
+	t.Run("ultrafast block rejects the request", func(t *testing.T) {
+		svc := newOpenAIGatewayServiceWithSettings(t, rule(OpenAIFastTierUltrafast, BetaPolicyActionBlock))
+		_, err := svc.applyOpenAIFastPolicyToBody(openAIUltrafastGroupContext(), account, "gpt-6.1-sol", body)
+		var blocked *OpenAIFastBlockedError
+		require.ErrorAs(t, err, &blocked)
+		require.Equal(t, "ultrafast disabled", blocked.Message)
+	})
+
+	t.Run("ultrafast force_priority rejects a conflicting configured tier", func(t *testing.T) {
+		svc := newOpenAIGatewayServiceWithSettings(t, rule(OpenAIFastTierUltrafast, OpenAIFastPolicyActionForcePriority))
+		_, err := svc.applyOpenAIFastPolicyToBody(openAIUltrafastGroupContext(), account, "gpt-6.1-sol", body)
+		require.ErrorContains(t, err, "conflicts")
+	})
+
+	t.Run("priority-only filter leaves ultrafast alone", func(t *testing.T) {
+		svc := newOpenAIGatewayServiceWithSettings(t, openAIFastFilterPriorityPolicy())
+		updated, err := svc.applyOpenAIFastPolicyToBody(openAIUltrafastGroupContext(), account, "gpt-6.1-sol", body)
+		require.NoError(t, err)
+		require.Equal(t, OpenAIFastTierUltrafast, gjson.GetBytes(updated, "service_tier").String())
+	})
+
+	t.Run("model whitelist fallback rejects a conflicting group selection", func(t *testing.T) {
+		svc := newOpenAIGatewayServiceWithSettings(t, &OpenAIFastPolicySettings{Rules: []OpenAIFastPolicyRule{{
+			ServiceTier: OpenAIFastTierUltrafast, Action: BetaPolicyActionPass, Scope: BetaPolicyScopeAll,
+			ModelWhitelist: []string{"gpt-6.1-sol"}, FallbackAction: BetaPolicyActionFilter,
+		}}})
+		supported, err := svc.applyOpenAIFastPolicyToBody(openAIUltrafastGroupContext(), account, "gpt-6.1-sol", body)
+		require.NoError(t, err)
+		require.Equal(t, OpenAIFastTierUltrafast, gjson.GetBytes(supported, "service_tier").String())
+
+		// Astra 的分组配置与全局白名单冲突时拒绝请求，不能静默降档计费。
+		_, err = svc.applyOpenAIFastPolicyToBody(
+			openAIUltrafastGroupContext(), account, "gpt-6-astra", []byte(`{"model":"gpt-6-astra"}`))
+		require.ErrorContains(t, err, "conflicts")
+	})
+}
+
+func TestOpenAIModelSupportsUltrafast(t *testing.T) {
+	for _, model := range []string{
+		"gpt-6-astra", "gpt-6", "GPT-6-Astra", "openai/gpt-6-astra",
+		"gpt-6.1-sol", "gpt-6.1-sol-high", "openai/gpt-6.1-sol", "gpt-6.1-sol-openai-compact",
+	} {
+		require.True(t, openAIModelSupportsUltrafast(model), model)
+	}
+	for _, model := range []string{
+		"", "gpt-6.1-terra", "gpt-6-sol", "gpt-6-luna", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.5", "gpt-5.4-mini",
+		"gpt-6.1-solar", "grok-4", "claude-opus-5-5",
+	} {
+		require.False(t, openAIModelSupportsUltrafast(model), model)
+	}
+}
+
+func TestOpenAIGroupForcedServiceTier(t *testing.T) {
+	openAIAccount := &Account{Platform: PlatformOpenAI, Type: AccountTypeOAuth}
+	const sol, astra, unsupported = "gpt-6.1-sol", "gpt-6-astra", "gpt-5.6-sol"
+	group := func(platform string, fast, ultrafast bool) context.Context {
+		return context.WithValue(context.Background(), ctxkey.Group, &Group{
+			ID: 7, Platform: platform, Status: StatusActive, Hydrated: true,
+			ForceOpenAIFast: fast, ForceOpenAIUltrafast: ultrafast, OpenAIModelTiers: map[string]string{sol: "ultrafast", astra: "ultrafast", "gpt-6.1-sol-high": "ultrafast"},
+		})
+	}
+	for _, tt := range []struct {
+		name    string
+		ctx     context.Context
+		account *Account
+		model   string
+		want    string
+	}{
+		{name: "no group", ctx: context.Background(), account: openAIAccount, model: sol, want: ""},
+		{name: "nil account", ctx: group(PlatformOpenAI, true, true), account: nil, model: sol, want: ""},
+		{name: "follow client", ctx: group(PlatformOpenAI, false, false), account: openAIAccount, model: sol, want: ""},
+
+		{name: "fast only, ultrafast-capable model", ctx: group(PlatformOpenAI, true, false), account: openAIAccount, model: sol, want: OpenAIFastTierPriority},
+		{name: "fast only, other model", ctx: group(PlatformOpenAI, true, false), account: openAIAccount, model: unsupported, want: OpenAIFastTierPriority},
+		{name: "fast only, empty model", ctx: group(PlatformOpenAI, true, false), account: openAIAccount, model: "", want: OpenAIFastTierPriority},
+
+		{name: "ultrafast only, sol", ctx: group(PlatformOpenAI, false, true), account: openAIAccount, model: sol, want: OpenAIFastTierUltrafast},
+		{name: "ultrafast only, astra", ctx: group(PlatformOpenAI, false, true), account: openAIAccount, model: astra, want: OpenAIFastTierUltrafast},
+		{name: "ultrafast only, sol effort alias", ctx: group(PlatformOpenAI, false, true), account: openAIAccount, model: "gpt-6.1-sol-high", want: OpenAIFastTierUltrafast},
+		{name: "ultrafast only, unsupported model follows client", ctx: group(PlatformOpenAI, false, true), account: openAIAccount, model: unsupported, want: ""},
+		{name: "ultrafast only, empty model follows client", ctx: group(PlatformOpenAI, false, true), account: openAIAccount, model: "", want: ""},
+
+		{name: "both, supported model gets ultrafast", ctx: group(PlatformOpenAI, true, true), account: openAIAccount, model: sol, want: OpenAIFastTierUltrafast},
+		{name: "both, unsupported model falls back to fast", ctx: group(PlatformOpenAI, true, true), account: openAIAccount, model: unsupported, want: OpenAIFastTierPriority},
+
+		{name: "composite group with openai account", ctx: group(PlatformComposite, false, true), account: openAIAccount, model: sol, want: OpenAIFastTierUltrafast},
+		{name: "composite group with grok account", ctx: group(PlatformComposite, true, true), account: &Account{Platform: PlatformGrok}, model: sol, want: ""},
+		{name: "unsupported group platform", ctx: group(PlatformAnthropic, true, true), account: openAIAccount, model: sol, want: ""},
+		{name: "unhydrated group", ctx: context.WithValue(context.Background(), ctxkey.Group, &Group{ID: 7, Platform: PlatformOpenAI, Status: StatusActive, ForceOpenAIFast: true, ForceOpenAIUltrafast: true}), account: openAIAccount, model: sol, want: ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			require.Equal(t, tt.want, openAIGroupForcedTier(tt.ctx, tt.account, tt.model))
+		})
+	}
+}
+
+// 仅强制 Ultra Fast 的分组：不支持的模型保留客户端传入的档位（含省略）。
+func TestApplyOpenAIFastPolicyToBody_GroupForceUltrafastSkipsUnsupportedModels(t *testing.T) {
+	svc := newOpenAIGatewayServiceWithSettings(t, DefaultOpenAIFastPolicySettings())
+	account := &Account{Platform: PlatformOpenAI, Type: AccountTypeOAuth}
+
+	for _, tt := range []struct {
+		body string
+		want string
+	}{
+		{body: `{"model":"gpt-5.6-sol","input":"hi"}`, want: ""},
+		{body: `{"model":"gpt-5.6-sol","service_tier":"fast"}`, want: OpenAIFastTierPriority},
+		{body: `{"model":"gpt-5.6-sol","service_tier":"flex"}`, want: OpenAIFastTierFlex},
+		{body: `{"model":"gpt-5.6-sol","service_tier":"ultrafast"}`, want: OpenAIFastTierUltrafast},
+	} {
+		updated, err := svc.applyOpenAIFastPolicyToBody(openAIUltrafastGroupContext(), account, "gpt-5.6-sol", []byte(tt.body))
+		require.NoError(t, err)
+		require.Equal(t, tt.want, gjson.GetBytes(updated, "service_tier").String(), "body %s", tt.body)
+	}
+}
+
+// 两个开关同时开启：支持的模型写 ultrafast，其余模型写 priority。
+func TestApplyOpenAIFastPolicyToBody_GroupForceFastAndUltrafastTogether(t *testing.T) {
+	svc := newOpenAIGatewayServiceWithSettings(t, DefaultOpenAIFastPolicySettings())
+	account := &Account{Platform: PlatformOpenAI, Type: AccountTypeOAuth}
+	ctx := context.WithValue(context.Background(), ctxkey.Group, &Group{
+		ID: 7, Platform: PlatformOpenAI, Status: StatusActive, Hydrated: true, ForceOpenAIFast: true, ForceOpenAIUltrafast: true, OpenAIModelTiers: map[string]string{"gpt-6.1-sol": "ultrafast", "gpt-6-astra": "ultrafast", "gpt-6.1-sol-high": "ultrafast"},
+	})
+
+	for _, tt := range []struct {
+		model string
+		want  string
+	}{
+		{model: "gpt-6.1-sol", want: OpenAIFastTierUltrafast},
+		{model: "gpt-6-astra", want: OpenAIFastTierUltrafast},
+		{model: "gpt-5.6-sol", want: OpenAIFastTierPriority},
+		{model: "gpt-6.1-terra", want: OpenAIFastTierPriority},
+	} {
+		for _, body := range []string{
+			`{"model":"` + tt.model + `"}`,
+			`{"model":"` + tt.model + `","service_tier":"flex"}`,
+			`{"model":"` + tt.model + `","service_tier":"ultrafast"}`,
+		} {
+			updated, err := svc.applyOpenAIFastPolicyToBody(ctx, account, tt.model, []byte(body))
+			require.NoError(t, err)
+			require.Equal(t, tt.want, gjson.GetBytes(updated, "service_tier").String(), "body %s", body)
+		}
+	}
 }

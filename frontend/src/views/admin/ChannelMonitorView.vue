@@ -59,6 +59,7 @@
           @reload="reload"
           @create="openCreateDialog"
           @manage-templates="showTemplateManager = true"
+          @sort="showSortDialog = true"
           @search-input="handleSearch"
         />
       </template>
@@ -140,6 +141,7 @@
       </TablePageLayout>
     </div>
 
+    <MonitorSortDialog :show="showSortDialog" @close="showSortDialog = false" @saved="reload" />
     <MonitorFormDialog
       :show="showDialog"
       :monitor="editing"
@@ -174,6 +176,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
+import MonitorSortDialog from '@/components/admin/monitor/MonitorSortDialog.vue'
+const showSortDialog = ref(false)
 import { monitorDisplayCategory } from '@/utils/monitorDisplayCategory'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'

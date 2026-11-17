@@ -425,6 +425,10 @@ func (s *AntigravityGatewayService) TestConnectionWithPrompt(ctx context.Context
 		requestedModel: modelID,
 		handleError:    testConnectionHandleError,
 	}
+	if probe, ok := ctx.Value(healthProbeExecutionKey{}).(healthProbeExecution); ok {
+		p.httpUpstream = probe.upstream
+		p.accountRepo = probe.accounts
+	}
 
 	result, err := s.antigravityRetryLoop(p)
 	if err != nil {

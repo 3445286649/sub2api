@@ -13,11 +13,24 @@ import (
 
 const groupModelAllowlistRepairMigration = "236_group_model_allowlist_repair.sql"
 
+// Exercise the historical shape independently of newer compatibility columns
+// and views. Migration 236 resolves groups via regclass/search_path.
+func groupModelAllowlistRepairTx(t *testing.T) *sql.Tx {
+	t.Helper()
+	tx := testTx(t)
+	_, err := tx.ExecContext(context.Background(), `CREATE TEMP TABLE groups (
+		id BIGSERIAL PRIMARY KEY, name TEXT, platform TEXT, rate_multiplier NUMERIC,
+		status TEXT, model_allowlist JSONB NOT NULL DEFAULT '{}'::jsonb
+	) ON COMMIT DROP`)
+	require.NoError(t, err)
+	return tx
+}
+
 // 236 是可重放的修复迁移：235 的重命名一旦被记账就不会重跑，数据库若回到旧结构
 // （手工改回列名、按旧结构部分恢复）应用仍能启动，但所有关联 groups 的查询都会
 // 报 column groups.model_allowlist does not exist（issue #6780）。
 func TestMigration236RenamesLegacyModelsListConfigColumn(t *testing.T) {
-	tx := testTx(t)
+	tx := groupModelAllowlistRepairTx(t)
 	ctx := context.Background()
 
 	_, err := tx.ExecContext(ctx, "ALTER TABLE groups RENAME COLUMN model_allowlist TO models_list_config")
@@ -47,7 +60,7 @@ RETURNING id
 }
 
 func TestMigration236BackfillsWhenBothColumnsExist(t *testing.T) {
-	tx := testTx(t)
+	tx := groupModelAllowlistRepairTx(t)
 	ctx := context.Background()
 
 	_, err := tx.ExecContext(ctx,
@@ -82,7 +95,7 @@ RETURNING id
 }
 
 func TestMigration236RecreatesMissingModelAllowlistColumn(t *testing.T) {
-	tx := testTx(t)
+	tx := groupModelAllowlistRepairTx(t)
 	ctx := context.Background()
 
 	_, err := tx.ExecContext(ctx, "ALTER TABLE groups DROP COLUMN model_allowlist")
@@ -121,6 +134,7 @@ func requireModelAllowlistColumnShape(ctx context.Context, t *testing.T, tx *sql
 SELECT is_nullable, COALESCE(column_default, '')
 FROM information_schema.columns
 WHERE table_name = 'groups' AND column_name = 'model_allowlist'
+  AND table_schema = (SELECT n.nspname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.oid='groups'::regclass)
 `).Scan(&isNullable, &columnDefault))
 	require.Equal(t, "NO", isNullable)
 	require.Contains(t, columnDefault, "'{}'::jsonb")

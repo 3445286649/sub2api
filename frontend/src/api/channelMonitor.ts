@@ -24,6 +24,7 @@ export interface MonitorTimelinePoint {
 }
 
 export interface UserMonitorView {
+  group_rate_multiplier?: number | null
   display_category?: string
   display_order?: number
   id: number

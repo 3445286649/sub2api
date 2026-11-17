@@ -13,7 +13,7 @@
         <ProviderIcon :provider="item.provider" :size="20" />
       </span>
       <div class="flex-1 min-w-0">
-        <div class="text-base font-semibold truncate text-gray-900 dark:text-gray-100">
+        <div class="line-clamp-2 break-words text-base font-semibold text-gray-900 dark:text-gray-100" :title="item.name">
           {{ item.name }}
         </div>
         <div class="mt-0.5 flex items-center gap-1.5 min-w-0">
@@ -35,16 +35,19 @@
           </span>
         </div>
       </div>
-      <span
-        class="px-2.5 py-1 rounded-full text-xs font-semibold flex-shrink-0"
-        :class="[
-          statusBadgeClassForFailure(item.primary_status, item.primary_failure_category),
-          item.primary_status !== 'operational' ? 'cp-badge-pulse' : ''
-        ]"
-        :title="failureCategoryLabel(item.primary_failure_category) || statusLabel(item.primary_status)"
-      >
-        {{ failureCategoryLabel(item.primary_failure_category) || statusLabel(item.primary_status) }}
-      </span>
+      <div class="flex shrink-0 flex-col items-end gap-1.5">
+        <span
+          class="px-2.5 py-1 rounded-full text-xs font-semibold flex-shrink-0"
+          :class="[
+            statusBadgeClassForFailure(item.primary_status, item.primary_failure_category),
+            item.primary_status !== 'operational' ? 'cp-badge-pulse' : ''
+          ]"
+          :title="failureCategoryLabel(item.primary_failure_category) || statusLabel(item.primary_status)"
+        >
+          {{ failureCategoryLabel(item.primary_failure_category) || statusLabel(item.primary_status) }}
+        </span>
+        <MonitorRateBadge :rate="item.group_rate_multiplier" />
+      </div>
     </div>
 
     <!-- Metrics -->
@@ -94,6 +97,7 @@ import MonitorMetricPair from './MonitorMetricPair.vue'
 import MonitorAvailabilityRow from './MonitorAvailabilityRow.vue'
 import MonitorTimeline from './MonitorTimeline.vue'
 import MonitorQuotaView from '@/components/common/MonitorQuotaView.vue'
+import MonitorRateBadge from './MonitorRateBadge.vue'
 
 // 图标配色与 utils/platformColors.ts 的平台色对齐（新 4 家）。
 const PROVIDER_TINT: Record<string, string> = {

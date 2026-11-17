@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, shallowMount } from '@vue/test-utils'
 
 import AccountsView from '../AccountsView.vue'
 
@@ -13,6 +13,8 @@ const {
   getAllGroups,
   probeUpstreamBilling,
   probeUpstreamBillingBatch,
+  probeHealth,
+  showInfo,
   showError,
   showSuccess
 } = vi.hoisted(() => ({
@@ -25,6 +27,8 @@ const {
   getAllGroups: vi.fn(),
   probeUpstreamBilling: vi.fn(),
   probeUpstreamBillingBatch: vi.fn(),
+  probeHealth: vi.fn(),
+  showInfo: vi.fn(),
   showError: vi.fn(),
   showSuccess: vi.fn()
 }))
@@ -43,6 +47,7 @@ vi.mock('@/api/admin', () => ({
       batchRefresh: vi.fn(),
       probeUpstreamBilling,
       probeUpstreamBillingBatch,
+      probeHealth,
       toggleSchedulable: vi.fn()
     },
     proxies: {
@@ -58,7 +63,7 @@ vi.mock('@/stores/app', () => ({
   useAppStore: () => ({
     showError,
     showSuccess,
-    showInfo: vi.fn()
+    showInfo
   })
 }))
 
@@ -138,6 +143,8 @@ describe('admin AccountsView bulk edit scope', () => {
     getAllGroups.mockReset()
     probeUpstreamBilling.mockReset()
     probeUpstreamBillingBatch.mockReset()
+    probeHealth.mockReset()
+    showInfo.mockReset()
     showError.mockReset()
     showSuccess.mockReset()
 
@@ -164,6 +171,37 @@ describe('admin AccountsView bulk edit scope', () => {
     getAllGroups.mockResolvedValue([])
     probeUpstreamBilling.mockResolvedValue({})
     probeUpstreamBillingBatch.mockResolvedValue([])
+  })
+
+  it.each([
+    ['ACCOUNT_PROBE_BUSY', true],
+    ['DATABASE_ERROR', false]
+  ])('handles probe rejection %s without hiding real failures', async (reason, busy) => {
+    let rejectProbe!: (error: unknown) => void
+    probeHealth.mockImplementation(() => new Promise((_, reject) => { rejectProbe = reject }))
+    const wrapper = shallowMount(AccountsView, {
+      global: { stubs: {
+        AppLayout: { template: '<div><slot /></div>' },
+        AccountActionMenu: {
+          emits: ['health-probe'],
+          template: '<button data-test="health-probe" @click="$emit(\'health-probe\', { id: 7 })">probe</button>'
+        }
+      } }
+    })
+    await flushPromises()
+    await wrapper.get('[data-test="health-probe"]').trigger('click')
+    await wrapper.get('[data-test="health-probe"]').trigger('click')
+    expect(probeHealth).toHaveBeenCalledTimes(1)
+    rejectProbe({ reason, message: 'fixture failure' })
+    await flushPromises()
+    if (busy) {
+      expect(showInfo).toHaveBeenCalledWith('admin.accounts.healthProbeRunning')
+      expect(showError).not.toHaveBeenCalled()
+    } else {
+      expect(showError).toHaveBeenCalledWith('fixture failure')
+      expect(showInfo).not.toHaveBeenCalled()
+    }
+    wrapper.unmount()
   })
 
   it('opens bulk edit in filtered-results mode from the bulk actions dropdown', async () => {

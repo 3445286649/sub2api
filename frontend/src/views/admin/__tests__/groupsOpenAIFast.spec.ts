@@ -21,6 +21,17 @@ describe("groupsOpenAIFast", () => {
     expect(normalizeGroupOpenAIFast("openai", false)).toBe(false);
   });
 
+  it("provides localized Ultra Fast switch labels naming the supported models", () => {
+    for (const locale of [zh, en]) {
+      expect(locale.groups.openaiFast).toMatchObject({
+        ultrafast: expect.stringContaining("Ultrafast"),
+        ultrafastHint: expect.stringContaining("service_tier=ultrafast"),
+      });
+      expect(locale.groups.openaiFast.ultrafastHint).toContain("GPT-6 Astra");
+      expect(locale.groups.openaiFast.ultrafastHint).toContain("GPT-6.1 Sol");
+    }
+  });
+
   it("provides localized switch labels", () => {
     expect(zh.groups.openaiFast).toMatchObject({
       title: expect.any(String),
@@ -29,7 +40,7 @@ describe("groupsOpenAIFast", () => {
       free: expect.any(String),
       freeHint: expect.stringContaining("Standard"),
       standard: "标准档（Standard）",
-      modelsHint: expect.stringContaining("不显示加速标识"),
+      modelsHint: expect.stringContaining("始终按标准档请求和计费"),
     });
     expect(en.groups.openaiFast).toMatchObject({
       title: expect.any(String),
@@ -38,7 +49,7 @@ describe("groupsOpenAIFast", () => {
       free: expect.any(String),
       freeHint: expect.stringContaining("Standard"),
       standard: "Standard",
-      modelsHint: expect.stringContaining("no acceleration badge"),
+      modelsHint: expect.stringContaining("always use Standard requests and billing"),
     });
   });
 });

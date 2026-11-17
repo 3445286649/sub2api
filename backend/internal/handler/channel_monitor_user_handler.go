@@ -7,6 +7,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/handler/admin"
 	"github.com/Wei-Shaw/sub2api/internal/handler/dto"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
+	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 
 	"github.com/gin-gonic/gin"
@@ -103,6 +104,7 @@ func (h *ChannelMonitorUserHandler) V3Cards(c *gin.Context) {
 }
 
 type channelMonitorUserListItem struct {
+	GroupRateMultiplier    *float64                             `json:"group_rate_multiplier,omitempty"`
 	DisplayCategory        string                               `json:"display_category"`
 	DisplayOrder           int                                  `json:"display_order"`
 	ID                     int64                                `json:"id"`
@@ -228,11 +230,39 @@ func (h *ChannelMonitorUserHandler) List(c *gin.Context) {
 		return
 	}
 	includeQuota := h.quotaVisible(c)
+	rates := h.visibleGroupRates(c)
 	items := make([]channelMonitorUserListItem, 0, len(views))
 	for _, v := range views {
-		items = append(items, userMonitorViewToItem(v, includeQuota))
+		item := userMonitorViewToItem(v, includeQuota)
+		if v.V3GroupID != nil {
+			if rate, ok := rates[*v.V3GroupID]; ok {
+				item.GroupRateMultiplier = &rate
+			}
+		}
+		items = append(items, item)
 	}
 	response.Success(c, gin.H{"items": items})
+}
+
+// Only expose rates already available to this authenticated user. Failure to
+// load optional pricing must not reveal private groups or hide health data.
+func (h *ChannelMonitorUserHandler) visibleGroupRates(c *gin.Context) map[int64]float64 {
+	if h.apiKeyService == nil {
+		return nil
+	}
+	subject, ok := middleware.GetAuthSubjectFromContext(c)
+	if !ok || subject.UserID <= 0 {
+		return nil
+	}
+	groups, err := h.apiKeyService.GetAvailableGroups(c.Request.Context(), subject.UserID)
+	if err != nil {
+		return nil
+	}
+	rates := make(map[int64]float64, len(groups))
+	for _, group := range groups {
+		rates[group.ID] = group.RateMultiplier
+	}
+	return rates
 }
 
 // GetStatus GET /api/v1/channel-monitors/:id/status

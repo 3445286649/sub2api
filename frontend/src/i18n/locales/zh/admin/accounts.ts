@@ -142,6 +142,9 @@ export default {
       probeNoData: '暂无数据',
       probeNormal: '正常',
       probeAbnormal: '异常',
+      probeHardStopped: '明确错误 · 已停用',
+      healthProbeRunning: '该账号正在探活，请稍后查看结果',
+      probeCoolingDown: '限流冷却',
       probeSuccessRate: '成功率',
       probeLastResult: '最近结果',
       probeLatencyTrend: '探活延迟趋势',
@@ -153,7 +156,7 @@ export default {
       cacheRateSample: '{count} 次请求',
       lastError: '最近错误',
       probeSettings: '探活设置',
-      probeSettingsHint: '只控制定时检测和记录，不会自动关闭或恢复账号。',
+      probeSettingsHint: '普通失败只记录，不因累计失败关闭账号；明确停用和冷却沿用上游连接测试规则。',
       healthProbe: '手动探活',
       probeEnabled: '启用定时探活',
       probeWhenUnschedulable: '后台自动探活（关闭调度时继续）',
@@ -616,6 +619,10 @@ export default {
         grokLastHeadersSeen: '响应头 {time}',
         passiveSampled: '被动采样',
         activeQuery: '查询',
+        quotaRefreshFailedCached: '刷新失败，当前显示历史额度，不能确认剩余额度。',
+        quotaRefreshFailedUnknown: '刷新失败，当前额度未知。',
+        quotaObservedAt: '额度采样时间：',
+        quotaObservationUnknown: '未知（历史缓存）',
         estimatedTotalCost: '预计总费用 ${cost}',
         estimatedTotalCostTooltip: '根据当前窗口费用和使用率估算达到 100% 使用率时的总费用'
       },
@@ -840,6 +847,9 @@ export default {
         oauthPassthrough: '自动透传（仅替换认证）',
         oauthPassthroughDesc:
           '开启后，该 OpenAI 账号将自动透传请求与响应，仅替换认证并保留计费/并发/审计及必要安全过滤；如遇兼容性问题可随时关闭回滚。',
+        passthroughModelFilter: '透传时按账号模型筛选',
+        passthroughModelFilterDesc:
+          '使用账号模型白名单与映射的来源模型名筛选候选账号，映射目标不会改写透传请求的模型名。列表为空时允许所有模型。默认关闭。',
         flattenNamespaces: '摊平 Codex namespace 工具（兼容）',
         flattenNamespacesDesc:
           '默认关闭：/responses 上的 namespace 工具声明原样转发，这正是 ChatGPT Codex 后端期望的形态。仅当该 OAuth 账号指向不认识 namespace 的兼容上游时才开启——摊平会把工具改名为 namespace__tool，使按 functions.<命名空间>.<工具> 寻址的模型（如 gpt-5.6 多智能体）无法调用。压缩（compact）请求不受该开关影响，始终摊平。',
@@ -945,7 +955,7 @@ export default {
         testMode: '测试模式',
         testModeDefault: '常规请求',
         testModeCompact: 'Compact 探测',
-        modelRestrictionDisabledByPassthrough: '已开启自动透传：模型白名单/映射不会生效。',
+        modelRestrictionDisabledByPassthrough: '自动透传默认忽略模型限制；开启“透传时按账号模型筛选”后，模型限制仅用于筛选候选账号。',
       },
       grok: {
         baseUrlHint: 'Grok OAuth 默认使用官方 xAI API；第三方渠道可填写渠道商 Base URL。',
@@ -1066,6 +1076,7 @@ export default {
       enterCustomModelName: '输入自定义模型名称',
       addModel: '填入',
       modelExists: '该模型已存在',
+      modelWildcardNotSupported: '模型白名单不支持通配符，请输入完整的模型名称。',
       modelMappingConflict: '该模型已配置映射 {from} → {to}，请在模型映射中修改或删除后再添加白名单模型',
       modelCount: '{count} 个模型',
       poolMode: '池模式',

@@ -70,6 +70,27 @@ func (r *channelMonitorRepository) Create(ctx context.Context, m *service.Channe
 		return err
 	}
 	client := clientFromContext(ctx, r.client)
+	var ownTx *dbent.Tx
+	if dbent.TxFromContext(ctx) == nil {
+		var err error
+		ownTx, err = client.Tx(ctx)
+		if err != nil {
+			return err
+		}
+		defer ownTx.Rollback()
+		client = ownTx.Client()
+	}
+	if m.DisplayOrder == 0 || m.DuplicateOperationID != "" {
+		if _, err := client.ExecContext(ctx, `LOCK TABLE channel_monitors IN SHARE ROW EXCLUSIVE MODE`); err != nil {
+			return err
+		}
+		if err := scanSingleRow(ctx, client, `SELECT COALESCE(MAX(display_order),-10)+10 FROM channel_monitors`, nil, &m.DisplayOrder); err != nil {
+			return err
+		}
+		if m.DisplayOrder > 999999 {
+			return infraerrors.BadRequest("INVALID_MONITOR_ORDER", "save monitor order before appending a new monitor")
+		}
+	}
 	builder := client.ChannelMonitor.Create().
 		SetDisplayCategory(m.DisplayCategory).
 		SetDisplayOrder(m.DisplayOrder).
@@ -107,6 +128,9 @@ func (r *channelMonitorRepository) Create(ctx context.Context, m *service.Channe
 	m.ID = created.ID
 	m.CreatedAt = created.CreatedAt
 	m.UpdatedAt = created.UpdatedAt
+	if ownTx != nil {
+		return ownTx.Commit()
+	}
 	return nil
 }
 
@@ -235,7 +259,7 @@ func (r *channelMonitorRepository) List(ctx context.Context, params service.Chan
 	}
 
 	rows, err := q.
-		Order(dbent.Desc(channelmonitor.FieldID)).
+		Order(dbent.Asc(channelmonitor.FieldDisplayOrder), dbent.Asc(channelmonitor.FieldID)).
 		Offset((page - 1) * pageSize).
 		Limit(pageSize).
 		All(ctx)

@@ -65,23 +65,25 @@ type AccountProbePoint struct {
 }
 
 type AccountProbeTrend struct {
-	AccountID         int64               `json:"account_id"`
-	Range             string              `json:"range"`
-	From              time.Time           `json:"from"`
-	To                time.Time           `json:"to"`
-	Points            []AccountProbePoint `json:"points"`
-	Total             int                 `json:"total"`
-	SuccessCount      int                 `json:"success_count"`
-	FailureCount      int                 `json:"failure_count"`
-	SuccessRate       *float64            `json:"success_rate,omitempty"`
-	P50LatencyMs      *int64              `json:"p50_latency_ms,omitempty"`
-	P95LatencyMs      *int64              `json:"p95_latency_ms,omitempty"`
-	LastResult        string              `json:"last_result,omitempty"`
-	LastLatencyMs     *int64              `json:"last_latency_ms,omitempty"`
-	LastProbedAt      *time.Time          `json:"last_probed_at,omitempty"`
-	LastErrorCategory string              `json:"last_error_category,omitempty"`
-	LastErrorMessage  string              `json:"last_error_message,omitempty"`
-	NextProbeAt       *time.Time          `json:"next_probe_at,omitempty"`
+	ConsecutiveFailures int                 `json:"consecutive_failures"`
+	ProbeStatus         string              `json:"probe_status"`
+	AccountID           int64               `json:"account_id"`
+	Range               string              `json:"range"`
+	From                time.Time           `json:"from"`
+	To                  time.Time           `json:"to"`
+	Points              []AccountProbePoint `json:"points"`
+	Total               int                 `json:"total"`
+	SuccessCount        int                 `json:"success_count"`
+	FailureCount        int                 `json:"failure_count"`
+	SuccessRate         *float64            `json:"success_rate,omitempty"`
+	P50LatencyMs        *int64              `json:"p50_latency_ms,omitempty"`
+	P95LatencyMs        *int64              `json:"p95_latency_ms,omitempty"`
+	LastResult          string              `json:"last_result,omitempty"`
+	LastLatencyMs       *int64              `json:"last_latency_ms,omitempty"`
+	LastProbedAt        *time.Time          `json:"last_probed_at,omitempty"`
+	LastErrorCategory   string              `json:"last_error_category,omitempty"`
+	LastErrorMessage    string              `json:"last_error_message,omitempty"`
+	NextProbeAt         *time.Time          `json:"next_probe_at,omitempty"`
 }
 
 type AccountProbeDetail struct {
@@ -325,8 +327,17 @@ func (s *AccountHealthService) buildProbeTrends(ctx context.Context, accountIDs 
 		byAccount[event.AccountID] = append(byAccount[event.AccountID], event)
 	}
 	result := make([]AccountProbeTrend, 0, len(accountIDs))
+	var policies map[int64]AccountProbePolicyState
+	if repo, ok := s.accountRepo.(AccountProbePolicyRepository); ok {
+		policies, err = repo.GetHealthProbePolicy(ctx, accountIDs)
+		if err != nil {
+			return nil, err
+		}
+	}
 	for _, accountID := range accountIDs {
 		trend := buildAccountProbeTrend(accountID, rangeName, from, to, byAccount[accountID], bucket)
+		trend.ConsecutiveFailures = policies[accountID].Failures
+		trend.ProbeStatus = policies[accountID].Status
 		if next, nextErr := s.repo.GetNextProbeAt(ctx, accountID); nextErr == nil {
 			trend.NextProbeAt = next
 		}

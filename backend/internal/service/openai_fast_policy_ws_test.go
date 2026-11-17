@@ -145,8 +145,8 @@ func TestWSResponseCreate_GroupModelUltrafast(t *testing.T) {
 		OpenAIModelTiers:     map[string]string{"gpt-6-astra": OpenAIFastTierUltrafast},
 	})
 	ctx = context.WithValue(ctx, ctxkey.Model, "gpt-6-astra")
-	frame := []byte(`{"type":"response.create","model":"mapped-upstream-model"}`)
-	updated, blocked, err := svc.applyOpenAIFastPolicyToWSResponseCreate(ctx, account, "mapped-upstream-model", frame)
+	frame := []byte(`{"type":"response.create","model":"gpt-6.1-sol"}`)
+	updated, blocked, err := svc.applyOpenAIFastPolicyToWSResponseCreate(ctx, account, "gpt-6.1-sol", frame)
 	require.NoError(t, err)
 	require.Nil(t, blocked)
 	require.Equal(t, OpenAIFastTierUltrafast, gjson.GetBytes(updated, "service_tier").String())
@@ -1217,4 +1217,84 @@ func TestPassthroughBilling_BlockedFrameDoesNotMutateServiceTier(t *testing.T) {
 	require.NotNil(t, tier, "blocked frame must not clobber prior billing tier to nil")
 	require.Equal(t, "flex", *tier,
 		"blocked frame is never sent upstream; billing must retain the previous turn's tier")
+}
+
+func TestWSResponseCreate_GroupForceUltrafast(t *testing.T) {
+	account := &Account{Platform: PlatformOpenAI, Type: AccountTypeOAuth}
+	ctx := context.WithValue(context.Background(), ctxkey.Group, &Group{
+		ID: 7, Platform: PlatformOpenAI, Status: StatusActive, Hydrated: true, ForceOpenAIUltrafast: true, OpenAIModelTiers: map[string]string{"gpt-6.1-sol": "ultrafast"},
+	})
+
+	t.Run("injects and overrides tier on response.create", func(t *testing.T) {
+		svc := newOpenAIGatewayServiceWithSettings(t, DefaultOpenAIFastPolicySettings())
+		for _, frame := range [][]byte{
+			[]byte(`{"type":"response.create","model":"gpt-6.1-sol","input":[]}`),
+			[]byte(`{"type":"response.create","model":"gpt-6.1-sol","service_tier":"priority"}`),
+			[]byte(`{"type":"response.create","model":"gpt-6.1-sol","service_tier":"flex"}`),
+		} {
+			updated, blocked, err := svc.applyOpenAIFastPolicyToWSResponseCreate(ctx, account, "gpt-6.1-sol", frame)
+			require.NoError(t, err)
+			require.Nil(t, blocked)
+			require.Equal(t, OpenAIFastTierUltrafast, gjson.GetBytes(updated, "service_tier").String(), "frame %s", frame)
+		}
+	})
+
+	t.Run("unsupported model keeps the client tier", func(t *testing.T) {
+		svc := newOpenAIGatewayServiceWithSettings(t, DefaultOpenAIFastPolicySettings())
+		missing, blocked, err := svc.applyOpenAIFastPolicyToWSResponseCreate(
+			ctx, account, "gpt-5.6-sol", []byte(`{"type":"response.create","model":"gpt-5.6-sol"}`))
+		require.NoError(t, err)
+		require.Nil(t, blocked)
+		require.False(t, gjson.GetBytes(missing, "service_tier").Exists())
+
+		flex, blocked, err := svc.applyOpenAIFastPolicyToWSResponseCreate(
+			ctx, account, "gpt-5.6-sol", []byte(`{"type":"response.create","model":"gpt-5.6-sol","service_tier":"flex"}`))
+		require.NoError(t, err)
+		require.Nil(t, blocked)
+		require.Equal(t, OpenAIFastTierFlex, gjson.GetBytes(flex, "service_tier").String())
+	})
+
+	t.Run("with force fast also on, unsupported model gets priority", func(t *testing.T) {
+		svc := newOpenAIGatewayServiceWithSettings(t, DefaultOpenAIFastPolicySettings())
+		bothCtx := context.WithValue(context.Background(), ctxkey.Group, &Group{
+			ID: 7, Platform: PlatformOpenAI, Status: StatusActive, Hydrated: true, ForceOpenAIFast: true, ForceOpenAIUltrafast: true, OpenAIModelTiers: map[string]string{"gpt-6.1-sol": "ultrafast"},
+		})
+		for model, want := range map[string]string{"gpt-6.1-sol": OpenAIFastTierUltrafast, "gpt-5.6-sol": OpenAIFastTierPriority} {
+			updated, blocked, err := svc.applyOpenAIFastPolicyToWSResponseCreate(
+				bothCtx, account, model, []byte(`{"type":"response.create","model":"`+model+`","service_tier":"flex"}`))
+			require.NoError(t, err)
+			require.Nil(t, blocked)
+			require.Equal(t, want, gjson.GetBytes(updated, "service_tier").String(), model)
+		}
+	})
+
+	t.Run("does not touch other frames", func(t *testing.T) {
+		svc := newOpenAIGatewayServiceWithSettings(t, DefaultOpenAIFastPolicySettings())
+		frame := []byte(`{"type":"response.cancel","model":"gpt-6.1-sol"}`)
+		updated, blocked, err := svc.applyOpenAIFastPolicyToWSResponseCreate(ctx, account, "gpt-6.1-sol", frame)
+		require.NoError(t, err)
+		require.Nil(t, blocked)
+		require.Equal(t, string(frame), string(updated))
+	})
+
+	t.Run("global ultrafast filter remains authoritative", func(t *testing.T) {
+		svc := newOpenAIGatewayServiceWithSettings(t, &OpenAIFastPolicySettings{Rules: []OpenAIFastPolicyRule{{
+			ServiceTier: OpenAIFastTierUltrafast, Action: BetaPolicyActionFilter, Scope: BetaPolicyScopeAll,
+		}}})
+		_, blocked, err := svc.applyOpenAIFastPolicyToWSResponseCreate(
+			ctx, account, "gpt-6.1-sol", []byte(`{"type":"response.create","model":"gpt-6.1-sol"}`))
+		require.NoError(t, err)
+		require.NotNil(t, blocked)
+		require.Contains(t, blocked.Message, "conflicts")
+	})
+
+	t.Run("global ultrafast block rejects the frame", func(t *testing.T) {
+		svc := newOpenAIGatewayServiceWithSettings(t, &OpenAIFastPolicySettings{Rules: []OpenAIFastPolicyRule{{
+			ServiceTier: OpenAIFastTierUltrafast, Action: BetaPolicyActionBlock, Scope: BetaPolicyScopeAll,
+		}}})
+		_, blocked, err := svc.applyOpenAIFastPolicyToWSResponseCreate(
+			ctx, account, "gpt-6.1-sol", []byte(`{"type":"response.create","model":"gpt-6.1-sol"}`))
+		require.NoError(t, err)
+		require.NotNil(t, blocked)
+	})
 }

@@ -36,6 +36,9 @@
 
     <!-- Right: Actions -->
     <div class="flex w-full flex-shrink-0 flex-wrap items-center justify-end gap-3 lg:w-auto">
+      <button type="button" class="btn btn-secondary" @click="$emit('sort')">
+        <span class="mr-2" aria-hidden="true">↕</span>{{ t('monitorCommon.sortTitle') }}
+      </button>
       <button
         @click="$emit('reload')"
         :disabled="loading"
@@ -84,6 +87,7 @@ defineProps<{
 }>()
 
 defineEmits<{
+  (e: 'sort'): void
   (e: 'reload'): void
   (e: 'create'): void
   (e: 'manage-templates'): void

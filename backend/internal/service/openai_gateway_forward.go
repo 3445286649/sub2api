@@ -20,7 +20,14 @@ import (
 
 // Forward forwards request to OpenAI API
 func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, account *Account, body []byte) (forwardResult *OpenAIForwardResult, forwardErr error) {
-	ctx, tierSnapshot := freezeOpenAIGroupTier(ctx, account, gjson.GetBytes(body, "model").String())
+	tierRequestedModel := gjson.GetBytes(body, "model").String()
+	_, tierUpstreamModel := resolveOpenAIForwardMappedModels(account, tierRequestedModel, isOpenAIResponsesCompactPath(c))
+	if isOpenAIResponsesCompactPath(c) {
+		if fallback := s.resolveOpenAICompactFallbackModel(account, tierRequestedModel); fallback != "" {
+			tierUpstreamModel = fallback
+		}
+	}
+	ctx, tierSnapshot := freezeOpenAIGroupTierForRequest(ctx, account, tierRequestedModel, tierUpstreamModel)
 	defer func() { stampOpenAIGroupTier(forwardResult, tierSnapshot) }()
 	defer func() { stampGrokRejection(c, forwardResult) }()
 	if openAIImageRequestRejection(ctx, account, gjson.GetBytes(body, "model").String()) != "" {
@@ -584,7 +591,7 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 		// Account namespace is orthogonal to fingerprint convergence: preserve
 		// each client's identity cardinality, but never reuse it across OAuth
 		// credentials after scheduler failover.
-		if !isCompactRequest && applyCodexAccountIdentityClientMetadataMap(decoded, codexAccountIdentitySource(c, account), getAPIKeyIDFromContext(c)) {
+		if !isCompactRequest && applyCodexAccountIdentityClientMetadataMap(decoded, codexAccountIdentitySource(c, account), getAPIKeyIDFromContext(c), codexClientSessionID(c)) {
 			markDecodedModified()
 		}
 		stageCodexFingerprintIDs(c, nil)

@@ -31,6 +31,15 @@ type openAIGroupTierSnapshot struct {
 
 type openAIGroupTierSnapshotKey struct{}
 
+// The public model selects the local price rule; the resolved upstream model
+// decides whether that request can actually use Ultrafast. Do not map twice.
+func freezeOpenAIGroupTierForRequest(ctx context.Context, account *Account, requestedModel, upstreamModel string) (context.Context, *openAIGroupTierSnapshot) {
+	if ctx != nil && openAIGroupRequestedModel(ctx, "") == "" {
+		ctx = context.WithValue(ctx, ctxkey.RequestedPublicModel, requestedModel)
+	}
+	return freezeOpenAIGroupTier(ctx, account, upstreamModel)
+}
+
 func openAIGroupRequestedModel(ctx context.Context, fallback string) string {
 	if model, _ := ctx.Value(ctxkey.RequestedPublicModel).(string); model != "" {
 		return model
@@ -97,7 +106,11 @@ func resolveOpenAIRecordServiceTier(apiKey *APIKey, account *Account, result *Op
 		if requestedModel == "" {
 			requestedModel = result.Model
 		}
-		_, snapshot = freezeOpenAIGroupTier(ctx, account, requestedModel)
+		upstreamModel := result.UpstreamModel
+		if upstreamModel == "" {
+			_, upstreamModel = resolveOpenAIForwardMappedModels(account, requestedModel, false)
+		}
+		_, snapshot = freezeOpenAIGroupTierForRequest(ctx, account, requestedModel, upstreamModel)
 		result.groupTierSnapshot = snapshot
 	}
 	if snapshot != nil && (apiKey == nil || apiKey.GroupID == nil || apiKey.Group == nil || apiKey.Group.ID != snapshot.GroupID || *apiKey.GroupID != snapshot.GroupID) {

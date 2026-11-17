@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"os"
 	"time"
 
@@ -1105,7 +1106,28 @@ var ProviderSet = wire.NewSet(
 	ProvideChannelMonitorV2Aggregator,
 	NewChannelMonitorRequestTemplateService,
 	ProvideUserPlatformQuotaUsageFlusher,
+	NewUsageBillingLaneCombiner,
+	ProvideUsageBillingRepository,
 )
+
+// ProvideUsageBillingRepository 以按用户合并结算的通道作为各服务使用的计费仓储。
+func ProvideUsageBillingRepository(lanes *UsageBillingLaneCombiner, repo UsageBillingBatchRepository) (UsageBillingRepository, error) {
+	rejections, ok := repo.(GrokRejectionBillingRepository)
+	if !ok {
+		return nil, fmt.Errorf("billing repository does not support Grok rejection recovery")
+	}
+	return &usageBillingWithGrokRejections{UsageBillingRepository: lanes, GrokRejectionBillingRepository: rejections}, nil
+}
+
+// Normal usage is batched; rejection receipts retain their own durable ledger,
+// idempotency and ownership checks on the underlying SQL repository.
+type usageBillingWithGrokRejections struct {
+	UsageBillingRepository
+	GrokRejectionBillingRepository
+}
+
+var _ UsageBillingRepository = (*usageBillingWithGrokRejections)(nil)
+var _ GrokRejectionBillingRepository = (*usageBillingWithGrokRejections)(nil)
 
 // ProvideUserPlatformQuotaUsageFlusher 创建并启动 UserPlatformQuotaUsageFlusher。
 func ProvideUserPlatformQuotaUsageFlusher(cfg *config.Config, cache BillingCache, quotaRepo UserPlatformQuotaRepository, tw *TimingWheelService) *UserPlatformQuotaUsageFlusher {

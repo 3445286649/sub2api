@@ -165,12 +165,13 @@
         <input v-model="form.group_name" type="text" class="input" :placeholder="t('admin.channelMonitor.form.groupNamePlaceholder')" />
       </div>
       <div>
-        <label class="input-label" for="v3-group">{{ t('channelMonitorV2.v3.statisticsGroup') }}</label>
+        <label class="input-label" for="v3-group">{{ t('monitorCommon.linkedGroup') }}</label>
         <select id="v3-group" v-model.number="form.v3_group_id" class="input">
           <option :value="0">{{ t('channelMonitorV2.v3.unlinked') }}</option>
           <option v-if="form.v3_group_id && !v3Groups.some(group => group.id === form.v3_group_id)" :value="form.v3_group_id" disabled>{{ t('channelMonitorV2.groupUnavailable') }} #{{ form.v3_group_id }}</option>
           <option v-for="group in v3Groups" :key="group.id" :value="group.id">{{ group.name }}</option>
         </select>
+        <p class="mt-1 text-xs text-gray-400">{{ t('monitorCommon.linkedGroupHint') }}</p>
       </div>
 
       <div>

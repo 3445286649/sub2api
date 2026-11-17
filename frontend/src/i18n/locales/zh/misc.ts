@@ -471,7 +471,7 @@ export default {
       scanAlipayHint: '请使用手机打开支付宝，扫描二维码完成支付',
       scanWxpayHint: '请使用手机打开微信，扫描二维码完成支付',
       payInNewWindow: '请在新窗口中完成支付',
-      payInNewWindowHint: '支付页面已在新窗口打开，请在新窗口中完成支付后返回此页面',
+      payInNewWindowHint: '请在支付页面完成付款；若页面未打开，请点击下方按钮继续支付',
       openPayWindow: '重新打开支付页面',
       expiresIn: '剩余支付时间',
       expired: '订单已过期',
