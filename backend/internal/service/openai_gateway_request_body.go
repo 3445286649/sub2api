@@ -1538,7 +1538,7 @@ func normalizeOpenAIOAuthResponsesCompatibilityBody(body []byte) ([]byte, bool, 
 }
 
 func normalizeGPT6ResponsesSampling(body []byte, model string) ([]byte, bool, error) {
-	if (!openai.IsGPT6SolOrLunaModelSpelling(model) && !openai.IsGPT61SolModelSpelling(model)) || gjson.GetBytes(body, "reasoning.effort").String() == "none" {
+	if (!openai.IsGPT6SolOrLunaModelSpelling(model) && !openai.IsGPT61SolModelSpelling(model) && openai.GPT62ModelID(model) == "") || gjson.GetBytes(body, "reasoning.effort").String() == "none" {
 		return body, false, nil
 	}
 	out := body
@@ -2247,7 +2247,7 @@ func openAIFastPolicySettingsFromContext(ctx context.Context) *OpenAIFastPolicyS
 // Shared capability gate: eligibility follows the resolved upstream model.
 func openAIModelSupportsUltrafast(model string) bool {
 	normalized := normalizeKnownOpenAICodexModel(model)
-	return isOpenAIGPT6AstraModel(normalized) || normalized == "gpt-6.1-sol"
+	return isOpenAIGPT6AstraModel(normalized) || normalized == "gpt-6.1-sol" || normalized == "gpt-6.2-sol" || normalized == "gpt-6.2-astra"
 }
 
 func openAIGroupForcedTier(ctx context.Context, account *Account, upstreamModel string) string {
@@ -2264,20 +2264,14 @@ func openAIGroupForcedTier(ctx context.Context, account *Account, upstreamModel 
 	if !IsGroupContextValid(group) || !groupSupportsOpenAIFast(group.Platform) {
 		return ""
 	}
-	model, _ := ctx.Value(ctxkey.RequestedPublicModel).(string)
-	if model == "" {
-		model, _ = ctx.Value(ctxkey.Model).(string)
-	}
-	if model == "" {
-		model = upstreamModel
-	}
+	model := openAIGroupRequestedModel(ctx, upstreamModel)
 	switch group.OpenAIModelTiers[model] {
 	case "default":
 		// An explicit Standard assignment overrides both acceleration switches
 		// and client tiers; an absent assignment still follows the group default.
 		return "default"
 	case OpenAIFastTierUltrafast:
-		if group.ForceOpenAIUltrafast && openAIModelSupportsUltrafast(upstreamModel) {
+		if group.ForceOpenAIUltrafast && openAIAccountSupportsForcedUltrafast(account, upstreamModel) {
 			return OpenAIFastTierUltrafast
 		}
 	case OpenAIFastTierPriority:
@@ -2292,6 +2286,18 @@ func openAIGroupForcedTier(ctx context.Context, account *Account, upstreamModel 
 		return "default"
 	}
 	return ""
+}
+
+func openAIAccountSupportsForcedUltrafast(account *Account, upstreamModel string) bool {
+	if !openAIModelSupportsUltrafast(upstreamModel) {
+		return false
+	}
+	base := openai.GPT62ModelID(upstreamModel)
+	if base == "" || !account.IsOpenAIOAuthLike() || gpt62PlanIncludesUltrafast(account, base) {
+		return true
+	}
+	metadata, ok := account.GetUpstreamModelMetadata(base)
+	return ok && gjson.GetBytes(metadata.CodexToolCapabilities["service_tiers"], `#(id=="ultrafast")`).Exists()
 }
 
 // applyOpenAIFastPolicyToBody applies the OpenAI fast policy to a raw request
@@ -2862,7 +2868,7 @@ func validateGPT61CompatRequest(body []byte, model string) error {
 }
 
 func validateGPT61RawEffort(body []byte, model string) error {
-	if !openai.IsGPT61SolModelSpelling(model) && !openai.IsGPT61TerraModelSpelling(model) {
+	if !openai.IsGPT61SolModelSpelling(model) && !openai.IsGPT61TerraModelSpelling(model) && openai.GPT62ModelID(model) == "" {
 		return nil
 	}
 	for _, path := range []string{"reasoning.effort", "reasoning_effort", "output_config.effort"} {

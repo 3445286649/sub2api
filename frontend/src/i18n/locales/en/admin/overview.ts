@@ -1357,7 +1357,7 @@ export default {
         force: 'Force Fast (priority)',
         hint: 'Models without an individual tier use Fast for requests and billing. Upstream tier reports do not change the configured billing tier. Conflicting global policies reject the request.',
         ultrafast: 'Enable Ultrafast',
-        ultrafastHint: 'Selected models use service_tier=ultrafast only when the resolved upstream model is GPT-6 Astra or GPT-6.1 Sol. Upstream tier reports do not downgrade billing. The default is 6x Standard; custom group multipliers and Free Fast take precedence. Unsupported models fall back to forced Fast or the client tier. Disabling preserves the selections without applying them.',
+        ultrafastHint: 'Applies to selected GPT-6 Astra, GPT-6.1 Sol, and eligible GPT-6.2 Sol / Astra models. Pro 200 includes 6.2 Sol; Pro 500 includes Sol and Astra. Other subscriptions use their account catalog. The group multiplier sets the price; leave it blank for a fixed 6x Standard rate. Free Fast bills at Standard.',
         free: 'Free Fast',
         freeHint: 'Charge Standard rates for Fast and Ultrafast requests in this group. Estimated account costs still use the configured service tier.',
         loadModels: 'Load model candidates',
