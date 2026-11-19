@@ -464,6 +464,7 @@ export default {
     displayBadgeFast: 'Fast',
     displayBadgeUltrafast: 'Ultrafast',
     displayBadgeFreeFast: '免费 Fast',
+    displayBadgeFreeUltrafast: '免费 Ultrafast',
     displayBadgeBilledFast: '按 Fast 收费',
     displayBadgeBilledUltrafast: '按 Ultrafast 收费',
     billedFast: 'Fast 计费',

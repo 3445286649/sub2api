@@ -7,7 +7,7 @@ const i18n = createI18n({ legacy: false, locale: 'zh', messages: { zh: { usage: 
   billedFast: () => 'Fast 计费', billedUltrafast: () => 'Ultrafast 计费',
   freeFastEnabled: () => 'Fast 已开启，免费加速 · 按标准档计费', freeUltrafastEnabled: () => 'Ultrafast 已开启，免费加速 · 按标准档计费',
   displayTier: () => '展示档位', displayStandardBilling: () => '实际按 Standard 计费',
-  displayBadgeFast: () => 'Fast', displayBadgeUltrafast: () => 'Ultrafast', displayBadgeFreeFast: () => '免费 Fast',
+  displayBadgeFast: () => 'Fast', displayBadgeUltrafast: () => 'Ultrafast', displayBadgeFreeFast: () => '免费 Fast', displayBadgeFreeUltrafast: () => '免费 Ultrafast',
   displayBadgeBilledFast: () => '按 Fast 收费', displayBadgeBilledUltrafast: () => '按 Ultrafast 收费',
 } } } })
 
@@ -18,6 +18,7 @@ describe('UsageServiceTierBadge', () => {
     ['billed_fast', 'priority', '展示档位 按 Fast 收费 (实际按 Standard 计费)'],
     ['billed_ultrafast', 'ultrafast', '展示档位 按 Ultrafast 收费 (实际按 Standard 计费)'],
     ['free_fast', 'priority', '展示档位 免费 Fast (实际按 Standard 计费)'],
+    ['free_ultrafast', 'ultrafast', '展示档位 免费 Ultrafast (实际按 Standard 计费)'],
   ])('shows the frozen display override independently of Standard billing: %s', async (display, tier, label) => {
     const wrapper = mount(UsageServiceTierBadge, { props: { tier: 'standard', display }, global: { plugins: [i18n], stubs: { Teleport: true } } })
     expect(wrapper.get('button').attributes('data-tier')).toBe(tier)

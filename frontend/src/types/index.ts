@@ -2868,4 +2868,4 @@ export interface VideoModelCapability {
   max_duration: number
 }
 
-export type UsageAccelerationBadge = '' | 'fast' | 'ultrafast' | 'free_fast' | 'billed_fast' | 'billed_ultrafast'
+export type UsageAccelerationBadge = '' | 'fast' | 'ultrafast' | 'free_fast' | 'free_ultrafast' | 'billed_fast' | 'billed_ultrafast'

@@ -6,9 +6,9 @@ import { getUsageAccelerationDisplayLabel, normalizeUsageServiceTier } from '@/u
 
 const props = defineProps<{ tier?: string | null; free?: boolean; display?: string | null }>()
 const { t } = useI18n()
-const display = computed(() => ['fast', 'ultrafast', 'free_fast', 'billed_fast', 'billed_ultrafast'].includes(props.display ?? '') ? props.display : '')
+const display = computed(() => ['fast', 'ultrafast', 'free_fast', 'free_ultrafast', 'billed_fast', 'billed_ultrafast'].includes(props.display ?? '') ? props.display : '')
 const tier = computed(() => display.value
-  ? (['ultrafast', 'billed_ultrafast'].includes(display.value) ? 'ultrafast' : 'priority')
+  ? (['ultrafast', 'free_ultrafast', 'billed_ultrafast'].includes(display.value) ? 'ultrafast' : 'priority')
   : normalizeUsageServiceTier(props.tier))
 const visible = computed(() => tier.value === 'priority' || tier.value === 'ultrafast')
 const label = computed(() => {
