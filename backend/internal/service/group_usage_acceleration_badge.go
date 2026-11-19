@@ -11,7 +11,7 @@ import (
 func normalizeUsageAccelerationBadge(value string) (string, error) {
 	value = strings.ToLower(strings.TrimSpace(value))
 	switch value {
-	case "", "fast", "ultrafast", "free_fast", "billed_fast", "billed_ultrafast":
+	case "", "fast", "ultrafast", "free_fast", "free_ultrafast", "billed_fast", "billed_ultrafast":
 		return value, nil
 	default:
 		return "", infraerrors.BadRequest("INVALID_USAGE_ACCELERATION_BADGE", "invalid usage acceleration badge")

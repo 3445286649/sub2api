@@ -54,6 +54,7 @@ const messages: Record<string, string> = {
   'usage.displayBadgeFast': 'Fast',
   'usage.displayBadgeUltrafast': 'Ultrafast',
   'usage.displayBadgeFreeFast': 'Free Fast',
+  'usage.displayBadgeFreeUltrafast': 'Free Ultrafast',
   'usage.displayBadgeBilledFast': 'Fast billing',
   'usage.displayBadgeBilledUltrafast': 'Ultrafast billing',
   'usage.cacheHitRate': 'Cache hit rate',
@@ -1104,6 +1105,7 @@ describe('usage tier billing receipt', () => {
     ['fast', 'Fast'],
     ['ultrafast', 'Ultrafast'],
     ['free_fast', 'Free Fast'],
+    ['free_ultrafast', 'Free Ultrafast'],
     ['billed_fast', 'Fast billing'],
     ['billed_ultrafast', 'Ultrafast billing'],
   ])('shows the frozen %s display tier with Standard billing in admin and user records', async (badge, label) => {

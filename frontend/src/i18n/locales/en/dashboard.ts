@@ -460,6 +460,7 @@ export default {
     displayBadgeFast: 'Fast',
     displayBadgeUltrafast: 'Ultrafast',
     displayBadgeFreeFast: 'Free Fast',
+    displayBadgeFreeUltrafast: 'Free Ultrafast',
     displayBadgeBilledFast: 'Fast billing',
     displayBadgeBilledUltrafast: 'Ultrafast billing',
     billedFast: 'Fast billing',
