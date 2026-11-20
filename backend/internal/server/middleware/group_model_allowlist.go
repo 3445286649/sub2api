@@ -36,6 +36,12 @@ func GroupModelAllowlist() gin.HandlerFunc {
 			return
 		}
 		allowlist := apiKey.Group.ModelAllowlist
+		// This endpoint stores binary references, not model requests. Generation
+		// authorization remains enforced by the normal submission path.
+		if c.Request != nil && c.Request.Method == http.MethodPost && apiKey.Group.Platform == service.PlatformVedio && (c.FullPath() == "/v1/media/materials" || c.FullPath() == "/media/materials") {
+			c.Next()
+			return
+		}
 		if c.Request == nil {
 			c.Next()
 			return

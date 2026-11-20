@@ -41,6 +41,9 @@ func (h *VedioHandler) EndpointGuard(c *gin.Context) {
 		return
 	}
 	path := strings.TrimPrefix(c.Request.URL.Path, "/v1")
+	if path == "/media/materials" || strings.HasPrefix(path, "/media/materials/") {
+		return
+	}
 	allowed := path == "/models" || path == "/video-capabilities" || path == "/sub2api/billing" || path == "/media/quote" || path == "/images/generations" || path == "/images/generations/async" || path == "/videos" || path == "/videos/generations" || path == "/music/generations" || strings.HasPrefix(path, "/media/tasks/") || strings.HasPrefix(path, "/music/tasks/") || strings.HasPrefix(path, "/images/tasks/") || strings.HasPrefix(path, "/videos/vedio_")
 	if !allowed {
 		vedioError(c, 404, "endpoint_not_supported", "该分组仅提供媒体生成、任务查询和模型列表接口。")

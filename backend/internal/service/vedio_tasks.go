@@ -43,6 +43,8 @@ type VedioTask struct {
 	LeaseToken     string
 	Outputs        int
 	ResumedAt      time.Time
+	MaterialIDs    []string
+	Assets         []VedioAsset
 }
 
 type VedioItem struct {
@@ -105,6 +107,23 @@ func (s *VedioService) Start() {
 	s.once.Do(func() {
 		runtimeCtx, cancel := context.WithCancel(context.Background())
 		s.cancel = cancel
+		s.wg.Add(1)
+		go func() {
+			defer s.wg.Done()
+			ticker := time.NewTicker(time.Minute)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-runtimeCtx.Done():
+					return
+				case <-ticker.C:
+					ctx, stop := context.WithTimeout(runtimeCtx, 45*time.Second)
+					s.cleanupMaterials(ctx)
+					s.cleanupAssets(ctx)
+					stop()
+				}
+			}
+		}()
 		for worker := 0; worker < 4; worker++ {
 			s.wg.Add(1)
 			go func() {
@@ -193,6 +212,9 @@ func (s *VedioService) Quote(ctx context.Context, key *APIKey, body []byte, kind
 	if key.Group.ModelAllowlistEnabled() && !key.Group.ModelAllowlist.Allows(r.Model) {
 		return r, m, VedioQuote{}, fmt.Errorf("model is not allowed by this group")
 	}
+	if r.materialIDs, err = s.resolveMaterials(ctx, key, &r); err != nil {
+		return r, m, VedioQuote{}, err
+	}
 	if m.Kind == "image" && !GroupAllowsImageGeneration(key.Group) {
 		return r, m, VedioQuote{}, fmt.Errorf("image generation is disabled for this group")
 	}
@@ -261,6 +283,7 @@ func (s *VedioService) Submit(ctx context.Context, key *APIKey, body []byte, kin
 		}
 		r.Body["model"], _ = json.Marshal(upstream)
 		t := &VedioTask{ID: "vedio_" + uuid.NewString(), UserID: key.UserID, APIKeyID: key.ID, GroupID: key.Group.ID, AccountID: a.ID, IdempotencyKey: idempotency, RequestHash: HashUsageRequestPayload(body), State: "created", Model: r.Model, Kind: m.Kind, Body: r.Body, Quote: q, Duration: r.Duration, Resolution: r.Resolution, Created: time.Now().UTC()}
+		t.MaterialIDs = r.materialIDs
 		t.Outputs = 1
 		if m.Kind == "audio" {
 			t.Outputs = 2
@@ -321,7 +344,7 @@ func (s *VedioService) process(ctx context.Context, t *VedioTask) {
 	if err != nil || a == nil {
 		t.ErrorCode = "account_unavailable"
 		if errors.Is(err, ErrAccountNotFound) || err == nil {
-			if t.State == "created" {
+			if t.State == "created" || t.State == "preparing" {
 				t.State = "settling"
 			} else {
 				t.State = "manual_required"
@@ -330,8 +353,10 @@ func (s *VedioService) process(ctx context.Context, t *VedioTask) {
 		_ = s.store.Save(ctx, t, time.Minute)
 		return
 	}
-	if t.State == "created" {
-
+	if t.State == "created" || t.State == "preparing" {
+		if !s.prepareAssets(ctx, t, a) {
+			return
+		}
 		s.invalidate(ctx, t.UserID)
 		t.State = "submitting"
 		if s.store.Save(ctx, t, 0) != nil {
@@ -499,6 +524,17 @@ func (s *VedioService) process(ctx context.Context, t *VedioTask) {
 }
 
 func (s *VedioService) request(ctx context.Context, a *Account, method, id string, body any) (map[string]json.RawMessage, error) {
+	endpoint := "/v2/model-center/tasks"
+	if id != "" {
+		if validateUpstreamPathSegment("task", id) != nil {
+			return nil, errors.New("invalid task")
+		}
+		endpoint += "/" + id
+	}
+	return s.requestPath(ctx, a, method, endpoint, body)
+}
+
+func (s *VedioService) requestPath(ctx context.Context, a *Account, method, endpointPath string, body any) (map[string]json.RawMessage, error) {
 	base, err := vedioServiceBaseURL(a.GetCredential("base_url"))
 	if err != nil {
 		return nil, err
@@ -507,13 +543,7 @@ func (s *VedioService) request(ctx context.Context, a *Account, method, id strin
 	if err != nil {
 		return nil, err
 	}
-	endpoint := strings.TrimRight(base, "/") + "/v2/model-center/tasks"
-	if id != "" {
-		if validateUpstreamPathSegment("task", id) != nil {
-			return nil, errors.New("invalid task")
-		}
-		endpoint += "/" + id
-	}
+	endpoint := strings.TrimRight(base, "/") + endpointPath
 	payload, err := json.Marshal(body)
 	if err != nil {
 		return nil, err

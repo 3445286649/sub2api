@@ -106,6 +106,7 @@ type VedioRequest struct {
 	AspectRatio string                     `json:"aspect_ratio,omitempty"`
 	Version     string                     `json:"mv,omitempty"`
 	Body        map[string]json.RawMessage `json:"-"`
+	materialIDs []string
 }
 
 func ParseVedioRequest(body []byte, kind string) (VedioRequest, VedioModel, error) {
@@ -184,7 +185,7 @@ func ParseVedioRequest(body []byte, kind string) (VedioRequest, VedioModel, erro
 			return r, m, fmt.Errorf("invalid number of %s", field)
 		}
 		for _, u := range urls {
-			if !isPublicVideoReferenceURL(u) {
+			if !isVedioResource(u) {
 				return r, m, fmt.Errorf("%s requires public HTTP(S) URLs", field)
 			}
 		}

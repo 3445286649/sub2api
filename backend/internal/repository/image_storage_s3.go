@@ -24,6 +24,13 @@ type S3ImageStorage struct {
 
 var _ service.ImageStorage = (*S3ImageStorage)(nil)
 
+// Delete is used for expiring temporary reference inputs; generation results
+// retain their existing storage lifecycle.
+func (s *S3ImageStorage) Delete(ctx context.Context, key string) error {
+	_, err := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{Bucket: &s.bucket, Key: &key})
+	return err
+}
+
 // NewS3ImageStorage 依据配置构造 S3 图片存储（调用方应先确认 cfg.Active()）。
 func NewS3ImageStorage(ctx context.Context, cfg *config.ImageStorageConfig) (*S3ImageStorage, error) {
 	client, err := newS3Client(ctx, s3ClientParams{

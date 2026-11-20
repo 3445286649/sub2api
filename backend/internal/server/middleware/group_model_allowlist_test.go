@@ -15,6 +15,37 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+type materialUnreadBody struct {
+	io.Reader
+	reads int
+}
+
+func (b *materialUnreadBody) Read(p []byte) (int, error) { b.reads++; return b.Reader.Read(p) }
+
+func TestVedioMaterialUploadDoesNotPrereadBinary(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	key := allowlistAPIKey(true, "seedance-2.5")
+	key.Group.Platform = service.PlatformVedio
+	r := gin.New()
+	input := &materialUnreadBody{Reader: strings.NewReader("binary")}
+	r.Use(func(c *gin.Context) { c.Set(string(ContextKeyAPIKey), key) }, GroupModelAllowlist())
+	r.POST("/v1/media/materials", func(c *gin.Context) {
+		if input.reads != 0 {
+			t.Error("binary body was preread")
+		}
+		data, err := io.ReadAll(c.Request.Body)
+		if err != nil || string(data) != "binary" {
+			t.Error("binary body changed")
+		}
+		c.Status(201)
+	})
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest("POST", "/v1/media/materials", input))
+	if w.Code != 201 {
+		t.Fatalf("status %d: %s", w.Code, w.Body.String())
+	}
+}
+
 func newGroupModelAllowlistTestRouter(apiKey *service.APIKey, pathPrefix string) (*gin.Engine, *[]string) {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()

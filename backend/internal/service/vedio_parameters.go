@@ -93,7 +93,7 @@ func validateVedioParameters(r *VedioRequest, m VedioModel) error {
 				return fmt.Errorf("invalid number of %s", field)
 			}
 			for _, ref := range refs {
-				if !isPublicVideoReferenceURL(ref) {
+				if !isVedioResource(ref) {
 					return fmt.Errorf("%s requires public resource URLs", field)
 				}
 			}
