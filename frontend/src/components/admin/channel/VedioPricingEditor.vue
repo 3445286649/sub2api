@@ -9,7 +9,8 @@
       <label class="text-xs">计费单位<select class="input mt-1" :value="price.unit" @change="change(index, 'unit', value($event))"><option value="request">每次</option><option value="second">每秒</option><option value="item">每张／每首</option><option value="token">每百万 Token</option></select></label>
       <label class="text-xs">{{ price.unit === 'token' ? '输入价格（USD）' : '单价（USD）' }}<input class="input mt-1" type="number" min="0" step="0.00000001" :value="price.price" @input="change(index, 'price', Number(value($event)))" /></label>
       <label v-if="price.unit === 'token'" class="text-xs">输出价格（USD）<input class="input mt-1" type="number" min="0" step="0.00000001" :value="price.output_price || 0" @input="change(index, 'output_price', Number(value($event)))" /></label>
-      <label v-if="price.unit === 'token'" class="text-xs">单任务预留上限（USD）<input class="input mt-1" type="number" min="0" step="0.01" :value="price.max_cost || 0" @input="change(index, 'max_cost', Number(value($event)))" /></label>
+      <label v-if="price.unit === 'token'" class="text-xs">固定预留金额（USD，与按秒预留二选一）<input class="input mt-1" type="number" min="0" step="0.01" :value="price.max_cost || 0" @input="change(index, 'max_cost', Number(value($event)))" /></label>
+      <label v-if="price.unit === 'token'" class="text-xs">每秒预留金额（USD，完成后按 Token 结算）<input class="input mt-1" type="number" min="0" step="0.00000001" :value="price.reserve_per_second || 0" @input="change(index, 'reserve_per_second', Number(value($event)))" /></label>
       <button type="button" class="text-sm text-red-500" @click="emit('update:modelValue', modelValue.filter((_, i) => i !== index))">删除规格</button>
     </div>
     <button type="button" class="btn btn-secondary" @click="emit('update:modelValue', [...modelValue, { unit: 'request', price: 0 }])">添加媒体价格</button>

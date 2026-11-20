@@ -413,9 +413,23 @@ func (s *VedioService) process(ctx context.Context, t *VedioTask) {
 			var usage struct {
 				Input  *int `json:"input_tokens"`
 				Output *int `json:"output_tokens"`
+				Total  *int `json:"total_tokens"`
 			}
 			usageErr := json.Unmarshal(response["usage"], &usage)
 			if t.Quote.Tariff.Unit == "token" {
+				// Some video models document only a total counter. It is enough
+				// only when both token directions have the same selling price.
+				// Never replace partial or invalid explicit counters with a total.
+				if usageErr == nil && usage.Input == nil && usage.Output == nil && usage.Total != nil && *usage.Total >= 0 && t.Quote.Tariff.Price == t.Quote.Tariff.OutputPrice {
+					var fields map[string]json.RawMessage
+					_ = json.Unmarshal(response["usage"], &fields)
+					if _, hasInput := fields["input_tokens"]; !hasInput {
+						if _, hasOutput := fields["output_tokens"]; !hasOutput {
+							zero := 0
+							usage.Input, usage.Output = &zero, usage.Total
+						}
+					}
+				}
 				// Confirm billable usage before delivering the file. Missing or
 				// malformed counters must never silently become a free result.
 				valid := usageErr == nil && usage.Input != nil && usage.Output != nil && *usage.Input >= 0 && *usage.Output >= 0

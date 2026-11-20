@@ -7,6 +7,7 @@ export interface VedioPrice {
   price: number
   output_price?: number
   max_cost?: number
+  reserve_per_second?: number
 }
 
 /**

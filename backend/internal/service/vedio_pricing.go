@@ -7,14 +7,15 @@ import (
 
 // VedioPrice is a public selling tariff. Provider IDs and costs never belong here.
 type VedioPrice struct {
-	Resolution     string  `json:"resolution,omitempty"`
-	Duration       int     `json:"duration,omitempty"`
-	ReferenceVideo *bool   `json:"reference_video,omitempty"`
-	Version        string  `json:"version,omitempty"`
-	Unit           string  `json:"unit"` // request, second, item, token
-	Price          float64 `json:"price"`
-	OutputPrice    float64 `json:"output_price,omitempty"` // per million tokens
-	MaxCost        float64 `json:"max_cost,omitempty"`     // required ceiling for token quotes
+	Resolution       string  `json:"resolution,omitempty"`
+	Duration         int     `json:"duration,omitempty"`
+	ReferenceVideo   *bool   `json:"reference_video,omitempty"`
+	Version          string  `json:"version,omitempty"`
+	Unit             string  `json:"unit"` // request, second, item, token
+	Price            float64 `json:"price"`
+	OutputPrice      float64 `json:"output_price,omitempty"`       // per million tokens
+	MaxCost          float64 `json:"max_cost,omitempty"`           // fixed token escrow, exclusive with reserve_per_second
+	ReservePerSecond float64 `json:"reserve_per_second,omitempty"` // alternative duration-based token escrow
 }
 
 type VedioQuote struct {
@@ -30,7 +31,7 @@ func ValidateVedioPrices(prices []VedioPrice) error {
 	}
 	seen := map[string]bool{}
 	for _, p := range prices {
-		for _, n := range []float64{p.Price, p.OutputPrice, p.MaxCost} {
+		for _, n := range []float64{p.Price, p.OutputPrice, p.MaxCost, p.ReservePerSecond} {
 			if n < 0 || math.IsNaN(n) || math.IsInf(n, 0) {
 				return fmt.Errorf("media prices must be finite and non-negative")
 			}
@@ -40,9 +41,12 @@ func ValidateVedioPrices(prices []VedioPrice) error {
 		}
 		switch p.Unit {
 		case "request", "second", "item":
+			if p.ReservePerSecond != 0 {
+				return fmt.Errorf("per-second reservation requires token billing")
+			}
 		case "token":
-			if p.MaxCost <= 0 {
-				return fmt.Errorf("token media prices require max_cost")
+			if (p.MaxCost > 0) == (p.ReservePerSecond > 0) {
+				return fmt.Errorf("token media prices require exactly one reservation mode")
 			}
 		default:
 			return fmt.Errorf("invalid media billing unit")
@@ -112,7 +116,14 @@ func QuoteVedio(prices []VedioPrice, resolution string, duration, outputs int, r
 	}
 	quote.Amount = QuantizeUsageBillingAmount(quote.Tariff.Price * quote.Quantity * multiplier)
 	if quote.Tariff.Unit == "token" {
-		quote.Amount = QuantizeUsageBillingAmount(quote.Tariff.MaxCost * multiplier)
+		reserve := quote.Tariff.MaxCost
+		if quote.Tariff.ReservePerSecond > 0 {
+			if duration <= 0 || duration > 600 {
+				return VedioQuote{}, fmt.Errorf("duration is required for per-second token reservation")
+			}
+			reserve = quote.Tariff.ReservePerSecond * float64(duration)
+		}
+		quote.Amount = QuantizeUsageBillingAmount(reserve * multiplier)
 	}
 	if math.IsInf(quote.Amount, 0) || math.IsNaN(quote.Amount) {
 		return VedioQuote{}, fmt.Errorf("media quote overflow")
