@@ -281,7 +281,7 @@
     },
     {
       "id": "vedio",
-      "display_name": "Vedio",
+      "display_name": "Video",
       "gateway": "openai",
       "cn_provider": false
     }

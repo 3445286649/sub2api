@@ -279,7 +279,7 @@
               <rect x="3" y="5" width="12" height="14" rx="2" />
               <path stroke-linecap="round" stroke-linejoin="round" d="m15 10 6-3v10l-6-3" />
             </svg>
-            Vedio
+            Video
           </button>
         </div>
       </div>

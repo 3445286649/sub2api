@@ -17,7 +17,7 @@ func vedioMaterialAuth(c *gin.Context) (*service.APIKey, bool) {
 		return nil, false
 	}
 	if key.Group == nil || key.Group.Platform != service.PlatformVedio {
-		vedioError(c, 403, "permission_denied", "该接口需要 Vedio 分组授权。")
+		vedioError(c, 403, "permission_denied", "该接口需要 Video 分组授权。")
 		return nil, false
 	}
 	return key, true

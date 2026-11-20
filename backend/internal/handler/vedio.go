@@ -32,7 +32,7 @@ func (h *VedioHandler) EndpointGuard(c *gin.Context) {
 	key, ok := middleware.GetAPIKeyFromContext(c)
 	if ok && key != nil && key.Group != nil && key.Group.Platform == service.PlatformComposite {
 		if platform, resolved := service.ResolvedTargetPlatformFromContext(c.Request.Context()); resolved && platform == service.PlatformVedio {
-			vedioError(c, 403, "dedicated_media_group_required", "媒体生成请使用独立的 Vedio 分组。")
+			vedioError(c, 403, "dedicated_media_group_required", "媒体生成请使用独立的 Video 分组。")
 			c.Abort()
 			return
 		}
@@ -76,7 +76,7 @@ func (h *VedioHandler) Submit(kind string, quote bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		key, ok := middleware.GetAPIKeyFromContext(c)
 		if !ok || key == nil || key.Group == nil || key.Group.Platform != service.PlatformVedio {
-			vedioError(c, 403, "permission_denied", "该接口需要 Vedio 分组授权。")
+			vedioError(c, 403, "permission_denied", "该接口需要 Video 分组授权。")
 			return
 		}
 		body, err := c.GetRawData()

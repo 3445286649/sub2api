@@ -1326,7 +1326,7 @@ function generateRoutedCodexFiles(
   const preferredModel = preferredModels[platform] || ''
   const model = selectCodexCatalogModel(preferredModel)
   const labels: Record<GroupPlatform, string> = {
-    vedio: 'Vedio',
+    vedio: 'Video',
     anthropic: 'Anthropic',
     openai: 'OpenAI',
     gemini: 'Gemini',

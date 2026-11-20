@@ -207,7 +207,7 @@ func (s *VedioService) Quote(ctx context.Context, key *APIKey, body []byte, kind
 		return r, m, VedioQuote{}, err
 	}
 	if key == nil || key.Group == nil || key.User == nil || key.Group.Platform != PlatformVedio || key.Group.IsSubscriptionType() {
-		return r, m, VedioQuote{}, fmt.Errorf("a Vedio group is required")
+		return r, m, VedioQuote{}, fmt.Errorf("a Video group is required")
 	}
 	if key.Group.ModelAllowlistEnabled() && !key.Group.ModelAllowlist.Allows(r.Model) {
 		return r, m, VedioQuote{}, fmt.Errorf("model is not allowed by this group")
