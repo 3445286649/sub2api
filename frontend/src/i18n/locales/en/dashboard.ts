@@ -814,6 +814,18 @@ export default {
       perVideo: 'Per second'
     },
     media: {
+      editions: {
+        seedance25Full: 'Seedance 2.5 · Official discount',
+        seedance25Special: 'Seedance 2.5 · Official special price',
+        seedance25Relay: 'Seedance 2.5 · Official relay discount',
+        seedance25RelaySpecial: 'Seedance 2.5 · Official relay special price',
+        seedance20Full: 'Seedance 2.0 · Official discount',
+        seedance20Special: 'Seedance 2.0 · Official special price'
+      },
+      editionBadges: { full: 'Full official version', special: 'Official special price', relay: 'Official discount', relaySpecial: 'Relay special price' },
+      returnsOfficialResult: 'Returns official result links',
+      noOfficialResult: 'No official result links',
+      officialResultHint: 'This label describes the model provider’s result type. This site delivers its own result URLs without passing through original provider links.',
       categories: { video: 'Video models', audio: 'Audio models', image: 'Image models' },
       modelCount: '{count} models',
       specification: 'Resolution / Specification',

@@ -818,6 +818,18 @@ export default {
       perVideo: '按秒计费'
     },
     media: {
+      editions: {
+        seedance25Full: 'Seedance 2.5 · 官方折扣版',
+        seedance25Special: 'Seedance 2.5 · 官方特价版',
+        seedance25Relay: 'Seedance 2.5 · 官转折扣版',
+        seedance25RelaySpecial: 'Seedance 2.5 · 官转特价版',
+        seedance20Full: 'Seedance 2.0 · 官方折扣版',
+        seedance20Special: 'Seedance 2.0 · 官方特价版'
+      },
+      editionBadges: { full: '官方满血版', special: '官方特价版', relay: '官方折扣版', relaySpecial: '官转特价版' },
+      returnsOfficialResult: '返回官方结果链接',
+      noOfficialResult: '不返回官方结果链接',
+      officialResultHint: '此标签说明模型版本的上游返回类型；本站统一通过结果地址交付，不直接透传上游原始链接。',
       categories: { video: '视频模型', audio: '音频模型', image: '图片模型' },
       modelCount: '{count} 个模型',
       specification: '清晰度 / 规格',

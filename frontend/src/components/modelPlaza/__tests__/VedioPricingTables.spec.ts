@@ -24,6 +24,51 @@ function mountModels(models: PlazaModel[], rate = 1) {
 }
 
 describe('Vedio pricing tables for users', () => {
+  it('labels the six documented Seedance editions once per classification header', () => {
+    const groups = [
+      { names: ['seedance-2.5', 'seedance-2.5-fast'], title: 'Seedance 2.5 · 官方折扣版', badge: '官方满血版', result: '返回官方结果链接', unit: 'token' as const },
+      { names: ['seedance-2.5-value', 'seedance-2.5-fast-value'], title: 'Seedance 2.5 · 官方特价版', badge: '官方特价版', result: '不返回官方结果链接', unit: 'second' as const },
+      { names: ['seedance-2.5-relay'], title: 'Seedance 2.5 · 官转折扣版', badge: '官方折扣版', result: '返回官方结果链接', unit: 'token' as const },
+      { names: ['seedance-2.5-relay-value'], title: 'Seedance 2.5 · 官转特价版', badge: '官转特价版', result: '不返回官方结果链接', unit: 'second' as const },
+      { names: ['seedance-2.0', 'seedance-2.0-fast', 'seedance-2.0-mini'], title: 'Seedance 2.0 · 官方折扣版', badge: '官方满血版', result: '返回官方结果链接', unit: 'token' as const },
+      { names: ['seedance-2.0-value', 'seedance-2.0-fast-value', 'seedance-2.0-mini-value'], title: 'Seedance 2.0 · 官方特价版', badge: '官方特价版', result: '不返回官方结果链接', unit: 'second' as const }
+    ]
+    const wrapper = mountModels(groups.flatMap(group => group.names.map(name => model(name, [
+      { unit: group.unit, resolution: '720p', price: 1, output_price: 2, reference_video: true },
+      { unit: group.unit, resolution: '480p', price: 1, output_price: 2, reference_video: false }
+    ]))))
+    try {
+      const classifications = wrapper.findAll('.media-price-section')
+      expect(classifications).toHaveLength(6)
+      for (const group of groups) {
+        const section = classifications.find(section => section.find('header').text().includes(group.title))!
+        expect(section).toBeDefined()
+        expect(section.findAll('header')).toHaveLength(1)
+        expect(section.find('header').text()).toContain(group.badge)
+        expect(section.find('[data-official-result]').text()).toBe(group.result)
+        expect(section.find('header').text()).toContain(group.unit === 'token' ? '按 Token 计费' : '按秒计费')
+        const modelNames = section.findAll('tbody').map(block => block.find('td div').text())
+        expect([...new Set(modelNames)].sort()).toEqual([...group.names].sort())
+        expect(section.find('table').text()).not.toMatch(/满血版|特价版|官方结果链接/)
+      }
+      expect(wrapper.text()).not.toMatch(/自动上传|素材库|过真人|公网链接/)
+      expect(wrapper.findAll('tbody tr')).toHaveLength(24)
+    } finally { wrapper.unmount() }
+  })
+
+  it('does not infer official or full editions from token billing or unrecognized model names', () => {
+    const wrapper = mountModels([
+      model('kling-v3-omni', [{ unit: 'token', price: 7.5, output_price: 7.5 }]),
+      model('seedance-future', [{ unit: 'token', price: 1, output_price: 1 }]),
+      model('seedance-2.5-value-custom', [{ unit: 'second', price: 1 }])
+    ])
+    try {
+      expect(wrapper.text()).not.toMatch(/官方满血版|官方特价版|官转特价版|官方结果链接/)
+      expect(wrapper.findAll('[data-official-result]')).toHaveLength(0)
+      expect(wrapper.findAll('tbody')).toHaveLength(3)
+    } finally { wrapper.unmount() }
+  })
+
   it('separates reference-video scenarios and sorts each by resolution, with token inputs and outputs in columns', () => {
     const prices: VedioPrice[] = [
       { unit: 'token', resolution: '1080p', reference_video: false, price: 56, output_price: 60, reserve_per_second: 1 },

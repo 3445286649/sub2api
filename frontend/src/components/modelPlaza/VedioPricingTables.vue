@@ -8,11 +8,16 @@
 
       <section v-for="vendor in category.vendors" :key="vendor.name" class="space-y-2.5">
         <h4 class="text-sm font-medium text-gray-700 dark:text-dark-200">{{ vendor.name }}</h4>
-        <div v-for="table in vendor.tables" :key="table.unit" class="overflow-hidden rounded-xl border border-gray-200 dark:border-dark-700">
-          <div class="flex items-center gap-2 border-b border-gray-100 bg-gray-50/70 px-4 py-2.5 text-xs text-gray-500 dark:border-dark-700 dark:bg-dark-800/50 dark:text-dark-400">
-            <span>{{ billingLabel(table.unit, category.kind) }}</span>
-            <span v-if="table.unit === 'token'" class="text-gray-400 dark:text-dark-500">· {{ t('modelPlaza.table.paidPrice') }} {{ t('modelPlaza.table.unitPerMillion') }}</span>
-          </div>
+        <div v-for="table in vendor.tables" :key="`${table.edition?.key ?? 'standard'}:${table.unit}`" class="media-price-section overflow-hidden rounded-xl border border-gray-200 dark:border-dark-700">
+          <header class="space-y-2 border-b border-gray-100 bg-gray-50/70 px-4 py-3 text-xs text-gray-500 dark:border-dark-700 dark:bg-dark-800/50 dark:text-dark-400">
+            <h5 v-if="table.edition" class="text-sm font-semibold text-gray-800 dark:text-gray-100">{{ t(`modelPlaza.media.editions.${table.edition.key}`) }}</h5>
+            <div class="flex flex-wrap items-center gap-2">
+              <span v-if="table.edition" :class="['rounded-md px-2 py-1 font-medium', table.edition.special ? 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300' : 'bg-cyan-50 text-cyan-700 dark:bg-cyan-900/20 dark:text-cyan-300']">{{ t(`modelPlaza.media.editionBadges.${table.edition.badge}`) }}</span>
+              <span>{{ billingLabel(table.unit, category.kind) }}</span>
+              <span v-if="table.unit === 'token'" class="text-gray-400 dark:text-dark-500">· {{ t('modelPlaza.table.paidPrice') }} {{ t('modelPlaza.table.unitPerMillion') }}</span>
+              <span v-if="table.edition" data-official-result class="rounded-md bg-gray-100 px-2 py-1 text-gray-600 dark:bg-dark-700/70 dark:text-dark-300" :title="t('modelPlaza.media.officialResultHint')">{{ t(table.edition.officialResult ? 'modelPlaza.media.returnsOfficialResult' : 'modelPlaza.media.noOfficialResult') }}</span>
+            </div>
+          </header>
           <div class="overflow-x-auto">
             <table :class="['w-full table-fixed border-collapse text-sm tabular-nums', table.unit === 'token' ? 'min-w-[720px]' : 'min-w-[520px]']">
               <colgroup>
@@ -93,11 +98,29 @@ interface Block {
   reference: boolean | undefined
   prices: (VedioPrice | null)[]
 }
-interface PriceTable { unit: Unit; blocks: Block[] }
+interface Edition {
+  key: string
+  badge: 'full' | 'special' | 'relay' | 'relaySpecial'
+  special: boolean
+  officialResult: boolean
+  models: string[]
+}
+interface PriceTable { unit: Unit; edition?: Edition; blocks: Block[] }
 interface Vendor { name: string; tables: PriceTable[] }
 
 const props = defineProps<{ entries: Entry[] }>()
 const { t } = useI18n()
+
+// 与模型中心的 Seedance 分组对应；不根据 Token/按秒计费推断版本或站点能力。
+// 来源：模型价格树 groupName/groupDes 与对应模型的返回约定。
+const editions: Edition[] = [
+  { key: 'seedance25Full', badge: 'full', special: false, officialResult: true, models: ['seedance-2.5', 'seedance-2.5-fast'] },
+  { key: 'seedance25Special', badge: 'special', special: true, officialResult: false, models: ['seedance-2.5-value', 'seedance-2.5-fast-value'] },
+  { key: 'seedance25Relay', badge: 'relay', special: false, officialResult: true, models: ['seedance-2.5-relay'] },
+  { key: 'seedance25RelaySpecial', badge: 'relaySpecial', special: true, officialResult: false, models: ['seedance-2.5-relay-value'] },
+  { key: 'seedance20Full', badge: 'full', special: false, officialResult: true, models: ['seedance-2.0', 'seedance-2.0-fast', 'seedance-2.0-mini'] },
+  { key: 'seedance20Special', badge: 'special', special: true, officialResult: false, models: ['seedance-2.0-value', 'seedance-2.0-fast-value', 'seedance-2.0-mini-value'] }
+]
 
 function family(name: string): { kind: Kind; vendor: string } {
   if (name.startsWith('seedream-')) return { kind: 'image', vendor: 'Seedream · 字节跳动' }
@@ -130,9 +153,10 @@ const categories = computed(() => {
       if (!vendor) { vendor = { name, tables: [] }; vendors.push(vendor) }
       const prices = entry.model.pricing?.media_prices ?? []
       const units = prices.length ? [...new Set(prices.map(p => p.unit))] : ['request' as const]
+      const edition = editions.find(edition => edition.models.includes(entry.model.name))
       for (const unit of units) {
-        let table = vendor.tables.find(v => v.unit === unit)
-        if (!table) { table = { unit, blocks: [] }; vendor.tables.push(table) }
+        let table = vendor.tables.find(v => v.unit === unit && v.edition === edition)
+        if (!table) { table = { unit, edition, blocks: [] }; vendor.tables.push(table) }
         const matching = prices.filter(p => p.unit === unit)
         for (const reference of [true, false, undefined]) {
           const selected = matching.filter(p => (p.reference_video ?? undefined) === reference)
@@ -149,7 +173,8 @@ const categories = computed(() => {
       return index < 0 ? vendorOrder.length : index
     }
     vendors.sort((a, b) => vendorRank(a.name) - vendorRank(b.name) || a.name.localeCompare(b.name))
-    for (const vendor of vendors) vendor.tables.sort((a, b) => ['token', 'second', 'request', 'item'].indexOf(a.unit) - ['token', 'second', 'request', 'item'].indexOf(b.unit))
+    const editionRank = (edition?: Edition) => edition ? editions.indexOf(edition) : editions.length
+    for (const vendor of vendors) vendor.tables.sort((a, b) => editionRank(a.edition) - editionRank(b.edition) || ['token', 'second', 'request', 'item'].indexOf(a.unit) - ['token', 'second', 'request', 'item'].indexOf(b.unit))
     grouped.push({ kind, count: entries.length, vendors })
   }
   return grouped
