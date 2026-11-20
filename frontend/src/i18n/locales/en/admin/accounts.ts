@@ -1,5 +1,9 @@
 export default {
     accounts: {
+      vedio: {
+        baseUrlHint: 'Enter the media service API address. Known console and /v1 addresses are adapted to its media API.',
+        apiKeyHint: 'Enter the media service API key to sync models and submit creation tasks.',
+      },
       videoCapabilities: {
         title: 'Video model capabilities',
         add: 'Add model rule',

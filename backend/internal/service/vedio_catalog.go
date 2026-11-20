@@ -70,6 +70,33 @@ func validateVedioAccount(a *Account) error {
 	return nil
 }
 
+// Keep the provider's console-to-media routing inside its adapter.
+func vedioServiceBaseURL(raw string) (string, error) {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Hostname() == "" || u.User != nil || u.Fragment != "" || u.RawQuery != "" || (u.Scheme != "https" && u.Scheme != "http") {
+		return "", fmt.Errorf("invalid media service address")
+	}
+	u.Path = strings.TrimRight(u.Path, "/")
+	u.RawPath = ""
+	for _, suffix := range []string{"/v1", "/v2"} {
+		u.Path = strings.TrimSuffix(u.Path, suffix)
+	}
+	switch strings.ToLower(u.Hostname()) {
+	case "globalaiopc.com", "www.globalaiopc.com", "api.globalaiopc.com":
+		if u.Path != "" && u.Path != "/kyyReactApiServer" {
+			return "", fmt.Errorf("invalid media service path")
+		}
+		u.Scheme = "https"
+		u.Host = "zcbservice.aizfw.cn"
+		u.Path = "/kyyReactApiServer"
+	case "zcbservice.aizfw.cn":
+		if u.Path == "" {
+			u.Path = "/kyyReactApiServer"
+		}
+	}
+	return strings.TrimRight(u.String(), "/"), nil
+}
+
 type VedioRequest struct {
 	Model       string                     `json:"model"`
 	Prompt      string                     `json:"prompt,omitempty"`

@@ -485,7 +485,11 @@ func (s *VedioService) process(ctx context.Context, t *VedioTask) {
 }
 
 func (s *VedioService) request(ctx context.Context, a *Account, method, id string, body any) (map[string]json.RawMessage, error) {
-	base, err := s.gateway.validateUpstreamBaseURL(a.GetCredential("base_url"))
+	base, err := vedioServiceBaseURL(a.GetCredential("base_url"))
+	if err != nil {
+		return nil, err
+	}
+	base, err = s.gateway.validateUpstreamBaseURL(base)
 	if err != nil {
 		return nil, err
 	}

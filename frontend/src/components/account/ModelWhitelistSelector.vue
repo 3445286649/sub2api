@@ -95,6 +95,7 @@
     <!-- Quick Actions -->
     <div class="mb-4 flex flex-wrap gap-2">
       <button
+        v-if="platform !== 'vedio'"
         type="button"
         @click="fillRelated"
         class="rounded-lg border border-blue-200 px-3 py-1.5 text-sm text-blue-600 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-400 dark:hover:bg-blue-900/30"
@@ -189,13 +190,15 @@ const searchQuery = ref('')
 const customModel = ref('')
 const isComposing = ref(false)
 const isSyncingUpstream = ref(false)
+const syncedMediaModels = ref<string[]>([])
 let upstreamSyncVersion = 0
 
 watch(
-  () => props.accountId,
+  [() => props.accountId, () => props.platform, () => props.syncCredentials?.platform],
   () => {
     upstreamSyncVersion += 1
     isSyncingUpstream.value = false
+    syncedMediaModels.value = []
   }
 )
 
@@ -232,6 +235,10 @@ const canSyncUpstream = computed(() => {
 })
 
 const availableOptions = computed(() => {
+  if (normalizedPlatforms.value.length === 1 && normalizedPlatforms.value[0] === 'vedio') {
+    return [...new Set([...syncedMediaModels.value, ...props.modelValue])]
+      .map(value => ({ value, label: value }))
+  }
   if (normalizedPlatforms.value.length === 0) {
     return allModels
   }
@@ -339,6 +346,10 @@ const syncUpstreamModels = async () => {
     if (upstreamModels.length === 0) {
       appStore.showInfo(t('admin.accounts.syncUpstreamModelsEmpty'))
       return
+    }
+
+    if (normalizedPlatforms.value.includes('vedio')) {
+      syncedMediaModels.value = [...upstreamModels]
     }
 
     if (!accountId) {

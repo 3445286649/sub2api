@@ -1,5 +1,9 @@
 export default {
     accounts: {
+      vedio: {
+        baseUrlHint: '填写媒体服务的 API 地址；已知平台控制台地址和 /v1 地址会自动适配到媒体接口。',
+        apiKeyHint: '填写媒体服务的 API Key，用于同步模型和提交创作任务。',
+      },
       videoCapabilities: {
         title: '视频模型素材能力',
         add: '添加模型规则',

@@ -352,6 +352,26 @@ describe('EditAccountModal', () => {
 
   afterEach(() => vi.useRealTimers())
 
+  it('saves a Vedio account without unsupported billing-probe settings', async () => {
+    const account = {
+      ...buildAccount(), platform: 'vedio',
+      credentials: { base_url: 'https://media.example.com/v1', api_key: 'media-key' },
+      extra: {},
+    }
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    const wrapper = mountModal(account)
+    expect(wrapper.find('[data-testid="upstream-billing-auto-probe"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('admin.accounts.vedio.baseUrlHint')
+    await wrapper.get('form#edit-account-form').trigger('submit.prevent')
+    const payload = updateAccountMock.mock.calls[0]?.[1]
+    expect(updateAccountMock).toHaveBeenCalledTimes(1)
+    expect(payload.upstream_billing_probe_enabled).toBeUndefined()
+    expect(payload.upstream_billing_rate_sync_enabled).toBeUndefined()
+    expect(payload.upstream_billing_recharge_ratio).toBeUndefined()
+    expect(payload.credentials.base_url).toBe('https://media.example.com/v1')
+    wrapper.unmount()
+  })
+
   it('round-trips and clears API-key image grants without changing other extra fields', async () => {
     const account = buildAccount()
     account.extra = { extra_image_models: ['my-nai'], extra_image_model_prefixes: ['nai-diffusion-'], unrelated: 'preserve' }

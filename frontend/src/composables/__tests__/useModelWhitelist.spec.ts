@@ -8,6 +8,10 @@ import { buildModelMappingObject, getModelsByPlatform, getPresetMappingsByPlatfo
 import { BUILTIN_PLATFORM_CATALOG, resetPlatformCatalog, setPlatformCatalog } from '@/constants/platformCatalog'
 
 describe('useModelWhitelist', () => {
+  it('keeps media accounts empty until their live catalog is synced', () => {
+    expect(getModelsByPlatform('vedio')).toEqual([])
+    expect(getPresetMappingsByPlatform('vedio')).toEqual([])
+  })
   it('平台清单中没有内置模型列表的多协议供应商不预填白名单', () => {
     setPlatformCatalog({
       ...BUILTIN_PLATFORM_CATALOG,

@@ -114,7 +114,21 @@ describe('ModelWhitelistSelector', () => {
     resetPlatformCatalog()
   })
 
-  it.each(['anthropic', 'openai', 'gemini', 'antigravity', 'grok', 'kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'command_code', 'cline'])(
+  it('keeps synced media models selectable without suggesting chat models', async () => {
+    syncUpstreamModelsPreview.mockResolvedValue({ models: ['video-720p', 'suno-music'] })
+    const wrapper = mountSelector({ platform: 'vedio', syncCredentials: { platform: 'vedio', type: 'apikey', api_key: 'test-key' } })
+    expect(wrapper.text()).not.toContain('admin.accounts.fillRelatedModels')
+    await wrapper.get('[data-testid="sync-upstream-models"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual(['video-720p', 'suno-music'])
+    await wrapper.get('.cursor-pointer').trigger('click')
+    expect(wrapper.text()).toContain('video-720p')
+    expect(wrapper.text()).toContain('suno-music')
+    expect(wrapper.text()).not.toContain('claude-opus')
+    wrapper.unmount()
+  })
+
+  it.each(['anthropic', 'openai', 'gemini', 'antigravity', 'grok', 'kimi', 'zhipu', 'deepseek', 'minimax', 'opencode_go', 'command_code', 'cline', 'vedio'])(
     'supports upstream sync for %s saved accounts and creation previews',
     (platform) => {
       const wrappers = [

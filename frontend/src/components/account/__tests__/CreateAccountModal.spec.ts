@@ -12,6 +12,7 @@ const {
   probeUpstreamBillingMock,
   syncUpstreamModelsMock,
   showWarningMock,
+  showErrorMock,
   importCodexSessionMock,
   createOpenAICodexPATMock,
   authIsSimpleMode,
@@ -20,6 +21,7 @@ const {
   probeUpstreamBillingMock: vi.fn(),
   syncUpstreamModelsMock: vi.fn(),
   showWarningMock: vi.fn(),
+  showErrorMock: vi.fn(),
   importCodexSessionMock: vi.fn(),
   createOpenAICodexPATMock: vi.fn(),
   authIsSimpleMode: { value: true },
@@ -27,7 +29,7 @@ const {
 
 vi.mock('@/stores/app', () => ({
   useAppStore: () => ({
-    showError: vi.fn(),
+    showError: showErrorMock,
     showSuccess: vi.fn(),
     showWarning: showWarningMock,
   }),
@@ -164,6 +166,61 @@ async function selectButtonByText(wrapper: ReturnType<typeof mountModal>, text: 
   expect(button).toBeDefined()
   await button?.trigger('click')
 }
+
+describe('CreateAccountModal Vedio accounts', () => {
+  beforeEach(() => {
+    authIsSimpleMode.value = true
+    createAccountMock.mockReset().mockResolvedValue({ id: 42, platform: 'vedio', type: 'apikey' })
+    syncUpstreamModelsMock.mockReset().mockResolvedValue({ models: ['video-720p'] })
+    probeUpstreamBillingMock.mockReset()
+    showErrorMock.mockReset()
+  })
+
+  it('places Vedio last inside the shared platform controls and uses media hints', async () => {
+    const wrapper = mountModal()
+    const platforms = wrapper.get('[data-testid="platform-row-aggregators"]')
+    expect(platforms.findAll('button').at(-1)?.text()).toBe('Vedio')
+    await selectButtonByText(wrapper, 'Vedio')
+    expect(wrapper.text()).not.toContain('admin.accounts.apiKeyHint')
+    expect(wrapper.text()).toContain('admin.accounts.vedio.baseUrlHint')
+    expect(wrapper.find('[data-testid="upstream-billing-auto-probe"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('creates the media account with its credentials and without unsupported billing probes', async () => {
+    const wrapper = mountModal()
+    await selectButtonByText(wrapper, 'Vedio')
+    await wrapper.get('form input[type="text"]').setValue('Media account')
+    await wrapper.get('input[placeholder="https://media.example.com"]').setValue('https://media.example.com/v1')
+    await wrapper.get('form input[type="password"]').setValue('test-media-key')
+    expect(wrapper.getComponent(ModelWhitelistSelectorStub).props('syncCredentials')).toMatchObject({
+      base_url: 'https://media.example.com/v1', api_key: 'test-media-key', type: 'apikey',
+    })
+    await wrapper.get('form#create-account-form').trigger('submit.prevent')
+    await flushPromises()
+    expect(createAccountMock).toHaveBeenCalledWith(expect.objectContaining({
+      platform: 'vedio', type: 'apikey',
+      credentials: expect.objectContaining({ base_url: 'https://media.example.com/v1', api_key: 'test-media-key' }),
+    }))
+    expect(createAccountMock.mock.calls[0]?.[0]?.upstream_billing_probe_enabled).not.toBe(true)
+    expect(probeUpstreamBillingMock).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('shows the safe backend validation message instead of a generic creation error', async () => {
+    createAccountMock.mockRejectedValue({ status: 400, message: '媒体账号配置不完整' })
+    const wrapper = mountModal()
+    await selectButtonByText(wrapper, 'Vedio')
+    await wrapper.get('form input[type="text"]').setValue('Media account')
+    await wrapper.get('form input[type="password"]').setValue('test-media-key')
+    const inputs = wrapper.findAll('form input[type="text"]')
+    await inputs[1]!.setValue('https://media.example.com')
+    await wrapper.get('form#create-account-form').trigger('submit.prevent')
+    await flushPromises()
+    expect(showErrorMock).toHaveBeenCalledWith('媒体账号配置不完整')
+    wrapper.unmount()
+  })
+})
 
 async function submitApiKeyAccount(
   platform: 'openai' | 'anthropic',
@@ -715,7 +772,7 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     const labels = (testid: string) =>
       wrapper.get(`[data-testid="${testid}"]`).findAll('button').map(button => button.text().trim())
     expect(labels('platform-row-cn')).toEqual(['Kimi', 'Zhipu GLM', 'DeepSeek', 'MiniMax'])
-    expect(labels('platform-row-aggregators')).toEqual(['OpenCode', 'Command Code', 'Cline'])
+    expect(labels('platform-row-aggregators')).toEqual(['OpenCode', 'Command Code', 'Cline', 'Vedio'])
   })
 
   it('creates a Cline account without an account type and with only the Chat Completions endpoint', async () => {
