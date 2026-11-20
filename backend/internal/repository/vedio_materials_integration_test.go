@@ -131,6 +131,10 @@ func TestVedioMaterialAdmissionDeletionAndRetention(t *testing.T) {
 	}
 	require.True(t, found)
 	require.NoError(t, store.PurgeMaterial(ctx, m.ID))
+	// An expired input must not invalidate replay of an already accepted request.
+	replayed, err := store.Create(ctx, task, 3)
+	require.NoError(t, err)
+	require.Equal(t, task.ID, replayed.ID)
 	replay := *task
 	replay.ID = "vedio_" + uuid.NewString()
 	replay.IdempotencyKey = uuid.NewString()

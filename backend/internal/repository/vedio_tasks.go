@@ -30,12 +30,6 @@ func (s *vedioTaskStore) Create(ctx context.Context, t *service.VedioTask, capac
 		return nil, err
 	}
 	// Serialize admissions for one account; this counts asynchronous jobs, not HTTP connections.
-	for _, id := range t.MaterialIDs {
-		var found string
-		if err = tx.QueryRowContext(ctx, `SELECT id FROM vedio_materials WHERE id=$1 AND user_id=$2 AND api_key_id=$3 AND group_id=$4 AND state='ready' AND expires_at>NOW()+INTERVAL '1 hour' FOR UPDATE`, id, t.UserID, t.APIKeyID, t.GroupID).Scan(&found); err != nil {
-			return nil, service.ErrVedioMaterialUnavailable
-		}
-	}
 	if _, err = tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock($1)", t.AccountID); err != nil {
 		return nil, err
 	}
@@ -53,6 +47,14 @@ func (s *vedioTaskStore) Create(ctx context.Context, t *service.VedioTask, capac
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
 		return nil, err
+	}
+	// Replaying an admitted request returns its snapshot even if an input has
+	// since expired. Only new admissions require live, owned material.
+	for _, id := range t.MaterialIDs {
+		var found string
+		if err = tx.QueryRowContext(ctx, `SELECT id FROM vedio_materials WHERE id=$1 AND user_id=$2 AND api_key_id=$3 AND group_id=$4 AND state='ready' AND expires_at>NOW()+INTERVAL '1 hour' FOR UPDATE`, id, t.UserID, t.APIKeyID, t.GroupID).Scan(&found); err != nil {
+			return nil, service.ErrVedioMaterialUnavailable
+		}
 	}
 	if err = checkVedioPlatformQuota(ctx, tx, t); err != nil {
 		return nil, err
