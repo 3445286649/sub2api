@@ -21,6 +21,7 @@
         </div>
       </div>
 
+      <VedioKeyGuide v-else-if="platform === 'vedio'" :base-url="baseUrl" />
       <!-- Platform-specific content -->
       <template v-else>
         <!-- Description -->
@@ -267,6 +268,7 @@
 </template>
 
 <script setup lang="ts">
+import VedioKeyGuide from './VedioKeyGuide.vue'
 import { ref, computed, h, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { saveAs } from 'file-saver'
@@ -1324,6 +1326,7 @@ function generateRoutedCodexFiles(
   const preferredModel = preferredModels[platform] || ''
   const model = selectCodexCatalogModel(preferredModel)
   const labels: Record<GroupPlatform, string> = {
+    vedio: 'Vedio',
     anthropic: 'Anthropic',
     openai: 'OpenAI',
     gemini: 'Gemini',

@@ -31,6 +31,7 @@
 
           <!-- Right: Actions -->
           <div class="flex w-full flex-shrink-0 flex-wrap items-center justify-end gap-3 lg:w-auto">
+            <VedioTaskReview />
             <button
               @click="loadChannels"
               :disabled="loading"
@@ -657,6 +658,7 @@
 </template>
 
 <script setup lang="ts">
+import VedioTaskReview from '@/components/admin/channel/VedioTaskReview.vue'
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
@@ -1197,6 +1199,7 @@ function formToAPI(): { group_ids: number[], model_pricing: ChannelModelPricing[
         image_output_price: mTokToPerToken(entry.image_output_price),
         per_request_price: entry.per_request_price != null && entry.per_request_price !== '' ? Number(entry.per_request_price) : null,
         intervals: formIntervalsToAPI(entry.intervals || []),
+        media_prices: entry.media_prices,
         time_pricing: formTimePricingToAPI(entry.time_pricing)
       })
     }
@@ -1298,6 +1301,7 @@ function apiToForm(channel: Channel): PlatformSection[] {
         image_output_price: perTokenToMTok(p.image_output_price),
         per_request_price: p.per_request_price,
         intervals: apiIntervalsToForm(p.intervals || []),
+        media_prices: p.media_prices,
         time_pricing: apiTimePricingToForm(p.time_pricing)
       } as PricingFormEntry))
 
@@ -1601,6 +1605,10 @@ async function handleSubmit() {
   for (const section of form.platforms.filter(s => s.enabled)) {
     for (const entry of section.model_pricing) {
       if (entry.models.length === 0) continue
+      if (section.platform === 'vedio') {
+        if (!entry.media_prices?.length) { appStore.showError('请配置媒体价格规格'); return }
+        continue
+      }
       if ((entry.billing_mode === 'per_request' || entry.billing_mode === 'image') &&
           (entry.per_request_price == null || entry.per_request_price === '') &&
           (!entry.intervals || entry.intervals.length === 0)) {

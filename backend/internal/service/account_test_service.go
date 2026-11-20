@@ -385,6 +385,17 @@ func (s *AccountTestService) TestAccountConnection(c *gin.Context, accountID int
 		return nil
 	}
 
+	if account.Platform == PlatformVedio {
+		s.sendEvent(c, TestEvent{Type: "test_start", Model: modelID})
+		catalog, err := s.syncVedioModels(ctx, account)
+		if err != nil {
+			return s.sendErrorAndEnd(c, "Media account connection failed")
+		}
+		s.sendEvent(c, TestEvent{Type: "content", Text: fmt.Sprintf("Media catalog available: %d models", len(catalog.Models))})
+		s.sendEvent(c, TestEvent{Type: "test_complete", Success: true})
+		return nil
+	}
+
 	// Route to platform-specific test method
 	// 按入站协议分流的多协议供应商（国产厂商等）：按账号协议选测试路径。
 	if account.RoutesProtocolByInbound() {

@@ -680,6 +680,21 @@ func validateChannelConfig(pricing []ChannelModelPricing, mapping map[string]map
 // validatePricingEntries 校验定价条目（冲突检测 + 区间校验 + 计费模式校验），
 // 同时用于主渠道定价和 account_stats_pricing_rules 的内部定价。
 func validatePricingEntries(pricing []ChannelModelPricing) error {
+	for _, p := range pricing {
+		if p.Platform != PlatformVedio && len(p.MediaPrices) > 0 {
+			return fmt.Errorf("media price tiers require the Vedio platform")
+		}
+		if err := ValidateVedioPrices(p.MediaPrices); err != nil {
+			return err
+		}
+		if p.Platform == PlatformVedio && len(p.MediaPrices) == 0 {
+			return fmt.Errorf("Vedio requires media price tiers")
+		}
+		if p.Platform == PlatformVedio && (p.TimePricing != nil || len(p.Intervals) > 0) {
+			return fmt.Errorf("Vedio uses media price tiers; time and token intervals are not supported")
+		}
+	}
+
 	if err := validateNoConflictingModels(pricing); err != nil {
 		return err
 	}
@@ -768,7 +783,7 @@ func validatePricingBillingMode(pricing []ChannelModelPricing) error {
 
 func checkBillingModeRequirements(p ChannelModelPricing) error {
 	if p.BillingMode == BillingModePerRequest || p.BillingMode == BillingModeImage || p.BillingMode == BillingModeVideo {
-		if p.PerRequestPrice == nil && len(p.Intervals) == 0 {
+		if p.PerRequestPrice == nil && len(p.Intervals) == 0 && len(p.MediaPrices) == 0 {
 			return infraerrors.BadRequest(
 				"BILLING_MODE_MISSING_PRICE",
 				"per-request price or intervals required for per_request/image billing mode",

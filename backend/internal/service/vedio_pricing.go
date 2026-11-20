@@ -1,0 +1,136 @@
+package service
+
+import (
+	"fmt"
+	"math"
+)
+
+// VedioPrice is a public selling tariff. Provider IDs and costs never belong here.
+type VedioPrice struct {
+	Resolution     string  `json:"resolution,omitempty"`
+	Duration       int     `json:"duration,omitempty"`
+	ReferenceVideo *bool   `json:"reference_video,omitempty"`
+	Version        string  `json:"version,omitempty"`
+	Unit           string  `json:"unit"` // request, second, item, token
+	Price          float64 `json:"price"`
+	OutputPrice    float64 `json:"output_price,omitempty"` // per million tokens
+	MaxCost        float64 `json:"max_cost,omitempty"`     // required ceiling for token quotes
+}
+
+type VedioQuote struct {
+	Tariff     VedioPrice `json:"tariff"`
+	Multiplier float64    `json:"multiplier"`
+	Quantity   float64    `json:"quantity"`
+	Amount     float64    `json:"amount"`
+}
+
+func ValidateVedioPrices(prices []VedioPrice) error {
+	if len(prices) > 100 {
+		return fmt.Errorf("too many media price tiers")
+	}
+	seen := map[string]bool{}
+	for _, p := range prices {
+		for _, n := range []float64{p.Price, p.OutputPrice, p.MaxCost} {
+			if n < 0 || math.IsNaN(n) || math.IsInf(n, 0) {
+				return fmt.Errorf("media prices must be finite and non-negative")
+			}
+		}
+		if p.Duration < 0 || p.Duration > 600 {
+			return fmt.Errorf("invalid media duration tier")
+		}
+		switch p.Unit {
+		case "request", "second", "item":
+		case "token":
+			if p.MaxCost <= 0 {
+				return fmt.Errorf("token media prices require max_cost")
+			}
+		default:
+			return fmt.Errorf("invalid media billing unit")
+		}
+		ref := "*"
+		if p.ReferenceVideo != nil {
+			ref = fmt.Sprint(*p.ReferenceVideo)
+		}
+		key := fmt.Sprintf("%s/%d/%s/%s", p.Resolution, p.Duration, ref, p.Version)
+		if seen[key] {
+			return fmt.Errorf("duplicate media price tier")
+		}
+		seen[key] = true
+	}
+	return nil
+}
+
+func QuoteVedio(prices []VedioPrice, resolution string, duration, outputs int, referenceVideo bool, version string, multiplier float64) (VedioQuote, error) {
+	var quote VedioQuote
+	if err := ValidateVedioPrices(prices); err != nil {
+		return quote, err
+	}
+	if multiplier < 0 || math.IsNaN(multiplier) || math.IsInf(multiplier, 0) || outputs < 1 {
+		return quote, fmt.Errorf("invalid media quote")
+	}
+	best := -1
+	ambiguous := false
+	for _, p := range prices {
+		if p.Resolution != "" && p.Resolution != resolution || p.Duration != 0 && p.Duration != duration || p.Version != "" && p.Version != version || p.ReferenceVideo != nil && *p.ReferenceVideo != referenceVideo {
+			continue
+		}
+		score := 0
+		if p.Resolution != "" {
+			score++
+		}
+		if p.Duration != 0 {
+			score++
+		}
+		if p.Version != "" {
+			score++
+		}
+		if p.ReferenceVideo != nil {
+			score++
+		}
+		if score == best {
+			ambiguous = true
+		}
+		if score > best {
+			best = score
+			ambiguous = false
+			quote.Tariff = p
+		}
+	}
+	if best < 0 || ambiguous {
+		return quote, fmt.Errorf("media specification has no unique price")
+	}
+	quote.Multiplier = multiplier
+	quote.Quantity = 1
+	switch quote.Tariff.Unit {
+	case "second":
+		if duration <= 0 {
+			return quote, fmt.Errorf("duration is required for per-second billing")
+		}
+		quote.Quantity = float64(duration)
+	case "item":
+		quote.Quantity = float64(outputs)
+	}
+	quote.Amount = QuantizeUsageBillingAmount(quote.Tariff.Price * quote.Quantity * multiplier)
+	if quote.Tariff.Unit == "token" {
+		quote.Amount = QuantizeUsageBillingAmount(quote.Tariff.MaxCost * multiplier)
+	}
+	if math.IsInf(quote.Amount, 0) || math.IsNaN(quote.Amount) {
+		return VedioQuote{}, fmt.Errorf("media quote overflow")
+	}
+	return quote, nil
+}
+
+func (q VedioQuote) Settle(successful, total, inputTokens, outputTokens int) (float64, error) {
+	if total <= 0 || successful < 0 || successful > total || inputTokens < 0 || outputTokens < 0 {
+		return 0, fmt.Errorf("invalid media settlement units")
+	}
+	amount := q.Amount * float64(successful) / float64(total)
+	if q.Tariff.Unit == "token" {
+		amount = (float64(inputTokens)*q.Tariff.Price + float64(outputTokens)*q.Tariff.OutputPrice) / 1e6 * q.Multiplier
+	}
+	amount = QuantizeUsageBillingAmount(amount)
+	if math.IsNaN(amount) || math.IsInf(amount, 0) || amount < 0 || amount > q.Amount {
+		return 0, fmt.Errorf("media settlement exceeds reserved quote")
+	}
+	return amount, nil
+}

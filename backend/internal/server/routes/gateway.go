@@ -67,6 +67,10 @@ func RegisterGatewayRoutes(
 		dispatchCodexModelsGateway(c, h.OpenAIGateway.CodexModels, h.Gateway.CodexModels)
 	}
 	modelsHandler := func(c *gin.Context) {
+		if getGroupPlatform(c) == service.PlatformVedio {
+			h.Vedio.Models(c)
+			return
+		}
 		if c.Query("client_version") != "" {
 			codexModelsHandler(c)
 			return
@@ -77,6 +81,10 @@ func RegisterGatewayRoutes(
 		return getGroupPlatform(c) == service.PlatformOpenAI
 	}
 	imagesHandler := func(c *gin.Context) {
+		if getGroupPlatform(c) == service.PlatformVedio {
+			h.Vedio.Submit("image", false)(c)
+			return
+		}
 		switch getGroupPlatform(c) {
 		case service.PlatformOpenAI:
 			h.OpenAIGateway.Images(c)
@@ -93,6 +101,10 @@ func RegisterGatewayRoutes(
 		}
 	}
 	videoGenerationHandler := func(c *gin.Context) {
+		if getGroupPlatform(c) == service.PlatformVedio {
+			h.Vedio.Submit("video", false)(c)
+			return
+		}
 		platform := getGroupPlatform(c)
 		if platform == service.PlatformOpenAI && strings.HasSuffix(c.Request.URL.Path, "/videos") {
 			h.OpenAIGateway.OpenAIVideoGeneration(c)
@@ -111,6 +123,10 @@ func RegisterGatewayRoutes(
 		})
 	}
 	videoStatusHandler := func(c *gin.Context) {
+		if strings.HasPrefix(c.Param("request_id"), "vedio_") {
+			h.Vedio.Get(c)
+			return
+		}
 		if strings.HasPrefix(c.Param("request_id"), "openai-video:") {
 			h.OpenAIGateway.OpenAIVideoStatus(c)
 			return
@@ -200,6 +216,7 @@ func RegisterGatewayRoutes(
 	gateway.Use(groupModelAllowlist)
 	gateway.Use(compositeTarget)
 	gateway.Use(requireGroupAnthropic)
+	gateway.Use(h.Vedio.EndpointGuard)
 	{
 		// /v1/messages: auto-route based on group platform
 		gateway.POST("/messages", func(c *gin.Context) {
@@ -268,9 +285,21 @@ func RegisterGatewayRoutes(
 		})
 		gateway.POST("/images/generations", imagesHandler)
 		gateway.POST("/images/edits", imagesHandler)
-		gateway.POST("/images/generations/async", h.AsyncImage.Submit)
+		gateway.POST("/images/generations/async", func(c *gin.Context) {
+			if getGroupPlatform(c) == service.PlatformVedio {
+				h.Vedio.Submit("image", false)(c)
+			} else {
+				h.AsyncImage.Submit(c)
+			}
+		})
 		gateway.POST("/images/edits/async", h.AsyncImage.Submit)
-		gateway.GET("/images/tasks/:task_id", h.AsyncImage.Get)
+		gateway.GET("/images/tasks/:task_id", func(c *gin.Context) {
+			if strings.HasPrefix(c.Param("task_id"), "vedio_") {
+				h.Vedio.Get(c)
+			} else {
+				h.AsyncImage.Get(c)
+			}
+		})
 		gateway.POST("/images/batches", h.BatchImage.Submit)
 		gateway.GET("/images/batches", h.BatchImage.List)
 		gateway.GET("/images/batches/models", h.BatchImage.Models)
@@ -283,6 +312,10 @@ func RegisterGatewayRoutes(
 		gateway.DELETE("/images/batches/:id/outputs", h.BatchImage.DeleteOutputs)
 		// OpenAI-compatible clients may create through /videos; xAI receives the
 		// canonical /videos/generations route inside the Grok media forwarder.
+		gateway.POST("/music/generations", h.Vedio.Submit("audio", false))
+		gateway.GET("/music/tasks/:task_id", h.Vedio.Get)
+		gateway.POST("/media/quote", h.Vedio.Submit("", true))
+		gateway.GET("/media/tasks/:task_id", h.Vedio.Get)
 		gateway.POST("/videos", videoGenerationHandler)
 		gateway.POST("/videos/generations", videoGenerationHandler)
 		gateway.POST("/videos/edits", videoEditHandler)
@@ -384,7 +417,7 @@ func RegisterGatewayRoutes(
 	// 根路径别名共用中间件链：白名单准入在 apiKeyAuth 之后、compositeTarget
 	// 之前，避免逐条路由手工维护链导致漏挂。
 	rootRoute := func(method, path string, limit gin.HandlerFunc, handler gin.HandlerFunc) {
-		r.Handle(method, path, limit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), groupModelAllowlist, compositeTarget, requireGroupAnthropic, handler)
+		r.Handle(method, path, limit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), groupModelAllowlist, compositeTarget, requireGroupAnthropic, h.Vedio.EndpointGuard, handler)
 	}
 	for _, prefix := range []string{"/api/v3", "/v3", "/v1", ""} {
 		rootRoute(http.MethodPost, prefix+"/contents/generations/tasks", bodyLimit, h.OpenAIGateway.SeedanceTasks)
@@ -404,7 +437,7 @@ func RegisterGatewayRoutes(
 	rootRoute(http.MethodGet, "/models/:model", bodyLimit, h.Gateway.Models)
 	rootRoute(http.MethodPost, "/messages/count_tokens", bodyLimit, countTokensHandler)
 	codexDirect := r.Group("/backend-api/codex")
-	codexDirect.Use(bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), groupModelAllowlist, compositeTarget, requireGroupAnthropic)
+	codexDirect.Use(bodyLimit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), groupModelAllowlist, compositeTarget, requireGroupAnthropic, h.Vedio.EndpointGuard)
 	{
 		codexDirect.POST("/realtime/calls", h.OpenAIGateway.Live)
 		codexDirect.GET("/:call_id", h.OpenAIGateway.LiveSideband)
@@ -439,9 +472,25 @@ func RegisterGatewayRoutes(
 	})
 	rootRoute(http.MethodPost, "/images/generations", bodyLimit, imagesHandler)
 	rootRoute(http.MethodPost, "/images/edits", bodyLimit, imagesHandler)
-	rootRoute(http.MethodPost, "/images/generations/async", bodyLimit, h.AsyncImage.Submit)
+	rootRoute(http.MethodPost, "/images/generations/async", bodyLimit, func(c *gin.Context) {
+		if getGroupPlatform(c) == service.PlatformVedio {
+			h.Vedio.Submit("image", false)(c)
+		} else {
+			h.AsyncImage.Submit(c)
+		}
+	})
 	rootRoute(http.MethodPost, "/images/edits/async", bodyLimit, h.AsyncImage.Submit)
-	rootRoute(http.MethodGet, "/images/tasks/:task_id", bodyLimit, h.AsyncImage.Get)
+	rootRoute(http.MethodGet, "/images/tasks/:task_id", bodyLimit, func(c *gin.Context) {
+		if strings.HasPrefix(c.Param("task_id"), "vedio_") {
+			h.Vedio.Get(c)
+		} else {
+			h.AsyncImage.Get(c)
+		}
+	})
+	rootRoute(http.MethodPost, "/music/generations", bodyLimit, h.Vedio.Submit("audio", false))
+	rootRoute(http.MethodGet, "/music/tasks/:task_id", bodyLimit, h.Vedio.Get)
+	rootRoute(http.MethodGet, "/media/tasks/:task_id", bodyLimit, h.Vedio.Get)
+	rootRoute(http.MethodPost, "/media/quote", bodyLimit, h.Vedio.Submit("", true))
 	rootRoute(http.MethodPost, "/videos", bodyLimit, videoGenerationHandler)
 	rootRoute(http.MethodPost, "/videos/generations", bodyLimit, videoGenerationHandler)
 	rootRoute(http.MethodPost, "/videos/edits", bodyLimit, videoEditHandler)

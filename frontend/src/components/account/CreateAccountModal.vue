@@ -174,6 +174,7 @@
             TypeSafe / Jev
           </button>
         </div>
+        <button type="button" class="mt-2 rounded-lg border border-fuchsia-300 px-4 py-2 font-medium text-fuchsia-600 dark:text-fuchsia-400" :aria-pressed="form.platform === 'vedio'" @click="form.platform = 'vedio'; accountCategory = 'apikey'">Vedio</button>
         <!-- 国产厂商：Kimi / Zhipu GLM / DeepSeek / MiniMax -->
         <div class="mt-2 flex flex-wrap rounded-lg bg-gray-100 p-1 dark:bg-dark-700" data-testid="platform-row-cn">
           <button
@@ -5228,6 +5229,10 @@ watch(
     allowedModels.value = []
     upstreamModelsPreviewed.value = false
     modelMappings.value = []
+    if (newPlatform === 'vedio') {
+      accountCategory.value = 'apikey'
+      apiKeyBaseUrl.value = ''
+    }
     if (newPlatform === 'typesafe') {
       accountCategory.value = 'apikey'
       // Grok 等平台会把模式切到映射；TypeSafe 只用白名单写入 jev-latest。
@@ -6198,6 +6203,10 @@ const handleSubmit = async () => {
   }
 
   // Determine default base URL based on platform
+  if (form.platform === 'vedio' && !apiKeyBaseUrl.value.trim()) {
+    appStore.showError('请填写媒体账号的服务地址')
+    return
+  }
   const defaultBaseUrl =
     form.platform === 'openai'
       ? 'https://api.openai.com'

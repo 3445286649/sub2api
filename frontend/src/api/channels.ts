@@ -40,6 +40,7 @@ export interface UserPricingInterval {
 }
 
 export interface UserSupportedModelPricing {
+  media_prices?: import('./admin/channels').VedioPrice[]
   billing_mode: BillingMode
   input_price: number | null
   output_price: number | null

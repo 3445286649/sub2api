@@ -957,6 +957,7 @@ func ProvideUsageRebateService(repo UsageRebateRepository, settingService *Setti
 
 // ProviderSet is the Wire provider set for all services
 var ProviderSet = wire.NewSet(
+	ProvideVedioService,
 	// Core services
 	ProvideAuthService,
 	NewPasskeyService,
@@ -1228,5 +1229,11 @@ func ProvideChannelMonitorV2Aggregator(repo ChannelMonitorV2Repository, db *sql.
 func ProvideClaudeResetCreditService(accounts AccountRepository, tokens *ClaudeTokenProvider, proxies ProxyRepository, settings *SettingService, idem *IdempotencyCoordinator, locks LeaderLockCache) *ClaudeResetCreditService {
 	s := NewClaudeResetCreditService(accounts, tokens, proxies, settings)
 	s.ConfigureRedemption(idem, locks)
+	return s
+}
+
+func ProvideVedioService(store VedioTaskStore, accounts AccountRepository, billing UsageBillingRepository, usage UsageLogRepository, resolver *ModelPricingResolver, gateway *OpenAIGatewayService, auth *APIKeyService, storage *ImageStorageSettingService) *VedioService {
+	s := NewVedioService(store, accounts, billing, usage, resolver, gateway, auth, storage)
+	s.Start()
 	return s
 }

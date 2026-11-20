@@ -1,0 +1,1969 @@
+{
+  "seedance-2.5": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 30
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 10
+    },
+    "reference_audios": {
+      "type": "audio[]",
+      "required": false,
+      "min": 0,
+      "max": 10
+    },
+    "duration": {
+      "type": "integer",
+      "required": true,
+      "min": 4,
+      "max": 30,
+      "default": "4"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9",
+        "adaptive"
+      ],
+      "default": "16:9"
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "480p",
+        "720p",
+        "1080p"
+      ],
+      "default": "720p"
+    },
+    "seed": {
+      "type": "integer",
+      "required": false
+    },
+    "first_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "last_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "draft": {
+      "type": "boolean",
+      "required": false
+    },
+    "draft_task": {
+      "type": "string",
+      "required": false
+    },
+    "generate_audio": {
+      "type": "boolean",
+      "required": false
+    },
+    "omni_reference_task_type": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "reference",
+        "edit",
+        "extend"
+      ]
+    },
+    "output_format": {
+      "type": "string",
+      "required": false
+    },
+    "return_last_frame": {
+      "type": "boolean",
+      "required": false
+    }
+  },
+  "seedance-2.5-fast": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 10
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 5
+    },
+    "reference_audios": {
+      "type": "audio[]",
+      "required": false,
+      "min": 0,
+      "max": 5
+    },
+    "duration": {
+      "type": "integer",
+      "required": true,
+      "min": 4,
+      "max": 30,
+      "default": "4"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9",
+        "adaptive"
+      ],
+      "default": "16:9"
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "480p",
+        "720p"
+      ],
+      "default": "720p"
+    },
+    "seed": {
+      "type": "integer",
+      "required": false
+    },
+    "first_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "last_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "generate_audio": {
+      "type": "boolean",
+      "required": false
+    },
+    "omni_reference_task_type": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "reference",
+        "edit",
+        "extend"
+      ]
+    },
+    "output_format": {
+      "type": "string",
+      "required": false
+    },
+    "return_last_frame": {
+      "type": "boolean",
+      "required": false
+    }
+  },
+  "seedance-2.5-value": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 30
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 10
+    },
+    "reference_audios": {
+      "type": "audio[]",
+      "required": false,
+      "min": 0,
+      "max": 10
+    },
+    "duration": {
+      "type": "integer",
+      "required": true,
+      "min": 4,
+      "max": 30,
+      "default": "4"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9",
+        "adaptive"
+      ],
+      "default": "16:9"
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "720p",
+        "1080p"
+      ],
+      "default": "720p"
+    },
+    "seed": {
+      "type": "integer",
+      "required": false
+    },
+    "first_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "last_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "generate_audio": {
+      "type": "boolean",
+      "required": false
+    },
+    "omni_reference_task_type": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "reference",
+        "extend"
+      ]
+    },
+    "return_last_frame": {
+      "type": "boolean",
+      "required": false
+    },
+    "tools": {
+      "type": "array",
+      "required": false
+    }
+  },
+  "seedance-2.5-fast-value": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 10
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 5
+    },
+    "reference_audios": {
+      "type": "audio[]",
+      "required": false,
+      "min": 0,
+      "max": 5
+    },
+    "duration": {
+      "type": "integer",
+      "required": true,
+      "min": 4,
+      "max": 30,
+      "default": "4"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9",
+        "adaptive"
+      ],
+      "default": "16:9"
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "720p"
+      ],
+      "default": "720p"
+    },
+    "seed": {
+      "type": "integer",
+      "required": false
+    },
+    "first_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "last_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "generate_audio": {
+      "type": "boolean",
+      "required": false
+    },
+    "omni_reference_task_type": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "reference",
+        "extend"
+      ]
+    },
+    "return_last_frame": {
+      "type": "boolean",
+      "required": false
+    }
+  },
+  "seedance-2.5-relay": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 30
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 10
+    },
+    "reference_audios": {
+      "type": "audio[]",
+      "required": false,
+      "min": 0,
+      "max": 10
+    },
+    "duration": {
+      "type": "integer",
+      "required": false,
+      "min": 4,
+      "max": 30,
+      "default": "4"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9",
+        "adaptive"
+      ]
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "480p",
+        "720p",
+        "1080p"
+      ]
+    },
+    "generate_audio": {
+      "type": "boolean",
+      "required": false
+    },
+    "image_roles": {
+      "type": "array",
+      "required": false
+    },
+    "omni_reference_task_type": {
+      "type": "string",
+      "required": false
+    },
+    "return_last_frame": {
+      "type": "boolean",
+      "required": false
+    }
+  },
+  "seedance-2.5-relay-value": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 30
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 10
+    },
+    "reference_audios": {
+      "type": "audio[]",
+      "required": false,
+      "min": 0,
+      "max": 10
+    },
+    "duration": {
+      "type": "integer",
+      "required": false,
+      "min": 4,
+      "max": 30,
+      "default": "4"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9",
+        "adaptive"
+      ]
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "720p",
+        "1080p"
+      ]
+    },
+    "generate_audio": {
+      "type": "boolean",
+      "required": false
+    },
+    "image_roles": {
+      "type": "array",
+      "required": false
+    },
+    "omni_reference_task_type": {
+      "type": "string",
+      "required": false
+    },
+    "return_last_frame": {
+      "type": "boolean",
+      "required": false
+    }
+  },
+  "seedance-2.0": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 9
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 3
+    },
+    "reference_audios": {
+      "type": "audio[]",
+      "required": false,
+      "min": 0,
+      "max": 3
+    },
+    "duration": {
+      "type": "integer",
+      "required": true,
+      "min": 4,
+      "max": 15,
+      "default": "5"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9",
+        "adaptive"
+      ],
+      "default": "16:9"
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "480p",
+        "720p",
+        "1080p",
+        "4k"
+      ],
+      "default": "720p"
+    },
+    "seed": {
+      "type": "integer",
+      "required": false
+    },
+    "first_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "last_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "callback_url": {
+      "type": "string",
+      "required": false
+    },
+    "camera_fixed": {
+      "type": "boolean",
+      "required": false
+    },
+    "draft_task": {
+      "type": "object",
+      "required": false
+    },
+    "execution_expires_after": {
+      "type": "integer",
+      "required": false
+    },
+    "external_task_id": {
+      "type": "string",
+      "required": false
+    },
+    "frames": {
+      "type": "integer",
+      "required": false
+    },
+    "generate_audio": {
+      "type": "boolean",
+      "required": false
+    },
+    "priority": {
+      "type": "integer",
+      "required": false
+    },
+    "return_last_frame": {
+      "type": "boolean",
+      "required": false
+    },
+    "safety_identifier": {
+      "type": "string",
+      "required": false
+    },
+    "service_tier": {
+      "type": "string",
+      "required": false
+    },
+    "tools": {
+      "type": "array",
+      "required": false
+    },
+    "watermark": {
+      "type": "boolean",
+      "required": false
+    }
+  },
+  "seedance-2.0-fast": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 9
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 3
+    },
+    "reference_audios": {
+      "type": "audio[]",
+      "required": false,
+      "min": 0,
+      "max": 3
+    },
+    "duration": {
+      "type": "integer",
+      "required": true,
+      "min": 4,
+      "max": 15,
+      "default": "5"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9",
+        "adaptive"
+      ],
+      "default": "16:9"
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "480p",
+        "720p"
+      ],
+      "default": "720p"
+    },
+    "seed": {
+      "type": "integer",
+      "required": false
+    },
+    "first_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "last_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "generate_audio": {
+      "type": "boolean",
+      "required": false
+    },
+    "tools": {
+      "type": "array",
+      "required": false
+    },
+    "watermark": {
+      "type": "boolean",
+      "required": false
+    }
+  },
+  "seedance-2.0-mini": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 9
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 3
+    },
+    "reference_audios": {
+      "type": "audio[]",
+      "required": false,
+      "min": 0,
+      "max": 3
+    },
+    "duration": {
+      "type": "integer",
+      "required": true,
+      "min": 4,
+      "max": 15,
+      "default": "5"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "adaptive",
+        "4:3",
+        "3:4",
+        "21:9"
+      ],
+      "default": "16:9"
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "480p",
+        "720p"
+      ],
+      "default": "720p"
+    },
+    "seed": {
+      "type": "integer",
+      "required": false
+    },
+    "first_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "last_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "generate_audio": {
+      "type": "boolean",
+      "required": false
+    },
+    "return_last_frame": {
+      "type": "boolean",
+      "required": false
+    },
+    "tools": {
+      "type": "array",
+      "required": false
+    }
+  },
+  "seedance-2.0-value": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 9
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 3
+    },
+    "reference_audios": {
+      "type": "audio[]",
+      "required": false,
+      "min": 0,
+      "max": 3
+    },
+    "duration": {
+      "type": "integer",
+      "required": true,
+      "min": 4,
+      "max": 15,
+      "default": "5"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9",
+        "adaptive"
+      ],
+      "default": "16:9"
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "720p",
+        "1080p",
+        "2k",
+        "4k"
+      ],
+      "default": "720p"
+    },
+    "seed": {
+      "type": "integer",
+      "required": false
+    },
+    "first_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "last_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "generate_audio": {
+      "type": "boolean",
+      "required": false
+    },
+    "tools": {
+      "type": "array",
+      "required": false
+    },
+    "watermark": {
+      "type": "boolean",
+      "required": false
+    }
+  },
+  "seedance-2.0-fast-value": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 9
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 3
+    },
+    "reference_audios": {
+      "type": "audio[]",
+      "required": false,
+      "min": 0,
+      "max": 3
+    },
+    "duration": {
+      "type": "integer",
+      "required": true,
+      "min": 4,
+      "max": 15,
+      "default": "5"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "3:4",
+        "4:3",
+        "21:9",
+        "adaptive"
+      ],
+      "default": "16:9"
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "720p"
+      ],
+      "default": "720p"
+    },
+    "seed": {
+      "type": "integer",
+      "required": false
+    },
+    "first_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "last_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "generate_audio": {
+      "type": "boolean",
+      "required": false
+    },
+    "tools": {
+      "type": "array",
+      "required": false
+    },
+    "watermark": {
+      "type": "boolean",
+      "required": false
+    }
+  },
+  "seedance-2.0-mini-value": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 9
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 3
+    },
+    "reference_audios": {
+      "type": "audio[]",
+      "required": false,
+      "min": 0,
+      "max": 3
+    },
+    "duration": {
+      "type": "integer",
+      "required": true,
+      "min": 4,
+      "max": 15,
+      "default": "5"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9",
+        "adaptive"
+      ],
+      "default": "16:9"
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "720p"
+      ],
+      "default": "720p"
+    },
+    "seed": {
+      "type": "integer",
+      "required": false
+    },
+    "first_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "last_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "generate_audio": {
+      "type": "boolean",
+      "required": false
+    },
+    "tools": {
+      "type": "array",
+      "required": false
+    }
+  },
+  "video-standard": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 30
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 10
+    },
+    "reference_audios": {
+      "type": "audio[]",
+      "required": false,
+      "min": 0,
+      "max": 10
+    },
+    "duration": {
+      "type": "integer",
+      "required": false,
+      "min": 4,
+      "max": 30,
+      "default": "5"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1"
+      ],
+      "default": "16:9"
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "480p",
+        "720p"
+      ],
+      "default": "720p"
+    },
+    "first_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "last_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    }
+  },
+  "video-720p": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 9
+    },
+    "duration": {
+      "type": "integer",
+      "required": false,
+      "enum": [
+        "5",
+        "10",
+        "15"
+      ]
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1"
+      ]
+    },
+    "first_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "last_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "n": {
+      "type": "string",
+      "required": false
+    },
+    "wait": {
+      "type": "string",
+      "required": false
+    }
+  },
+  "minimax-h3-1080p": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 9
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 3
+    },
+    "reference_audios": {
+      "type": "audio[]",
+      "required": false,
+      "min": 0,
+      "max": 3
+    },
+    "duration": {
+      "type": "integer",
+      "required": false,
+      "min": 10,
+      "max": 15,
+      "default": "10"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9",
+        "3:2",
+        "2:3"
+      ]
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "1080p"
+      ]
+    }
+  },
+  "minimax-h3-768p": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 9
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 3
+    },
+    "reference_audios": {
+      "type": "audio[]",
+      "required": false,
+      "min": 0,
+      "max": 3
+    },
+    "duration": {
+      "type": "integer",
+      "required": false,
+      "min": 10,
+      "max": 15,
+      "default": "10"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9",
+        "3:2",
+        "2:3"
+      ]
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "768p"
+      ]
+    }
+  },
+  "minimax-h3-768p-plus": {
+    "prompt": {
+      "type": "string",
+      "required": true,
+      "min": 1,
+      "max": 7000
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 9
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 3
+    },
+    "reference_audios": {
+      "type": "audio[]",
+      "required": false,
+      "min": 0,
+      "max": 3
+    },
+    "duration": {
+      "type": "integer",
+      "required": false,
+      "min": 1,
+      "max": 15
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9"
+      ],
+      "default": "16:9"
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "768P"
+      ],
+      "default": "768P"
+    },
+    "first_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "last_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    }
+  },
+  "happyhorse-1.1-text": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "duration": {
+      "type": "integer",
+      "required": false,
+      "min": 3,
+      "max": 15,
+      "default": "5"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "3:4",
+        "4:3",
+        "4:5",
+        "5:4",
+        "1:1",
+        "9:21",
+        "21:9"
+      ],
+      "default": "16:9"
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "720P",
+        "1080P"
+      ],
+      "default": "1080P"
+    },
+    "seed": {
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 2147483647
+    },
+    "watermark": {
+      "type": "boolean",
+      "required": false
+    }
+  },
+  "happyhorse-1.1-image": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "duration": {
+      "type": "integer",
+      "required": false,
+      "min": 3,
+      "max": 15,
+      "default": "5"
+    },
+    "resolution": {
+      "type": "string",
+      "required": true,
+      "enum": [
+        "720P",
+        "1080P"
+      ],
+      "default": "1080P"
+    },
+    "seed": {
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 2147483647
+    },
+    "first_image": {
+      "type": "image[]",
+      "required": true,
+      "min": 1,
+      "max": 1
+    },
+    "watermark": {
+      "type": "boolean",
+      "required": false
+    }
+  },
+  "happyhorse-1.1-reference": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": true,
+      "min": 1,
+      "max": 9
+    },
+    "duration": {
+      "type": "integer",
+      "required": false,
+      "min": 3,
+      "max": 15,
+      "default": "5"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "3:4",
+        "4:3",
+        "4:5",
+        "5:4",
+        "1:1",
+        "9:21",
+        "21:9"
+      ],
+      "default": "16:9"
+    },
+    "resolution": {
+      "type": "string",
+      "required": true,
+      "enum": [
+        "720P",
+        "1080P"
+      ],
+      "default": "1080P"
+    },
+    "seed": {
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 2147483647
+    },
+    "watermark": {
+      "type": "boolean",
+      "required": false
+    }
+  },
+  "wan-3.0-prime": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 10
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 5
+    },
+    "reference_audios": {
+      "type": "audio[]",
+      "required": false,
+      "min": 0,
+      "max": 5
+    },
+    "duration": {
+      "type": "integer",
+      "required": false,
+      "min": 4,
+      "max": 30,
+      "default": "5"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4"
+      ]
+    },
+    "resolution": {
+      "type": "string",
+      "required": true,
+      "enum": [
+        "720p",
+        "1080p"
+      ]
+    },
+    "seed": {
+      "type": "integer",
+      "required": false
+    },
+    "generate_audio": {
+      "type": "boolean",
+      "required": false
+    }
+  },
+  "wan-3.0": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 10
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 5
+    },
+    "reference_audios": {
+      "type": "audio[]",
+      "required": false,
+      "min": 0,
+      "max": 5
+    },
+    "duration": {
+      "type": "integer",
+      "required": false,
+      "min": 4,
+      "max": 30,
+      "default": "5"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4"
+      ]
+    },
+    "resolution": {
+      "type": "string",
+      "required": true,
+      "enum": [
+        "480p",
+        "720p"
+      ]
+    },
+    "seed": {
+      "type": "integer",
+      "required": false
+    },
+    "generate_audio": {
+      "type": "boolean",
+      "required": false
+    }
+  },
+  "wan-3.0-plus": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 10
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 5
+    },
+    "reference_audios": {
+      "type": "audio[]",
+      "required": false,
+      "min": 0,
+      "max": 5
+    },
+    "duration": {
+      "type": "integer",
+      "required": true,
+      "min": 2,
+      "max": 30,
+      "default": "5"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "adaptive",
+        "21:9",
+        "16:9",
+        "4:3",
+        "1:1",
+        "3:4",
+        "9:16"
+      ],
+      "default": "adaptive"
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "480P",
+        "720P",
+        "1080P"
+      ],
+      "default": "1080P"
+    },
+    "seed": {
+      "type": "integer",
+      "required": false
+    },
+    "first_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "last_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    }
+  },
+  "wan-3.0-reference": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 10
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 5
+    },
+    "reference_audios": {
+      "type": "audio[]",
+      "required": false,
+      "min": 0,
+      "max": 5
+    },
+    "duration": {
+      "type": "integer",
+      "required": false,
+      "min": 2,
+      "max": 30,
+      "default": "5"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "auto",
+        "adaptive"
+      ]
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "480P",
+        "720P",
+        "1080P"
+      ],
+      "default": "720P"
+    },
+    "seed": {
+      "type": "integer",
+      "required": false,
+      "min": 0,
+      "max": 2147483647
+    },
+    "first_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "last_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "audio_setting": {
+      "type": "string",
+      "required": false
+    },
+    "generate_audio": {
+      "type": "boolean",
+      "required": false
+    },
+    "watermark": {
+      "type": "boolean",
+      "required": false
+    }
+  },
+  "kling-o3": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 3
+    },
+    "duration": {
+      "type": "integer",
+      "required": false,
+      "min": 3,
+      "max": 15,
+      "default": "6"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1"
+      ],
+      "default": "16:9"
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "720p",
+        "1080p"
+      ],
+      "default": "720p"
+    },
+    "generate_audio": {
+      "type": "boolean",
+      "required": false
+    },
+    "reference_mode": {
+      "type": "string",
+      "required": false
+    }
+  },
+  "kling-v3-omni": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 7
+    },
+    "reference_videos": {
+      "type": "video[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "duration": {
+      "type": "integer",
+      "required": false,
+      "min": 3,
+      "max": 15,
+      "default": "5"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1"
+      ],
+      "default": "16:9"
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "720p",
+        "1080p",
+        "4k"
+      ],
+      "default": "720p"
+    },
+    "first_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "last_image": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 1
+    },
+    "audio": {
+      "type": "string",
+      "required": false
+    },
+    "multi_shot": {
+      "type": "boolean",
+      "required": false
+    }
+  },
+  "seedream-5.0": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 10
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "1:1",
+        "3:4",
+        "4:3",
+        "16:9",
+        "9:16",
+        "3:2",
+        "2:3",
+        "21:9"
+      ],
+      "default": "1:1"
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "2K",
+        "3K",
+        "4K"
+      ],
+      "default": "2K"
+    },
+    "size": {
+      "type": "string",
+      "required": false
+    },
+    "watermark": {
+      "type": "boolean",
+      "required": false
+    }
+  },
+  "seedream-5.0-pro": {
+    "prompt": {
+      "type": "string",
+      "required": true
+    },
+    "reference_images": {
+      "type": "image[]",
+      "required": false,
+      "min": 0,
+      "max": 10
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "1:1",
+        "3:4",
+        "4:3",
+        "16:9",
+        "9:16",
+        "3:2",
+        "2:3",
+        "21:9"
+      ],
+      "default": "1:1"
+    },
+    "resolution": {
+      "type": "string",
+      "required": false,
+      "enum": [
+        "1K",
+        "2K"
+      ],
+      "default": "1K"
+    },
+    "watermark": {
+      "type": "boolean",
+      "required": false
+    }
+  },
+  "suno-music": {
+    "mv": {
+      "type": "string",
+      "required": true,
+      "enum": [
+        "chirp-hawk",
+        "chirp-hawk-wild",
+        "chirp-goose"
+      ]
+    },
+    "gpt_description_prompt": {
+      "type": "string",
+      "required": false,
+      "min": 1,
+      "max": 16000
+    },
+    "prompt": {
+      "type": "string",
+      "required": false,
+      "min": 1,
+      "max": 3000
+    },
+    "make_instrumental": {
+      "type": "boolean",
+      "required": false
+    },
+    "metadata": {
+      "type": "object",
+      "required": false
+    },
+    "negative_tags": {
+      "type": "string",
+      "required": false,
+      "max": 200
+    },
+    "tags": {
+      "type": "string",
+      "required": false,
+      "min": 1,
+      "max": 200
+    },
+    "title": {
+      "type": "string",
+      "required": false,
+      "min": 1,
+      "max": 80
+    }
+  }
+}

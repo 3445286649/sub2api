@@ -1,5 +1,13 @@
 <template>
-  <div class="plaza-pricing-table overflow-x-auto" :style="accentStyle">
+  <div v-if="platform === 'vedio'" class="space-y-3" :style="accentStyle">
+    <article v-for="m in sortedModels" :key="m.name" class="grid gap-3 rounded-lg border border-fuchsia-200 p-4 dark:border-fuchsia-900 md:grid-cols-[minmax(160px,1fr)_2fr_auto]">
+      <div class="break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{{ m.name }}</div>
+      <VedioPriceList v-if="m.pricing?.media_prices?.length" :prices="m.pricing.media_prices" :rate="requestRate(m)" :music="m.name === 'suno-music'" />
+      <p v-else class="text-xs text-gray-500">价格尚未配置</p>
+      <p class="text-xs text-gray-500">实付倍率 {{ requestRate(m) }}x</p>
+    </article>
+  </div>
+  <div v-else class="plaza-pricing-table overflow-x-auto" :style="accentStyle">
     <table class="w-full min-w-[1000px] table-auto border-collapse text-sm tabular-nums">
       <colgroup>
         <col class="w-[25%]" />
@@ -191,7 +199,7 @@
           <template v-else>
             <td colspan="3" class="pz-cell px-3 py-2.5 align-middle">
               <div
-                v-if="requestIntervals(m).length"
+                v-if="!m.pricing?.media_prices?.length && requestIntervals(m).length"
                 class="flex flex-wrap items-center gap-1.5"
               >
                 <span
@@ -204,12 +212,13 @@
                   }}<span class="font-sans text-gray-400 dark:text-dark-500">{{ perUnitSuffix(m) }}</span>
                 </span>
               </div>
-              <template v-else-if="m.pricing?.per_request_price != null">
+              <template v-else-if="m.pricing?.per_request_price != null && !m.pricing?.media_prices?.length">
                 <span class="font-mono font-semibold text-gray-900 dark:text-gray-50">
                   {{ paidRequestPrice(m, m.pricing.per_request_price) }}
                 </span>
                 <span class="ml-1 text-xs text-gray-400 dark:text-dark-500">{{ perUnitSuffix(m) }}</span>
               </template>
+              <VedioPriceList v-else-if="m.pricing?.media_prices?.length" :prices="m.pricing.media_prices" :rate="requestRate(m)" :music="m.name === 'suno-music'" />
               <span v-else class="text-gray-400 dark:text-dark-500">-</span>
             </td>
           </template>
@@ -318,6 +327,7 @@
 </template>
 
 <script setup lang="ts">
+import VedioPriceList from "./VedioPriceList.vue"
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatScaled, resolveIntervalPrices } from '@/utils/pricing'
@@ -443,12 +453,19 @@ function paidPerMillion(value: number | null | undefined, period: PlazaTimePrici
 
 /** 图片和视频分别使用对应的独立倍率开关。 */
 function usesIndependentMediaRate(m: PlazaModel): boolean {
+  if (m.platform === 'vedio') {
+    return m.name.startsWith('seedream-') ? props.imageRateIndependent === true : m.name !== 'suno-music' && props.videoRateIndependent === true
+  }
   return (billingMode(m) === BILLING_MODE_IMAGE && props.imageRateIndependent === true) ||
     (billingMode(m) === BILLING_MODE_VIDEO && props.videoRateIndependent === true)
 }
 
 /** 非 token 行的生效倍率，图片和视频可分别覆盖通用倍率。 */
 function requestRate(m: PlazaModel): number {
+  if (m.platform === 'vedio') {
+    if (m.name.startsWith('seedream-') && props.imageRateIndependent) return props.imageRateMultiplier ?? 1
+    if (m.name !== 'suno-music' && !m.name.startsWith('seedream-') && props.videoRateIndependent) return props.videoRateMultiplier ?? 1
+  }
   if (billingMode(m) === BILLING_MODE_VIDEO && props.videoRateIndependent === true) {
     return Math.max(0, props.videoRateMultiplier ?? 1)
   }

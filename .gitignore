@@ -153,6 +153,7 @@ docs/*
 !docs/channel-monitor-v2-safe-defaults.md
 !docs/codex-credits.md
 !docs/video-reference-capabilities.md
+!docs/VEDIO_MEDIA.md
 !docs/legal/
 !docs/legal/*.md
 !docs/screenshots/

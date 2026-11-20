@@ -67,6 +67,7 @@
       :class="{ 'collapsible-content--collapsed': collapsed }"
     >
       <div class="collapsible-inner">
+        <VedioPricingEditor v-if="platform === 'vedio'" :model-value="entry.media_prices || []" @update:model-value="emit('update', { ...entry, media_prices: $event, billing_mode: 'per_request' })" />
         <!-- Header: Models + Billing Mode -->
         <div class="mt-3 flex items-start gap-2">
           <div class="flex-1">
@@ -81,7 +82,7 @@
               class="mt-1"
             />
           </div>
-          <div class="w-40">
+          <div v-if="platform !== 'vedio'" class="w-40">
             <label class="text-xs font-medium text-gray-500 dark:text-gray-400">
               {{ t('admin.channels.form.billingMode') }}
             </label>
@@ -100,7 +101,7 @@
         </div>
 
         <!-- Token mode -->
-        <div v-if="entry.billing_mode === 'token'">
+        <div v-if="platform !== 'vedio' && entry.billing_mode === 'token'">
           <!-- Default prices (fallback when no interval matches) -->
           <label class="mt-3 block text-xs font-medium text-gray-500 dark:text-gray-400">
             {{ t('admin.channels.form.defaultPrices') }}
@@ -195,7 +196,7 @@
         </div>
 
         <!-- Per-request mode -->
-        <div v-else-if="entry.billing_mode === 'per_request'">
+        <div v-else-if="platform !== 'vedio' && entry.billing_mode === 'per_request'">
           <!-- Default per-request price -->
           <label class="mt-3 block text-xs font-medium text-gray-500 dark:text-gray-400">
             {{ t('admin.channels.form.defaultPerRequestPrice') }}
@@ -231,7 +232,7 @@
         </div>
 
         <!-- Image/video mode -->
-        <div v-else-if="entry.billing_mode === 'image' || entry.billing_mode === 'video'">
+        <div v-else-if="platform !== 'vedio' && (entry.billing_mode === 'image' || entry.billing_mode === 'video')">
           <!-- Default image price (per-request, same as per_request mode) -->
           <label class="mt-3 block text-xs font-medium text-gray-500 dark:text-gray-400">
             {{ entry.billing_mode === 'video' ? t('admin.channels.form.defaultVideoPrice') : t('admin.channels.form.defaultImagePrice') }}
@@ -305,6 +306,7 @@
 </template>
 
 <script setup lang="ts">
+import VedioPricingEditor from "./VedioPricingEditor.vue"
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Select from '@/components/common/Select.vue'

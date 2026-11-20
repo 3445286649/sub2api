@@ -69,6 +69,7 @@ type userAvailableGroup struct {
 
 // userSupportedModelPricing 用户可见的定价字段白名单。
 type userSupportedModelPricing struct {
+	MediaPrices                []service.VedioPrice     `json:"media_prices,omitempty"`
 	BillingMode                string                   `json:"billing_mode"`
 	InputPrice                 *float64                 `json:"input_price"`
 	OutputPrice                *float64                 `json:"output_price"`
@@ -359,6 +360,7 @@ func toUserPricing(p *service.ChannelModelPricing) *userSupportedModelPricing {
 		ImageInputPrice:            p.ImageInputPrice,
 		ImageOutputPrice:           p.ImageOutputPrice,
 		PerRequestPrice:            p.PerRequestPrice,
+		MediaPrices:                p.MediaPrices,
 		Intervals:                  intervals,
 	}
 }

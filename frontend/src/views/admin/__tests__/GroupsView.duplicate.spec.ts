@@ -504,6 +504,40 @@ describe('GroupsView duplicate action', () => {
     wrapper.unmount()
   })
 
+  it('keeps Vedio specification prices when loading and saving a group', async () => {
+    const group = {
+      ...sourceGroup,
+      platform: 'vedio',
+      model_pricing: [{
+        platform: 'vedio', models: ['video-720p'], billing_mode: 'per_request',
+        input_price: null, output_price: null, cache_write_price: null, cache_read_price: null,
+        image_input_price: null, image_output_price: null, per_request_price: null,
+        media_prices: [{ resolution: '720p', duration: 5, reference_video: false, unit: 'second', price: 0.2 }],
+        intervals: [], time_pricing: null,
+      }],
+    }
+    listGroups.mockResolvedValue({ items: [group], total: 1, page: 1, page_size: 20, pages: 1 })
+    updateGroup.mockResolvedValue(group)
+    const wrapper = mountView()
+    try {
+      await flushPromises()
+      await wrapper.findAll('button').find(button => button.text() === 'common.edit')!.trigger('click')
+      await flushPromises()
+      const priceInput = wrapper.findAll('label').find(label => label.text().startsWith('单价（USD）'))!.get('input')
+      expect((priceInput.element as HTMLInputElement).value).toBe('0.2')
+      await priceInput.setValue('0.35')
+      await wrapper.get('#edit-group-form').trigger('submit')
+      await flushPromises()
+      expect(updateGroup).toHaveBeenCalledWith(42, expect.objectContaining({
+        model_pricing: [expect.objectContaining({
+          media_prices: [{ resolution: '720p', duration: 5, reference_video: false, unit: 'second', price: 0.35 }],
+        })],
+      }))
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('blocks saving an invalid group reasoning multiplier and allows clearing it', async () => {
     const group = {
       ...sourceGroup,

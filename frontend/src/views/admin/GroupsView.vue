@@ -914,6 +914,13 @@
           :candidates="createModelAllowlistState.items.map((item) => item.id).filter((id) => !id.includes('*'))"
         />
 
+        <fieldset v-if="createForm.platform === 'vedio'" class="space-y-3 rounded-lg border border-fuchsia-200 p-4 dark:border-fuchsia-900">
+          <legend class="px-1 text-sm font-medium">媒体生成设置</legend>
+          <p class="text-xs text-gray-500">媒体规格售价在渠道管理配置；此分组使用余额计费。</p>
+          <label class="flex items-center gap-2 text-sm"><input v-model="createForm.allow_image_generation" type="checkbox" />允许图片生成</label>
+          <label class="flex items-center gap-2 text-sm"><input v-model="createForm.image_rate_independent" type="checkbox" />图片使用独立倍率<input v-if="createForm.image_rate_independent" v-model.number="createForm.image_rate_multiplier" class="input w-24" type="number" min="0" step="0.01" /></label>
+          <label class="flex items-center gap-2 text-sm"><input v-model="createForm.video_rate_independent" type="checkbox" />视频使用独立倍率<input v-if="createForm.video_rate_independent" v-model.number="createForm.video_rate_multiplier" class="input w-24" type="number" min="0" step="0.01" /></label>
+        </fieldset>
         <!-- 图片生成计费配置 -->
         <div
           v-if="supportsImagePricingPlatform(createForm.platform)"
@@ -2658,6 +2665,13 @@
           :candidates="editModelAllowlistState.items.map((item) => item.id).filter((id) => !id.includes('*'))"
         />
 
+        <fieldset v-if="editForm.platform === 'vedio'" class="space-y-3 rounded-lg border border-fuchsia-200 p-4 dark:border-fuchsia-900">
+          <legend class="px-1 text-sm font-medium">媒体生成设置</legend>
+          <p class="text-xs text-gray-500">媒体规格售价在渠道管理配置；此分组使用余额计费。</p>
+          <label class="flex items-center gap-2 text-sm"><input v-model="editForm.allow_image_generation" type="checkbox" />允许图片生成</label>
+          <label class="flex items-center gap-2 text-sm"><input v-model="editForm.image_rate_independent" type="checkbox" />图片使用独立倍率<input v-if="editForm.image_rate_independent" v-model.number="editForm.image_rate_multiplier" class="input w-24" type="number" min="0" step="0.01" /></label>
+          <label class="flex items-center gap-2 text-sm"><input v-model="editForm.video_rate_independent" type="checkbox" />视频使用独立倍率<input v-if="editForm.video_rate_independent" v-model.number="editForm.video_rate_multiplier" class="input w-24" type="number" min="0" step="0.01" /></label>
+        </fieldset>
         <!-- 图片生成计费配置 -->
         <div
           v-if="supportsImagePricingPlatform(editForm.platform)"
@@ -4633,6 +4647,7 @@ const groupPricingFromAPI = (
     image_input_price: perTokenToMTok(entry.image_input_price),
     image_output_price: perTokenToMTok(entry.image_output_price),
     per_request_price: entry.per_request_price,
+    media_prices: entry.media_prices?.map((price) => ({ ...price })),
     intervals: apiIntervalsToForm(entry.intervals || []),
     time_pricing: createDefaultTimePricingForm(),
   }));
@@ -4659,6 +4674,7 @@ const groupPricingToAPI = (
       image_input_price: mTokToPerToken(entry.image_input_price),
       image_output_price: mTokToPerToken(entry.image_output_price),
       per_request_price: toNullableNumber(entry.per_request_price),
+      media_prices: platform === "vedio" ? entry.media_prices : undefined,
       intervals:
         entry.billing_mode === "token"
           ? []

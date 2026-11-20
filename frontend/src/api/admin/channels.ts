@@ -1,3 +1,14 @@
+export interface VedioPrice {
+  resolution?: string
+  duration?: number
+  reference_video?: boolean
+  version?: string
+  unit: 'request' | 'second' | 'item' | 'token'
+  price: number
+  output_price?: number
+  max_cost?: number
+}
+
 /**
  * Admin Channels API endpoints
  * Handles channel management for administrators
@@ -57,6 +68,7 @@ export interface ChannelModelPricing {
   image_output_price: number | null
   per_request_price: number | null
   intervals: PricingInterval[]
+  media_prices?: VedioPrice[]
   time_pricing: ChannelTimePricing | null
 }
 

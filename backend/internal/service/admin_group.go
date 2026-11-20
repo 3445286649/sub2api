@@ -511,6 +511,9 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 	if subscriptionType == "" {
 		subscriptionType = SubscriptionTypeStandard
 	}
+	if platform == PlatformVedio && subscriptionType != SubscriptionTypeStandard {
+		return nil, infraerrors.BadRequest("VEDIO_BALANCE_REQUIRED", "Vedio groups require balance billing")
+	}
 
 	// 限额字段：nil/负数 表示"无限制"，0 表示"不允许用量"，正数表示具体限额
 	dailyLimit := normalizeLimit(input.DailyLimitUSD)
@@ -1253,6 +1256,9 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 		}
 	}
 
+	if group.Platform == PlatformVedio && group.SubscriptionType != SubscriptionTypeStandard {
+		return nil, infraerrors.BadRequest("VEDIO_BALANCE_REQUIRED", "Vedio groups require balance billing")
+	}
 	if err := s.groupRepo.Update(ctx, group); err != nil {
 		return nil, err
 	}
