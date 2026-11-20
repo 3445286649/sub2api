@@ -1,0 +1,189 @@
+<template>
+  <div class="media-catalog space-y-8 px-4 py-5 sm:px-5">
+    <section v-for="category in categories" :key="category.kind" class="space-y-5">
+      <div class="flex items-center gap-2">
+        <h3 class="font-semibold text-gray-900 dark:text-white">{{ t(`modelPlaza.media.categories.${category.kind}`) }}</h3>
+        <span class="text-xs text-gray-400 dark:text-dark-500">{{ t('modelPlaza.media.modelCount', { count: category.count }) }}</span>
+      </div>
+
+      <section v-for="vendor in category.vendors" :key="vendor.name" class="space-y-2.5">
+        <h4 class="text-sm font-medium text-gray-700 dark:text-dark-200">{{ vendor.name }}</h4>
+        <div v-for="table in vendor.tables" :key="table.unit" class="overflow-hidden rounded-xl border border-gray-200 dark:border-dark-700">
+          <div class="flex items-center gap-2 border-b border-gray-100 bg-gray-50/70 px-4 py-2.5 text-xs text-gray-500 dark:border-dark-700 dark:bg-dark-800/50 dark:text-dark-400">
+            <span>{{ billingLabel(table.unit, category.kind) }}</span>
+            <span v-if="table.unit === 'token'" class="text-gray-400 dark:text-dark-500">· {{ t('modelPlaza.table.paidPrice') }} {{ t('modelPlaza.table.unitPerMillion') }}</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table :class="['w-full table-fixed border-collapse text-sm tabular-nums', table.unit === 'token' ? 'min-w-[720px]' : 'min-w-[520px]']">
+              <colgroup>
+                <col :class="table.unit === 'token' ? 'w-[30%]' : 'w-[38%]'" />
+                <col class="w-[16%]" />
+                <col :class="table.unit === 'token' ? 'w-[16%]' : 'w-[34%]'" />
+                <template v-if="table.unit === 'token'">
+                  <col class="w-[16%]" />
+                  <col class="w-[12%]" />
+                </template>
+                <col :class="table.unit === 'token' ? 'w-[10%]' : 'w-[12%]'" />
+              </colgroup>
+              <thead>
+                <tr class="border-b border-gray-200 text-left text-xs font-medium text-gray-500 dark:border-dark-700 dark:text-dark-400">
+                  <th scope="col" class="px-4 py-3 font-medium">{{ t('modelPlaza.table.model') }}</th>
+                  <th scope="col" class="px-3 py-3 font-medium">{{ t('modelPlaza.media.specification') }}</th>
+                  <template v-if="table.unit === 'token'">
+                    <th scope="col" class="media-paid px-3 py-3 font-medium">{{ t('modelPlaza.table.input') }}</th>
+                    <th scope="col" class="media-paid px-3 py-3 font-medium">{{ t('modelPlaza.table.output') }}</th>
+                    <th scope="col" class="px-3 py-3 font-medium" :title="t('modelPlaza.media.reserveHint')">{{ t('modelPlaza.media.reserve') }}</th>
+                  </template>
+                  <th v-else scope="col" class="media-paid px-3 py-3 font-medium">{{ t('modelPlaza.table.paidPrice') }}</th>
+                  <th scope="col" class="px-4 py-3 text-right font-medium">{{ t('modelPlaza.table.rate') }}</th>
+                </tr>
+              </thead>
+              <tbody v-for="block in table.blocks" :key="block.key" class="border-b border-gray-200 last:border-b-0 dark:border-dark-700">
+                <tr v-for="(price, index) in block.prices" :key="index" class="border-b border-gray-100 last:border-b-0 hover:bg-gray-50/70 dark:border-dark-800 dark:hover:bg-dark-800/40">
+                  <td v-if="index === 0" :rowspan="block.prices.length" class="border-r border-gray-100 px-4 py-3 align-top dark:border-dark-700/60">
+                    <div class="break-words font-medium leading-6 text-gray-900 dark:text-gray-100 [overflow-wrap:anywhere]">{{ block.entry.model.name }}</div>
+                    <span v-if="block.reference != null" class="mt-1.5 inline-flex rounded-md bg-gray-100 px-2 py-1 text-[11px] leading-4 text-gray-600 dark:bg-dark-700/70 dark:text-dark-300">
+                      {{ t(block.reference ? 'modelPlaza.media.uploadReference' : 'modelPlaza.media.noUploadReference') }}
+                    </span>
+                  </td>
+                  <td class="px-3 py-3 text-xs text-gray-600 dark:text-dark-300">
+                    <span>{{ price?.resolution || t('modelPlaza.media.standard') }}</span>
+                    <div v-if="price?.duration || price?.version" class="mt-1 text-[11px] text-gray-400 dark:text-dark-500">{{ extraSpecification(price) }}</div>
+                  </td>
+                  <td class="media-paid px-3 py-3 font-mono font-semibold text-gray-900 dark:text-gray-50">
+                    <template v-if="price">{{ amount(price.price, block.entry.rate) }}<span v-if="table.unit !== 'token'" class="ml-1 font-sans text-xs font-normal text-gray-400 dark:text-dark-500">{{ unitLabel(table.unit, category.kind) }}</span></template>
+                    <span v-else class="font-sans text-xs font-normal text-gray-400 dark:text-dark-500">{{ t('modelPlaza.media.unconfigured') }}</span>
+                  </td>
+                  <template v-if="table.unit === 'token'">
+                    <td class="media-paid px-3 py-3 font-mono font-semibold text-gray-900 dark:text-gray-50">{{ amount(price?.output_price, block.entry.rate) }}</td>
+                    <td class="px-3 py-3 text-[11px] text-gray-500 dark:text-dark-400" :title="t('modelPlaza.media.reserveHint')">{{ reserveLabel(price, block.entry.rate) }}</td>
+                  </template>
+                  <td v-if="index === 0" :rowspan="block.prices.length" class="border-l border-gray-100 px-4 py-3 text-right align-top font-mono text-xs leading-6 dark:border-dark-700/60">
+                    <div v-if="block.entry.originalRate != null" class="text-gray-400 line-through dark:text-dark-500">{{ block.entry.originalRate }}x</div>
+                    <span :class="block.entry.originalRate != null ? 'font-semibold text-primary-600 dark:text-primary-400' : 'font-semibold text-gray-600 dark:text-dark-300'">{{ block.entry.rate }}x</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p v-if="table.unit === 'token'" class="border-t border-gray-100 px-4 py-2.5 text-[11px] leading-5 text-gray-400 dark:border-dark-700 dark:text-dark-500">{{ t('modelPlaza.media.reserveHint') }}</p>
+        </div>
+      </section>
+    </section>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { PlazaModel } from '@/api/modelPlaza'
+import type { VedioPrice } from '@/api/admin/channels'
+import { formatScaled } from '@/utils/pricing'
+
+interface Entry {
+  model: PlazaModel
+  rate: number
+  originalRate?: number
+}
+type Kind = 'video' | 'audio' | 'image'
+type Unit = VedioPrice['unit']
+interface Block {
+  key: string
+  entry: Entry
+  reference: boolean | undefined
+  prices: (VedioPrice | null)[]
+}
+interface PriceTable { unit: Unit; blocks: Block[] }
+interface Vendor { name: string; tables: PriceTable[] }
+
+const props = defineProps<{ entries: Entry[] }>()
+const { t } = useI18n()
+
+function family(name: string): { kind: Kind; vendor: string } {
+  if (name.startsWith('seedream-')) return { kind: 'image', vendor: 'Seedream · 字节跳动' }
+  if (name.startsWith('suno-')) return { kind: 'audio', vendor: 'Suno' }
+  if (name.startsWith('seedance-')) return { kind: 'video', vendor: 'Seedance · 字节跳动' }
+  if (name.startsWith('wan-')) return { kind: 'video', vendor: 'Wan · 通义万相' }
+  if (name.startsWith('minimax-')) return { kind: 'video', vendor: 'MiniMax · 海螺' }
+  if (name.startsWith('kling-')) return { kind: 'video', vendor: 'Kling · 可灵' }
+  if (name.startsWith('happyhorse-')) return { kind: 'video', vendor: 'HappyHorse' }
+  return { kind: 'video', vendor: t('modelPlaza.media.otherVendor') }
+}
+
+/** 只对清晰度排序，不合并不同参考视频、时长、版本或预留价格的价卡。 */
+function resolutionRank(resolution?: string): number {
+  const value = resolution?.trim().toLowerCase()
+  if (!value) return 0
+  const match = /^(\d+(?:\.\d+)?)\s*(p|k)$/.exec(value)
+  return match ? Number(match[1]) * (match[2] === 'k' ? 1000 : 1) : Number.MAX_SAFE_INTEGER
+}
+
+const categories = computed(() => {
+  const grouped: { kind: Kind; count: number; vendors: Vendor[] }[] = []
+  for (const kind of ['video', 'audio', 'image'] as const) {
+    const entries = props.entries.filter(e => family(e.model.name).kind === kind)
+    if (!entries.length) continue
+    const vendors: Vendor[] = []
+    for (const entry of entries) {
+      const name = family(entry.model.name).vendor
+      let vendor = vendors.find(v => v.name === name)
+      if (!vendor) { vendor = { name, tables: [] }; vendors.push(vendor) }
+      const prices = entry.model.pricing?.media_prices ?? []
+      const units = prices.length ? [...new Set(prices.map(p => p.unit))] : ['request' as const]
+      for (const unit of units) {
+        let table = vendor.tables.find(v => v.unit === unit)
+        if (!table) { table = { unit, blocks: [] }; vendor.tables.push(table) }
+        const matching = prices.filter(p => p.unit === unit)
+        for (const reference of [true, false, undefined]) {
+          const selected = matching.filter(p => (p.reference_video ?? undefined) === reference)
+          if (!selected.length && (prices.length || reference !== undefined)) continue
+          const sorted = [...selected].sort((a, b) => resolutionRank(a.resolution) - resolutionRank(b.resolution) || (a.duration ?? 0) - (b.duration ?? 0) || (a.version ?? '').localeCompare(b.version ?? '', undefined, { numeric: true }))
+          table.blocks.push({ key: `${entry.model.name}:${reference}`, entry, reference, prices: sorted.length ? sorted : [null] })
+        }
+      }
+    }
+    // 固定展示次序，防止价格 API 返回顺序变化时小表格跳动。
+    const vendorOrder = ['Seedance', 'Wan', 'Kling', 'MiniMax', 'HappyHorse']
+    const vendorRank = (name: string) => {
+      const index = vendorOrder.findIndex(prefix => name.startsWith(prefix))
+      return index < 0 ? vendorOrder.length : index
+    }
+    vendors.sort((a, b) => vendorRank(a.name) - vendorRank(b.name) || a.name.localeCompare(b.name))
+    for (const vendor of vendors) vendor.tables.sort((a, b) => ['token', 'second', 'request', 'item'].indexOf(a.unit) - ['token', 'second', 'request', 'item'].indexOf(b.unit))
+    grouped.push({ kind, count: entries.length, vendors })
+  }
+  return grouped
+})
+
+function amount(value: number | undefined, rate: number): string {
+  return value == null ? '-' : formatScaled(value * rate, 1, 2)
+}
+function extraSpecification(price: VedioPrice): string {
+  return [price.duration ? t('modelPlaza.media.duration', { seconds: price.duration }) : '', price.version].filter(Boolean).join(' · ')
+}
+function reserveLabel(price: VedioPrice | null, rate: number): string {
+  if (price?.reserve_per_second) return t('modelPlaza.media.reserveSecondShort', { price: amount(price.reserve_per_second, rate) })
+  if (price?.max_cost != null) return t('modelPlaza.media.reserveFixedShort', { price: amount(price.max_cost, rate) })
+  return '-'
+}
+function billingLabel(unit: Unit, kind: Kind): string {
+  if (unit === 'token') return t('modelPlaza.media.perToken')
+  if (unit === 'second') return t('modelPlaza.table.perVideo')
+  if (unit === 'item') return t(kind === 'audio' ? 'modelPlaza.media.perSongBilling' : 'modelPlaza.table.perImage')
+  return t('modelPlaza.table.perRequest')
+}
+function unitLabel(unit: Unit, kind: Kind): string {
+  if (unit === 'second') return t('modelPlaza.table.perUnitSecond')
+  if (unit === 'item') return t(kind === 'audio' ? 'modelPlaza.media.perSong' : 'modelPlaza.table.perUnitImage')
+  return t('modelPlaza.table.perUnitRequest')
+}
+</script>
+
+<style scoped>
+.media-paid {
+  background-color: color-mix(in srgb, var(--plaza-accent) 5%, transparent);
+}
+.dark .media-paid {
+  background-color: color-mix(in srgb, var(--plaza-accent) 6%, transparent);
+}
+</style>

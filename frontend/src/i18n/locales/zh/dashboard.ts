@@ -818,6 +818,17 @@ export default {
       perVideo: '按秒计费'
     },
     media: {
+      categories: { video: '视频模型', audio: '音频模型', image: '图片模型' },
+      modelCount: '{count} 个模型',
+      specification: '清晰度 / 规格',
+      standard: '标准',
+      otherVendor: '其他视频模型',
+      uploadReference: '上传参考视频',
+      noUploadReference: '不上传参考视频',
+      reserve: '费用预留',
+      reserveHint: '预留金额仅用于提交任务时占用余额，完成后按实际 Token 结算，多余部分返还。',
+      reserveSecondShort: '{price} / 秒',
+      reserveFixedShort: '最高 {price}',
       perToken: '按 Token 计费',
       perMillionTokens: '/ 1M Token',
       perSong: '/ 首',

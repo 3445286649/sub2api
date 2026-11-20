@@ -814,6 +814,17 @@ export default {
       perVideo: 'Per second'
     },
     media: {
+      categories: { video: 'Video models', audio: 'Audio models', image: 'Image models' },
+      modelCount: '{count} models',
+      specification: 'Resolution / Specification',
+      standard: 'Standard',
+      otherVendor: 'Other video models',
+      uploadReference: 'With reference video',
+      noUploadReference: 'Without reference video',
+      reserve: 'Reservation',
+      reserveHint: 'The reservation holds your balance when submitting a task. Final charges use actual tokens; unused funds are returned.',
+      reserveSecondShort: '{price} / second',
+      reserveFixedShort: 'Up to {price}',
       perToken: 'Per token',
       perMillionTokens: '/ 1M tokens',
       perSong: '/ song',

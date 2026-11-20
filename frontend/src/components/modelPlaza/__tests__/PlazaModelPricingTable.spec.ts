@@ -58,7 +58,7 @@ function mountTable(
 }
 
 describe('PlazaModelPricingTable', () => {
-  it('presents media as one read-only price table without empty official token columns', () => {
+  it('presents media in read-only tables without empty official token columns', () => {
     const model = tokenModel({ name: 'wan-3.0-plus', platform: 'vedio', official_pricing: null })
     model.pricing!.billing_mode = 'request'
     model.pricing!.media_prices = [
@@ -70,22 +70,22 @@ describe('PlazaModelPricingTable', () => {
       props: { models: [model, tokenModel({ name: 'unpriced', platform: 'vedio', pricing: null, official_pricing: null })], platform: 'vedio', rateMultiplier: 2, userRateMultiplier: 0.5 }
     })
     try {
-      expect(wrapper.findAll('table')).toHaveLength(1)
-      expect(wrapper.findAll('thead th')).toHaveLength(3)
+      expect(wrapper.findAll('table')).toHaveLength(2)
+      expect(wrapper.findAll('thead th')).toHaveLength(8)
       expect(wrapper.attributes('style')).toContain('--plaza-accent: #d946ef')
-      expect(wrapper.findAll('tbody tr')).toHaveLength(2)
+      expect(wrapper.findAll('tbody tr')).toHaveLength(4)
       expect(wrapper.find('thead').text()).not.toContain('modelPlaza.table.officialPrice')
       expect(wrapper.find('thead').text()).not.toContain('modelPlaza.table.unitPerMillion')
       expect(wrapper.text()).toContain('modelPlaza.table.perVideo')
       expect(wrapper.text()).toContain('modelPlaza.media.unconfigured')
-      const row = wrapper.findAll('tbody tr').find(tr => tr.text().includes('wan-3.0-plus'))!
+      const row = wrapper.findAll('tbody').find(tr => tr.text().includes('wan-3.0-plus'))!
       expect(row.text()).toContain('480P')
       expect(row.text()).toContain('720P')
       expect(row.text()).toContain('1080P')
       expect(row.text()).toContain('$0.125')
       expect(row.text()).toContain('$0.175')
       expect(row.text()).toContain('$0.30')
-      expect(row.findAll('td')[2].text()).toContain('0.5x')
+      expect(row.find('td:last-child').text()).toContain('0.5x')
       expect(row.find('.line-through').text()).toBe('2x')
       expect(wrapper.findAll('input, button, select, textarea, [contenteditable], article')).toHaveLength(0)
     } finally {
@@ -109,7 +109,7 @@ describe('PlazaModelPricingTable', () => {
     })
     try {
       expect(wrapper.find('tbody').text()).toContain(expected)
-      expect(wrapper.findAll('tbody td')[2].find('span:last-child').text()).toBe(rate)
+      expect(wrapper.find('tbody td:last-child').find('span:last-child').text()).toBe(rate)
       expect(wrapper.find('.line-through').exists()).toBe(name === 'suno-music')
     } finally {
       wrapper.unmount()
