@@ -1,14 +1,46 @@
 <template>
-  <div v-if="platform === 'vedio'" class="space-y-3" :style="accentStyle">
-    <article v-for="m in sortedModels" :key="m.name" class="grid gap-3 rounded-lg border border-fuchsia-200 p-4 dark:border-fuchsia-900 md:grid-cols-[minmax(160px,1fr)_2fr_auto]">
-      <div class="break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{{ m.name }}</div>
-      <VedioPriceList v-if="m.pricing?.media_prices?.length" :prices="m.pricing.media_prices" :rate="requestRate(m)" :music="m.name === 'suno-music'" />
-      <p v-else class="text-xs text-gray-500">价格尚未配置</p>
-      <p class="text-xs text-gray-500">实付倍率 {{ requestRate(m) }}x</p>
-    </article>
-  </div>
-  <div v-else class="plaza-pricing-table overflow-x-auto" :style="accentStyle">
-    <table class="w-full min-w-[1000px] table-auto border-collapse text-sm tabular-nums">
+  <div class="plaza-pricing-table overflow-x-auto" :style="accentStyle">
+    <!-- 媒体价格直接展示渠道价卡；官方目录没有同量纲的参考价，不展示空列。 -->
+    <table v-if="platform === 'vedio'" class="w-full min-w-[640px] table-fixed border-collapse text-sm tabular-nums">
+      <colgroup>
+        <col class="w-[29%]" />
+        <col class="w-[61%]" />
+        <col class="w-[10%]" />
+      </colgroup>
+      <thead>
+        <tr class="border-b border-gray-200 text-xs font-semibold tracking-wider text-gray-500 dark:border-dark-700 dark:text-dark-400">
+          <th scope="col" class="border-r border-gray-100 py-3 pl-5 pr-4 text-left dark:border-dark-700/60">{{ t('modelPlaza.table.model') }}</th>
+          <th scope="col" class="pz-bg pz-title px-3 py-3 text-left">{{ t('modelPlaza.table.paidPrice') }}</th>
+          <th scope="col" class="border-l border-gray-100 py-3 pl-3 pr-5 text-right dark:border-dark-700/60">{{ t('modelPlaza.table.rate') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          v-for="m in sortedModels"
+          :key="m.name"
+          class="border-b border-gray-100 transition-colors last:border-b-0 hover:bg-gray-50/70 dark:border-dark-800 dark:hover:bg-dark-800/50"
+        >
+          <td class="border-r border-gray-100 py-3 pl-5 pr-4 align-middle dark:border-dark-700/60">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="break-words font-medium text-gray-900 dark:text-white [overflow-wrap:anywhere]">{{ m.name }}</span>
+              <span v-if="mediaBillingLabel(m)" class="rounded-md bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500 dark:bg-dark-700/70 dark:text-dark-300">{{ mediaBillingLabel(m) }}</span>
+            </div>
+          </td>
+          <td class="pz-cell px-3 py-2.5 align-middle">
+            <VedioPriceList v-if="m.pricing?.media_prices?.length" :prices="m.pricing.media_prices" :rate="requestRate(m)" :music="m.name === 'suno-music'" />
+            <span v-else class="text-xs text-gray-400 dark:text-dark-500">{{ t('modelPlaza.media.unconfigured') }}</span>
+          </td>
+          <td class="border-l border-gray-100 py-3 pl-3 pr-5 text-right align-middle font-mono text-xs dark:border-dark-700/60">
+            <template v-if="hasCustomRate && !usesIndependentMediaRate(m)">
+              <span class="mr-1 text-gray-400 line-through dark:text-dark-500">{{ rateMultiplier }}x</span>
+              <span class="font-bold text-primary-600 dark:text-primary-400">{{ requestRate(m) }}x</span>
+            </template>
+            <span v-else class="font-bold text-gray-700 dark:text-gray-300">{{ requestRate(m) }}x</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <table v-else class="w-full min-w-[1000px] table-auto border-collapse text-sm tabular-nums">
       <colgroup>
         <col class="w-[25%]" />
         <col class="w-[11%]" />
@@ -327,7 +359,7 @@
 </template>
 
 <script setup lang="ts">
-import VedioPriceList from "./VedioPriceList.vue"
+import VedioPriceList from './VedioPriceList.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatScaled, resolveIntervalPrices } from '@/utils/pricing'
@@ -414,6 +446,15 @@ function billingMode(m: PlazaModel): BillingMode {
 function billingModeLabel(m: PlazaModel): string {
   if (billingMode(m) === BILLING_MODE_IMAGE) return t('modelPlaza.table.perImage')
   if (billingMode(m) === BILLING_MODE_VIDEO) return t('modelPlaza.table.perVideo')
+  return t('modelPlaza.table.perRequest')
+}
+
+function mediaBillingLabel(m: PlazaModel): string {
+  const units = new Set(m.pricing?.media_prices?.map(p => p.unit))
+  if (units.size !== 1) return ''
+  if (units.has('token')) return t('modelPlaza.media.perToken')
+  if (units.has('second')) return t('modelPlaza.table.perVideo')
+  if (units.has('item')) return t(m.name === 'suno-music' ? 'modelPlaza.media.perSongBilling' : 'modelPlaza.table.perImage')
   return t('modelPlaza.table.perRequest')
 }
 

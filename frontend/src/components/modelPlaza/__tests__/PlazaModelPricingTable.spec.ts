@@ -58,6 +58,64 @@ function mountTable(
 }
 
 describe('PlazaModelPricingTable', () => {
+  it('presents media as one read-only price table without empty official token columns', () => {
+    const model = tokenModel({ name: 'wan-3.0-plus', platform: 'vedio', official_pricing: null })
+    model.pricing!.billing_mode = 'request'
+    model.pricing!.media_prices = [
+      { unit: 'second', price: 0.25, resolution: '480P' },
+      { unit: 'second', price: 0.35, resolution: '720P' },
+      { unit: 'second', price: 0.6, resolution: '1080P' }
+    ]
+    const wrapper = mount(PlazaModelPricingTable, {
+      props: { models: [model, tokenModel({ name: 'unpriced', platform: 'vedio', pricing: null, official_pricing: null })], platform: 'vedio', rateMultiplier: 2, userRateMultiplier: 0.5 }
+    })
+    try {
+      expect(wrapper.findAll('table')).toHaveLength(1)
+      expect(wrapper.findAll('thead th')).toHaveLength(3)
+      expect(wrapper.attributes('style')).toContain('--plaza-accent: #d946ef')
+      expect(wrapper.findAll('tbody tr')).toHaveLength(2)
+      expect(wrapper.find('thead').text()).not.toContain('modelPlaza.table.officialPrice')
+      expect(wrapper.find('thead').text()).not.toContain('modelPlaza.table.unitPerMillion')
+      expect(wrapper.text()).toContain('modelPlaza.table.perVideo')
+      expect(wrapper.text()).toContain('modelPlaza.media.unconfigured')
+      const row = wrapper.findAll('tbody tr').find(tr => tr.text().includes('wan-3.0-plus'))!
+      expect(row.text()).toContain('480P')
+      expect(row.text()).toContain('720P')
+      expect(row.text()).toContain('1080P')
+      expect(row.text()).toContain('$0.125')
+      expect(row.text()).toContain('$0.175')
+      expect(row.text()).toContain('$0.30')
+      expect(row.findAll('td')[2].text()).toContain('0.5x')
+      expect(row.find('.line-through').text()).toBe('2x')
+      expect(wrapper.findAll('input, button, select, textarea, [contenteditable], article')).toHaveLength(0)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it.each([
+    { name: 'seedream-5.0', unit: 'request' as const, expected: '$1.00', rate: '0.5x' },
+    { name: 'seedance-2.5', unit: 'token' as const, expected: '$1.50', rate: '0.75x' },
+    { name: 'suno-music', unit: 'request' as const, expected: '$0.20', rate: '0.1x' }
+  ])('preserves effective media pricing for $name', ({ name, unit, expected, rate }) => {
+    const model = tokenModel({ name, platform: 'vedio', official_pricing: null })
+    model.pricing!.media_prices = [{ unit, price: 2, output_price: 2, reserve_per_second: unit === 'token' ? 1 : undefined }]
+    const wrapper = mount(PlazaModelPricingTable, {
+      props: {
+        models: [model], platform: 'vedio', rateMultiplier: 3, userRateMultiplier: 0.1,
+        imageRateIndependent: true, imageRateMultiplier: 0.5,
+        videoRateIndependent: true, videoRateMultiplier: 0.75
+      }
+    })
+    try {
+      expect(wrapper.find('tbody').text()).toContain(expected)
+      expect(wrapper.findAll('tbody td')[2].find('span:last-child').text()).toBe(rate)
+      expect(wrapper.find('.line-through').exists()).toBe(name === 'suno-music')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it.each([false, true])('shows independent 12h prices without a 1h label (intervals=%s)', (intervals) => {
     const model = tokenModel({ name: 'gpt-6-luna', platform: 'openai' })
     model.pricing!.cache_write_price = null

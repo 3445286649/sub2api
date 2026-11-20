@@ -817,6 +817,18 @@ export default {
       perImage: '按图片计费',
       perVideo: '按秒计费'
     },
+    media: {
+      perToken: '按 Token 计费',
+      perMillionTokens: '/ 1M Token',
+      perSong: '/ 首',
+      perSongBilling: '按首计费',
+      duration: '{seconds} 秒',
+      withReferenceVideo: '含参考视频',
+      withoutReferenceVideo: '无参考视频',
+      reservePerSecond: '每秒预留 {price}，完成后按 Token 结算',
+      reserveFixed: '预留上限 {price}，完成后按 Token 结算',
+      unconfigured: '价格暂未公布'
+    },
     nav: {
       login: '登录',
       backToDashboard: '回到后台'

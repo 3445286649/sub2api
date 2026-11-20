@@ -813,6 +813,18 @@ export default {
       perImage: 'Per image',
       perVideo: 'Per second'
     },
+    media: {
+      perToken: 'Per token',
+      perMillionTokens: '/ 1M tokens',
+      perSong: '/ song',
+      perSongBilling: 'Per song',
+      duration: '{seconds}s',
+      withReferenceVideo: 'With reference video',
+      withoutReferenceVideo: 'Without reference video',
+      reservePerSecond: '{price} reserved per second; settled by actual tokens on completion',
+      reserveFixed: 'Up to {price} reserved; settled by actual tokens on completion',
+      unconfigured: 'Price not published yet'
+    },
     nav: {
       login: 'Sign In',
       backToDashboard: 'Back to Console'

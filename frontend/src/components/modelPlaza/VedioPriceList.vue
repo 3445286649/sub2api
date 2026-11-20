@@ -1,19 +1,62 @@
 <template>
-  <div class="space-y-2 text-xs">
-    <div v-for="(p, index) in prices" :key="index" class="rounded bg-fuchsia-50 p-2 dark:bg-fuchsia-950/30">
-      <div class="text-gray-500">{{ [p.resolution, p.duration ? `${p.duration} 秒` : '', p.version, p.reference_video == null ? '' : p.reference_video ? '含参考视频' : '无参考视频'].filter(Boolean).join(' · ') || '通用规格' }}</div>
-      <strong>${{ format(p.price * rate) }} / {{ units[p.unit] }}</strong>
-      <template v-if="p.unit === 'token'"> · 输出 ${{ format((p.output_price || 0) * rate) }} / 百万 Token<template v-if="p.reserve_per_second"> · 每秒预留 ${{ format(p.reserve_per_second * rate) }}，完成后按 Token 结算</template><template v-else> · 预留上限 ${{ format((p.max_cost || 0) * rate) }}</template></template>
-      <div v-if="p.unit === 'second'" class="mt-1 flex items-center gap-2"><label>估算秒数 <input v-model.number="seconds" class="w-16 rounded border bg-transparent px-1" type="number" min="1" max="600" /></label><span>预计 ${{ format(p.price * rate * (p.duration || Math.max(1, seconds || 1))) }}</span></div>
-      <div v-if="music && p.unit === 'item'">一次生成两首，预计 ${{ format(p.price * rate * 2) }}</div>
+  <div class="flex flex-wrap items-center gap-1.5 text-xs tabular-nums">
+    <div
+      v-for="(p, index) in prices"
+      :key="index"
+      :class="[
+        'inline-flex flex-col gap-1',
+        prices.length > 1 || specification(p)
+          ? 'rounded-md bg-gray-100/80 px-2 py-1 dark:bg-dark-700/60'
+          : 'py-0.5'
+      ]"
+    >
+      <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-5">
+        <span v-if="specification(p)" class="text-gray-500 dark:text-dark-400">{{ specification(p) }}</span>
+        <template v-if="p.unit === 'token'">
+          <span class="text-gray-500 dark:text-dark-400">{{ t('modelPlaza.table.input') }}</span>
+          <span class="font-mono font-semibold text-gray-900 dark:text-gray-50">{{ price(p.price) }}</span>
+          <span class="text-gray-500 dark:text-dark-400">{{ t('modelPlaza.table.output') }}</span>
+          <span class="font-mono font-semibold text-gray-900 dark:text-gray-50">{{ price(p.output_price) }}</span>
+          <span class="text-gray-500 dark:text-dark-400">{{ t('modelPlaza.media.perMillionTokens') }}</span>
+        </template>
+        <template v-else>
+          <span class="font-mono font-semibold text-gray-900 dark:text-gray-50">{{ price(p.price) }}</span>
+          <span class="text-gray-500 dark:text-dark-400">{{ unitLabel(p) }}</span>
+        </template>
+      </div>
+      <p v-if="p.unit === 'token' && p.reserve_per_second" class="text-[11px] leading-4 text-gray-500 dark:text-dark-400">
+        {{ t('modelPlaza.media.reservePerSecond', { price: price(p.reserve_per_second) }) }}
+      </p>
+      <p v-else-if="p.unit === 'token' && p.max_cost != null" class="text-[11px] leading-4 text-gray-500 dark:text-dark-400">
+        {{ t('modelPlaza.media.reserveFixed', { price: price(p.max_cost) }) }}
+      </p>
     </div>
   </div>
 </template>
 <script setup lang="ts">
-import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { VedioPrice } from '@/api/admin/channels'
-defineProps<{ prices: VedioPrice[]; rate: number; music?: boolean }>()
-const seconds = ref(5)
-const units = { request: '次', second: '秒', item: '张／首', token: '百万输入 Token' }
-function format(value: number) { return value.toFixed(8).replace(/\.?0+$/, '') || '0' }
+import { formatScaled } from '@/utils/pricing'
+
+const props = defineProps<{ prices: VedioPrice[]; rate: number; music?: boolean }>()
+const { t } = useI18n()
+
+function price(value: number | undefined): string {
+  return value == null ? '-' : formatScaled(value * props.rate, 1, 2)
+}
+
+function specification(p: VedioPrice): string {
+  return [
+    p.resolution,
+    p.duration ? t('modelPlaza.media.duration', { seconds: p.duration }) : '',
+    p.version,
+    p.reference_video == null ? '' : t(p.reference_video ? 'modelPlaza.media.withReferenceVideo' : 'modelPlaza.media.withoutReferenceVideo')
+  ].filter(Boolean).join(' · ')
+}
+
+function unitLabel(p: VedioPrice): string {
+  if (p.unit === 'second') return t('modelPlaza.table.perUnitSecond')
+  if (p.unit === 'item') return t(props.music ? 'modelPlaza.media.perSong' : 'modelPlaza.table.perUnitImage')
+  return t('modelPlaza.table.perUnitRequest')
+}
 </script>
