@@ -1355,7 +1355,7 @@ export default {
         force: '强制使用 Fast（priority）',
         hint: '开启后，未单独指定档位的模型默认按 Fast 请求和计费；上游返回不改变指定计费档位。全局策略冲突时会拒绝请求。',
         ultrafast: '开启 Ultrafast',
-        ultrafastHint: '下方指定的模型仅在实际上游模型为 GPT-6 Astra 或 GPT-6.1 Sol 时使用 service_tier=ultrafast，不随上游返回降档；默认按标准价 6 倍计费，分组自定义倍率和免费 Fast 规则优先。不支持时回退强制 Fast 或跟随客户端。关闭后保留模型选择，但暂不生效。',
+        ultrafastHint: '仅对下方选为 Ultrafast 的 GPT-6 Astra、GPT-6.1 Sol 和符合资格的 GPT-6.2 Sol / Astra 生效。6.2 订阅中 Pro 200 支持 Sol，Pro 500 支持 Sol 和 Astra；其他订阅以账号目录为准。按分组倍率收费，留空固定 6 倍；免费 Fast 按标准价收费。',
         free: '免费 Fast',
         freeHint: '本分组使用 Fast 或 Ultrafast 的请求，用户均按 Standard 档位收费；账号估算成本仍按本次配置的服务档位计算。',
         loadModels: '获取模型候选',
