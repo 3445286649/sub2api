@@ -163,4 +163,30 @@ describe('ChannelsView Ultra Fast pricing', () => {
     }
     wrapper.unmount()
   })
+
+  it('preserves Vedio account statistics media tiers when reopening and saving a channel', async () => {
+    getGroups.mockResolvedValue([{ id: 22, name: 'Video group', platform: 'vedio', rate_multiplier: 1 }])
+    const prices = [{ unit: 'second' as const, price: 0.7, resolution: '720p', reference_video: false }]
+    stored = [{
+      ...makeChannel(),
+      account_stats_pricing_rules: [{
+        name: 'Original price', group_ids: [22], account_ids: [],
+        pricing: [{
+          platform: 'vedio', models: ['seedance-2.5-value'], billing_mode: 'per_request',
+          input_price: null, output_price: null, cache_write_price: null, cache_read_price: null,
+          image_input_price: null, image_output_price: null, per_request_price: null,
+          intervals: [], time_pricing: null, media_prices: prices
+        }]
+      }]
+    }]
+    const wrapper = mountView()
+    await flushPromises()
+    await clickButton(wrapper, 'common.edit')
+    await wrapper.get('#channel-form').trigger('submit')
+    await flushPromises()
+    expect(showError).not.toHaveBeenCalled()
+    expect(update).toHaveBeenCalledOnce()
+    expect(update.mock.lastCall![1].account_stats_pricing_rules[0].pricing[0].media_prices).toEqual(prices)
+    wrapper.unmount()
+  })
 })

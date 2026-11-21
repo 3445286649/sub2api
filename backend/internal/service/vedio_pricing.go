@@ -167,6 +167,18 @@ func QuoteVedio(prices []VedioPrice, resolution string, duration, outputs int, r
 }
 
 func (q VedioQuote) Settle(successful, total, inputTokens, outputTokens int) (float64, error) {
+	amount, err := q.settlementCost(successful, total, inputTokens, outputTokens)
+	if err != nil {
+		return 0, err
+	}
+	if amount > q.Amount {
+		return 0, fmt.Errorf("media settlement exceeds reserved quote")
+	}
+	return amount, nil
+}
+
+// Account statistics use the same delivered units without an escrow ceiling.
+func (q VedioQuote) settlementCost(successful, total, inputTokens, outputTokens int) (float64, error) {
 	if total <= 0 || successful < 0 || successful > total || inputTokens < 0 || outputTokens < 0 {
 		return 0, fmt.Errorf("invalid media settlement units")
 	}
@@ -175,8 +187,8 @@ func (q VedioQuote) Settle(successful, total, inputTokens, outputTokens int) (fl
 		amount = (float64(inputTokens)*q.Tariff.Price + float64(outputTokens)*q.Tariff.OutputPrice) / 1e6 * q.Multiplier
 	}
 	amount = QuantizeUsageBillingAmount(amount)
-	if math.IsNaN(amount) || math.IsInf(amount, 0) || amount < 0 || amount > q.Amount {
-		return 0, fmt.Errorf("media settlement exceeds reserved quote")
+	if math.IsNaN(amount) || math.IsInf(amount, 0) || amount < 0 {
+		return 0, fmt.Errorf("invalid media settlement amount")
 	}
 	return amount, nil
 }

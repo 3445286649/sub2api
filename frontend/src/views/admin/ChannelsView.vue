@@ -1023,7 +1023,7 @@ function addAccountStatsRule(sectionIdx: number) {
 function addRulePricingEntry(sectionIdx: number, ruleIndex: number) {
   form.platforms[sectionIdx].account_stats_pricing_rules[ruleIndex].pricing.push({
     models: [],
-    billing_mode: 'token',
+    billing_mode: form.platforms[sectionIdx].platform === 'vedio' ? 'per_request' : 'token',
     input_price: null,
     output_price: null,
     cache_write_price: null,
@@ -1154,6 +1154,7 @@ function accountStatsRulesToAPI(): AccountStatsPricingRule[] {
             image_output_price: mTokToPerToken(p.image_output_price),
             per_request_price: p.per_request_price != null && p.per_request_price !== '' ? Number(p.per_request_price) : null,
             intervals: formIntervalsToAPI(p.intervals || []),
+            media_prices: p.media_prices,
             time_pricing: null
           }))
       })
@@ -1510,6 +1511,7 @@ function distributeRulesToPlatforms(apiRules: AccountStatsPricingRule[]) {
         image_output_price: perTokenToMTok(p.image_output_price),
         per_request_price: p.per_request_price,
         intervals: apiIntervalsToForm(p.intervals || []),
+        media_prices: p.media_prices?.map(price => ({ ...price })),
         time_pricing: createDefaultTimePricingForm()
       } as PricingFormEntry))
     }

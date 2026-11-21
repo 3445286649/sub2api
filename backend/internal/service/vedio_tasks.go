@@ -23,29 +23,32 @@ var ErrVedioQuoteChanged = errors.New("media quote changed")
 
 // VedioTask is private persistence state. HTTP handlers only serialize Public().
 type VedioTask struct {
-	ID             string
-	UserID         int64
-	APIKeyID       int64
-	GroupID        int64
-	AccountID      int64
-	IdempotencyKey string
-	RequestHash    string
-	State          string
-	Model          string
-	Kind           string
-	Body           map[string]json.RawMessage
-	Quote          VedioQuote
-	Duration       int
-	Resolution     string
-	Created        time.Time
-	Items          []VedioItem
-	ErrorCode      string
-	ActualCost     float64
-	LeaseToken     string
-	Outputs        int
-	ResumedAt      time.Time
-	MaterialIDs    []string
-	Assets         []VedioAsset
+	ID                          string
+	UserID                      int64
+	APIKeyID                    int64
+	GroupID                     int64
+	AccountID                   int64
+	IdempotencyKey              string
+	RequestHash                 string
+	State                       string
+	Model                       string
+	Kind                        string
+	Body                        map[string]json.RawMessage
+	Quote                       VedioQuote
+	AccountStatsQuote           *VedioQuote
+	AccountStatsPricingResolved bool
+	AccountRateMultiplier       *float64
+	Duration                    int
+	Resolution                  string
+	Created                     time.Time
+	Items                       []VedioItem
+	ErrorCode                   string
+	ActualCost                  float64
+	LeaseToken                  string
+	Outputs                     int
+	ResumedAt                   time.Time
+	MaterialIDs                 []string
+	Assets                      []VedioAsset
 }
 
 type VedioItem struct {
@@ -317,6 +320,9 @@ func (s *VedioService) Submit(ctx context.Context, key *APIKey, body []byte, kin
 		if m.Kind == "audio" {
 			t.Outputs = 2
 		}
+		if err := s.snapshotAccountStatsPricing(ctx, t, a); err != nil {
+			return nil, err
+		}
 		created, createErr := s.store.Create(ctx, t, a.Concurrency)
 		if createErr == nil {
 			s.invalidate(ctx, t.UserID)
@@ -366,7 +372,18 @@ func (s *VedioService) process(ctx context.Context, t *VedioTask) {
 	}
 	// Settlement must still release reserved funds if the account was removed.
 	if t.State == "settling" {
-		s.settle(ctx, t, &Account{ID: t.AccountID, Type: AccountTypeAPIKey})
+		a := &Account{ID: t.AccountID, Type: AccountTypeAPIKey}
+		if !t.AccountStatsPricingResolved {
+			loaded, err := s.accounts.GetByID(ctx, t.AccountID)
+			if err != nil && !errors.Is(err, ErrAccountNotFound) {
+				_ = s.store.Save(ctx, t, time.Minute)
+				return
+			}
+			if loaded != nil {
+				a = loaded
+			}
+		}
+		s.settle(ctx, t, a)
 		return
 	}
 	a, err := s.accounts.GetByID(ctx, t.AccountID)
@@ -723,6 +740,27 @@ func (s *VedioService) settle(ctx context.Context, t *VedioTask, a *Account) {
 		return
 	}
 	t.ActualCost = amount
+	if !t.AccountStatsPricingResolved {
+		if err = s.snapshotAccountStatsPricing(ctx, t, a); err != nil {
+			_ = s.store.Save(ctx, t, time.Minute)
+			return
+		}
+		// Persist the original-price snapshot before any retriable billing writes.
+		if s.store.Save(ctx, t, 0) != nil {
+			return
+		}
+	}
+	var statsCost *float64
+	if t.AccountStatsQuote != nil {
+		cost, costErr := t.AccountStatsQuote.settlementCost(success, total, input, output)
+		if costErr != nil {
+			t.State = "manual_required"
+			t.ErrorCode = "billing_needs_review"
+			_ = s.store.Save(ctx, t, 0)
+			return
+		}
+		statsCost = &cost
+	}
 	if _, err = s.billing.CaptureBatchImageBalance(ctx, s.hold(t, "capture")); err != nil {
 		_ = s.store.Save(ctx, t, time.Minute)
 		return
@@ -745,6 +783,8 @@ func (s *VedioService) settle(ctx context.Context, t *VedioTask, a *Account) {
 	log := &UsageLog{UserID: t.UserID, APIKeyID: t.APIKeyID, AccountID: t.AccountID, GroupID: &t.GroupID, RequestID: cmd.RequestID, Model: t.Model, ActualCost: amount, TotalCost: amount, RateMultiplier: t.Quote.Multiplier, BillingMode: &mode, BillingType: BillingTypeBalance, MediaType: &t.Kind, CreatedAt: time.Now()}
 	log.InputTokens = input
 	log.OutputTokens = output
+	log.AccountStatsCost = statsCost
+	log.AccountRateMultiplier = t.AccountRateMultiplier
 	if t.Kind == "image" {
 		log.ImageCount = success
 		size := t.Resolution
