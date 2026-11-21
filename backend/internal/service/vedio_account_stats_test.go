@@ -6,8 +6,18 @@ import (
 	"testing"
 	"time"
 
+	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/stretchr/testify/require"
 )
+
+func TestVedioAccountStatsRejectsNegativePricesAsBadRequest(t *testing.T) {
+	err := validateAccountStatsPricingRules([]AccountStatsPricingRule{{Pricing: []ChannelModelPricing{{
+		Platform: PlatformVedio, Models: []string{"video-720p"}, BillingMode: BillingModePerRequest,
+		MediaPrices: []VedioPrice{{Unit: "request", Price: -1}},
+	}}}})
+	require.Error(t, err)
+	require.True(t, infraerrors.IsBadRequest(err))
+}
 
 func TestVedioSettlementUsesOriginalMediaPriceForAccountStats(t *testing.T) {
 	s, task, _, billing, _, _ := vedioPipeline(t, "video")

@@ -759,6 +759,9 @@ func validateAccountStatsPricingRules(rules []AccountStatsPricingRule) error {
 			}
 		}
 		if err := validatePricingEntries(rules[i].Pricing); err != nil {
+			if infraerrors.Code(err) == 500 {
+				err = infraerrors.BadRequest("INVALID_ACCOUNT_STATS_PRICING", err.Error())
+			}
 			return fmt.Errorf("account stats pricing rule #%d: %w", i+1, err)
 		}
 	}
