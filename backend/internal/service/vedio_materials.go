@@ -420,5 +420,20 @@ func (s *VedioService) assetRequest(ctx context.Context, a *Account, operation s
 	default:
 		return nil, fmt.Errorf("invalid material operation")
 	}
-	return s.requestPath(ctx, a, "POST", "/asset/seedance2/"+operation, body)
+	response, err := s.requestPath(ctx, a, "POST", "/asset/seedance2/"+operation, body)
+	if err != nil {
+		return nil, err
+	}
+	if rawCode, wrapped := response["code"]; wrapped {
+		var code int
+		if string(rawCode) == "null" || json.Unmarshal(rawCode, &code) != nil || code != 0 {
+			return nil, errors.New("material request rejected")
+		}
+		var data map[string]json.RawMessage
+		if json.Unmarshal(response["data"], &data) != nil || data == nil {
+			return nil, errors.New("invalid material response")
+		}
+		return data, nil
+	}
+	return response, nil
 }

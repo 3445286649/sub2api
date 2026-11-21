@@ -113,27 +113,36 @@ func TestVedioStudioStoredResultOwnershipAndNonMutatingURLRefresh(t *testing.T) 
 }
 
 func TestVedioStudioLastFrameIsCopiedWithoutProviderLeak(t *testing.T) {
-	s, task, up, _, store, media := vedioPipeline(t, "video")
-	task.State, task.Items = "processing", []VedioItem{{UpstreamID: "upstream-only", State: "processing"}}
-	up.call = func(_ *http.Request) (*http.Response, error) {
-		return vedioJSON(200, `{"status":"completed","video_url":"https://private-provider.example/movie","content":{"last_frame_url":"https://private-provider.example/frame"}}`), nil
+	for name, field := range map[string]string{
+		"nested":     `"content":{"last_frame_url":"https://private-provider.example/frame"}`,
+		"snake_case": `"last_frame_url":"https://private-provider.example/frame"`,
+		"camel_case": `"lastFrameUrl":"https://private-provider.example/frame"`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, task, up, _, store, media := vedioPipeline(t, "video")
+			task.State, task.Items = "processing", []VedioItem{{UpstreamID: "upstream-only", State: "processing"}}
+			up.call = func(_ *http.Request) (*http.Response, error) {
+				return vedioJSON(200, `{"status":"completed","video_url":"https://private-provider.example/movie",`+field+`}`), nil
+			}
+			s.http = &http.Client{Transport: vedioDownload(func(r *http.Request) (*http.Response, error) {
+				resp := vedioJSON(200, "bytes")
+				if strings.HasSuffix(r.URL.Path, "frame") {
+					resp.Header.Set("Content-Type", "image/png")
+				} else {
+					resp.Header.Set("Content-Type", "video/mp4")
+				}
+				return resp, nil
+			})}
+			s.process(context.Background(), task)
+			require.Equal(t, "completed", store.saved.State)
+			require.Equal(t, 2, media.saves)
+			data, _ := json.Marshal(store.saved.Public())
+			require.Contains(t, string(data), "last_frame_url")
+			require.NotContains(t, string(data), "private-provider")
+			require.NotContains(t, string(data), "upstream-only")
+			require.Zero(t, up.posts)
+		})
 	}
-	s.http = &http.Client{Transport: vedioDownload(func(r *http.Request) (*http.Response, error) {
-		resp := vedioJSON(200, "bytes")
-		if strings.HasSuffix(r.URL.Path, "frame") {
-			resp.Header.Set("Content-Type", "image/png")
-		} else {
-			resp.Header.Set("Content-Type", "video/mp4")
-		}
-		return resp, nil
-	})}
-	s.process(context.Background(), task)
-	require.Equal(t, "completed", store.saved.State)
-	require.Equal(t, 2, media.saves)
-	data, _ := json.Marshal(store.saved.Public())
-	require.Contains(t, string(data), "last_frame_url")
-	require.NotContains(t, string(data), "private-provider")
-	require.NotContains(t, string(data), "upstream-only")
 }
 
 func TestVedioStudioLastFrameRetriesWithoutRegeneratingOrRecopyingVideo(t *testing.T) {

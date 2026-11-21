@@ -222,6 +222,55 @@ func TestVedioAssetsWaitForReviewThenSubmitOnSameAccount(t *testing.T) {
 	}
 }
 
+func TestVedioAssetsUnwrapProviderResponse(t *testing.T) {
+	s, task, up, _, store, _ := vedioPipeline(t, "video")
+	task.Model = "seedance-2.5-fast"
+	task.Body = map[string]json.RawMessage{"model": json.RawMessage(`"sd_2.5_flash_discount"`), "first_image": json.RawMessage(`"https://our-cdn.example/ref.png"`)}
+	generations := 0
+	up.call = func(req *http.Request) (*http.Response, error) {
+		switch {
+		case strings.HasSuffix(req.URL.Path, "assetUpload"):
+			return vedioJSON(200, `{"code":0,"msg":null,"data":{"assetId":"asset-test","status":"NONE","materialStatus":"PROCESSING"}}`), nil
+		case strings.HasSuffix(req.URL.Path, "assetDetail"):
+			return vedioJSON(200, `{"code":0,"msg":null,"data":{"assetId":"asset-test","status":"ACTIVE","materialStatus":"READY"}}`), nil
+		default:
+			generations++
+			var input map[string]any
+			require.NoError(t, json.NewDecoder(req.Body).Decode(&input))
+			require.Equal(t, "assetId://asset-test", input["first_image"])
+			return vedioJSON(202, `{"id":"generation-once"}`), nil
+		}
+	}
+	s.process(context.Background(), task)
+	require.Equal(t, "preparing", store.saved.State)
+	require.Zero(t, generations)
+	s.process(context.Background(), store.saved)
+	require.Equal(t, "processing", store.saved.State)
+	require.Equal(t, 1, generations)
+}
+
+func TestVedioAssetEnvelopeRejectsErrorsAndInvalidData(t *testing.T) {
+	for _, response := range []string{
+		`{"code":403,"msg":"secret https://private-provider.example","data":{"assetId":"asset-test","status":"ACTIVE"}}`,
+		`{"code":0,"data":null}`,
+		`{"code":0,"data":[]}`,
+		`{"code":"invalid","data":{}}`,
+		`{"code":null,"data":{"assetId":"asset-test","status":"ACTIVE"}}`,
+	} {
+		t.Run(response, func(t *testing.T) {
+			s, _, up, _, _, _ := vedioPipeline(t, "video")
+			up.call = func(req *http.Request) (*http.Response, error) {
+				return vedioJSON(200, response), nil
+			}
+			result, err := s.assetRequest(context.Background(), &Account{Credentials: map[string]any{"base_url": "https://upstream.example", "api_key": "secret"}}, "assetUpload", nil)
+			require.Error(t, err)
+			require.Nil(t, result)
+			require.NotContains(t, err.Error(), "secret")
+			require.NotContains(t, err.Error(), "private-provider")
+		})
+	}
+}
+
 func TestVedioAssetsFailBeforeGenerationAndReleaseHold(t *testing.T) {
 	for _, scenario := range []string{"review-failed", "lost-response", "crashed-upload", "expired-review", "save-failed"} {
 		t.Run(scenario, func(t *testing.T) {
@@ -255,6 +304,7 @@ func TestVedioAssetsFailBeforeGenerationAndReleaseHold(t *testing.T) {
 			s.process(context.Background(), store.saved)
 			require.Equal(t, 0.0, billing.cost)
 			require.Equal(t, "failed", store.saved.State)
+			require.Equal(t, "material_preparation_failed", store.saved.ErrorCode)
 			raw, _ := json.Marshal(store.saved.Public())
 			require.NotContains(t, string(raw), "private-provider")
 		})
@@ -372,7 +422,8 @@ func TestVedioAssetCleanupRetriesUnconfirmedDeletion(t *testing.T) {
 	task.Assets = []VedioAsset{{ID: "asset-test", State: "active"}}
 	cleanup := &vedioAssetCleanupMemory{vedioMemoryStore: store, task: task}
 	s.store = cleanup
-	for _, response := range []string{`{"error":"https://private-provider.example/denied"}`, `{"assetId":"asset-test","status":"DISABLED"}`} {
+	for _, response := range []string{`{"error":"https://private-provider.example/denied"}`, `{"assetId":"asset-test","status":"DISABLED"}`, `{"code":0,"data":{"assetId":"asset-test","status":"DISABLED"}}`} {
+		cleanup.complete = false
 		up.call = func(req *http.Request) (*http.Response, error) {
 			require.True(t, strings.HasSuffix(req.URL.Path, "/asset/seedance2/assetDelete"))
 			return vedioJSON(200, response), nil

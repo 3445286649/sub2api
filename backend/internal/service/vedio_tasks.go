@@ -496,14 +496,17 @@ func (s *VedioService) process(ctx context.Context, t *VedioTask) {
 			}
 			usageErr := json.Unmarshal(response["usage"], &usage)
 			if t.Quote.Tariff.Unit == "token" {
-				// Some video models document only a total counter. It is enough
-				// only when both token directions have the same selling price.
-				// Never replace partial or invalid explicit counters with a total.
-				if usageErr == nil && usage.Input == nil && usage.Output == nil && usage.Total != nil && *usage.Total >= 0 && t.Quote.Tariff.Price == t.Quote.Tariff.OutputPrice {
+				// A total plus output determines an omitted input counter exactly.
+				// A total alone is billable only when both directions cost the same.
+				// Explicit null or malformed counters must still require review.
+				if usageErr == nil && usage.Total != nil && *usage.Total >= 0 {
 					var fields map[string]json.RawMessage
 					_ = json.Unmarshal(response["usage"], &fields)
 					if _, hasInput := fields["input_tokens"]; !hasInput {
-						if _, hasOutput := fields["output_tokens"]; !hasOutput {
+						if usage.Output != nil && *usage.Output >= 0 && *usage.Total >= *usage.Output {
+							input := *usage.Total - *usage.Output
+							usage.Input = &input
+						} else if _, hasOutput := fields["output_tokens"]; !hasOutput && t.Quote.Tariff.Price == t.Quote.Tariff.OutputPrice {
 							zero := 0
 							usage.Input, usage.Output = &zero, usage.Total
 						}
@@ -561,6 +564,9 @@ func (s *VedioService) process(ctx context.Context, t *VedioTask) {
 			}
 			var lastFrame string
 			_ = json.Unmarshal(response["last_frame_url"], &lastFrame)
+			if lastFrame == "" {
+				_ = json.Unmarshal(response["lastFrameUrl"], &lastFrame)
+			}
 			if lastFrame == "" {
 				var content struct {
 					LastFrame string `json:"last_frame_url"`
@@ -801,7 +807,9 @@ func (s *VedioService) settle(ctx context.Context, t *VedioTask, a *Account) {
 	t.State = "completed"
 	if success == 0 {
 		t.State = "failed"
-		t.ErrorCode = "generation_failed"
+		if t.ErrorCode == "" {
+			t.ErrorCode = "generation_failed"
+		}
 	}
 	if s.store.Save(ctx, t, 0) == nil {
 		s.invalidate(ctx, t.UserID)

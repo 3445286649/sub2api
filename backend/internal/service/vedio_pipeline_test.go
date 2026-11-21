@@ -173,6 +173,7 @@ func TestVedioSubmissionFailureAndRecovery(t *testing.T) {
 			if test.state == "settling" {
 				s.process(context.Background(), store.saved)
 				require.Equal(t, "failed", store.saved.State)
+				require.Equal(t, "generation_rejected", store.saved.ErrorCode)
 				require.Zero(t, b.cost)
 			}
 		})
@@ -199,7 +200,7 @@ func TestVedioBillingRetryNeverRegenerates(t *testing.T) {
 }
 
 func TestVedioTokenUsageMustBeConfirmedBeforeDelivery(t *testing.T) {
-	for _, usage := range []string{"", `,"usage":null`, `,"usage":{}`, `,"usage":{"input_tokens":0}`, `,"usage":{"input_tokens":-1,"output_tokens":0}`, `,"usage":{"input_tokens":"10","output_tokens":0}`, `,"usage":{"input_tokens":10000000,"output_tokens":0}`} {
+	for _, usage := range []string{"", `,"usage":null`, `,"usage":{}`, `,"usage":{"input_tokens":0}`, `,"usage":{"input_tokens":-1,"output_tokens":0}`, `,"usage":{"input_tokens":"10","output_tokens":0}`, `,"usage":{"input_tokens":10000000,"output_tokens":0}`, `,"usage":{"total_tokens":10,"output_tokens":11}`, `,"usage":{"total_tokens":10,"output_tokens":-1}`, `,"usage":{"total_tokens":10,"output_tokens":10,"input_tokens":null}`} {
 		t.Run(usage, func(t *testing.T) {
 			s, task, up, b, store, media := vedioPipeline(t, "video")
 			var err error
@@ -227,6 +228,36 @@ func TestVedioTokenUsageMustBeConfirmedBeforeDelivery(t *testing.T) {
 			require.Equal(t, 1, media.saves)
 			require.Zero(t, up.posts)
 		})
+	}
+}
+
+func TestVedioTokenUsageDerivesMissingInputFromTotal(t *testing.T) {
+	for _, tc := range []struct {
+		total, output, input int
+		cost                 float64
+	}{
+		{87850, 87850, 0, .1757},
+		{1500000, 1000000, 500000, 2.5},
+	} {
+		s, task, up, billing, store, media := vedioPipeline(t, "video")
+		var err error
+		task.Quote, err = QuoteVedio([]VedioPrice{{Unit: "token", Price: 1, OutputPrice: 2, MaxCost: 5}}, "720p", 5, 1, false, "", 1)
+		require.NoError(t, err)
+		task.State = "processing"
+		task.Items = []VedioItem{{UpstreamID: "video-original", State: "processing"}}
+		up.call = func(*http.Request) (*http.Response, error) {
+			body, err := json.Marshal(map[string]any{"status": "completed", "video_url": "https://private-provider.example/video.mp4", "usage": map[string]int{"total_tokens": tc.total, "output_tokens": tc.output}})
+			require.NoError(t, err)
+			return vedioJSON(200, string(body)), nil
+		}
+		s.process(context.Background(), task)
+		require.Equal(t, "completed", store.saved.State)
+		require.Equal(t, tc.input, store.saved.Items[0].InputTokens)
+		require.Equal(t, tc.output, store.saved.Items[0].OutputTokens)
+		require.True(t, store.saved.Items[0].UsageKnown)
+		require.InDelta(t, tc.cost, billing.cost, 1e-8)
+		require.Equal(t, 1, media.saves)
+		require.Zero(t, up.posts)
 	}
 }
 
