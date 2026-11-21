@@ -70,6 +70,7 @@ const DataTableStub = defineComponent({
     <div>
       <template v-if="!loading"><div v-for="row in data" :key="row.id" :data-account-name="row.name">
         <slot name="cell-groups" :row="row" />
+        <slot name="cell-usage" :row="row" />
         <slot name="cell-actions" :row="row" />
       </div></template>
     </div>
@@ -178,6 +179,52 @@ describe('admin AccountsView lite account list', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks()
+  })
+
+  it.each([
+    ['anthropic', 'oauth'], ['anthropic', 'setup-token'], ['gemini', 'oauth']
+  ])('updates %s %s usage snapshots while preserving mounted rows', async (platform, type) => {
+    vi.useFakeTimers()
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+    localStorage.setItem('account-auto-refresh', JSON.stringify({ enabled: true, interval_seconds: 5 }))
+    const account = { ...listRow, platform, type }
+    listAccounts.mockResolvedValue({ items: [account], total: 1, page: 1, page_size: 20, pages: 1 })
+    const wrapper = mountView()
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(1)
+    await flushPromises()
+    const row = wrapper.get('[data-account-name]').element
+
+    const next = { ...account, extra: { session_window_utilization: 0.44, passive_usage_7d_utilization: 0.54 }, last_used_at: platform === 'gemini' ? '2026-11-16T10:00:00Z' : null }
+    listWithEtag.mockResolvedValue({ notModified: false, etag: 'new', data: { items: [next], total: 1, pages: 1 } })
+    await vi.advanceTimersByTimeAsync(6000)
+    await flushPromises()
+    const cell = wrapper.findComponent({ name: 'AccountUsageCell' })
+    expect(cell.props('account').last_used_at).toBe(next.last_used_at)
+    expect(cell.props('account').extra.passive_usage_7d_utilization).toBe(0.54)
+    expect(wrapper.get('[data-account-name]').element).toBe(row)
+    const snapshot = cell.props('account')
+
+    listWithEtag.mockResolvedValue({ notModified: false, etag: 'unrelated', data: { items: [{ ...next, extra: { ...next.extra, unrelated: true } }], total: 1, pages: 1 } })
+    await vi.advanceTimersByTimeAsync(6000)
+    await flushPromises()
+    expect(cell.props('account')).toBe(snapshot)
+    wrapper.unmount()
+  })
+
+  it('warns on repeated token refreshes without blocking the refresh', async () => {
+    refreshCredentials.mockResolvedValue({ account: fullAccount })
+    const wrapper = mountView()
+    await flushPromises()
+    const menu = wrapper.findComponent(AccountActionMenu)
+    menu.vm.$emit('refresh-token', listRow)
+    await flushPromises()
+    expect(showWarning).not.toHaveBeenCalled()
+    menu.vm.$emit('refresh-token', listRow)
+    await flushPromises()
+    expect(showWarning).toHaveBeenCalledWith('admin.accounts.refreshTokenFrequentWarning')
+    expect(refreshCredentials).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
   })
 
   it('keeps lite=1 on the initial list request', async () => {

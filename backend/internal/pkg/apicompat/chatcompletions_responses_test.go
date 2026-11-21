@@ -2011,6 +2011,25 @@ func TestBufferedResponseAccumulator_ToolCallDoneOnlyArguments(t *testing.T) {
 	assert.JSONEq(t, `{"file_path":"/tmp/a.py","old_string":"a = 1","new_string":"a = 2"}`, output[0].Arguments)
 }
 
+func TestBufferedResponseAccumulator_ToolSearchAndFunctionDoneArguments(t *testing.T) {
+	acc := NewBufferedResponseAccumulator()
+	for _, raw := range []string{
+		`{"type":"response.output_item.added","output_index":0,"item":{"type":"function_call","call_id":"call_function","name":"lookup"}}`,
+		`{"type":"response.output_item.done","output_index":0,"item":{"type":"function_call","call_id":"call_function","name":"lookup","arguments":"{\"id\":42}"}}`,
+		`{"type":"response.output_item.done","output_index":1,"item":{"type":"tool_search_call","call_id":"call_search","execution":"client","status":"completed","arguments":{"query":"docs","max_results":5}}}`,
+	} {
+		var event ResponsesStreamEvent
+		require.NoError(t, json.Unmarshal([]byte(raw), &event))
+		acc.ProcessEvent(&event)
+	}
+	out := acc.BuildOutput()
+	require.Len(t, out, 2)
+	require.Equal(t, "function_call", out[0].Type)
+	require.JSONEq(t, `{"id":42}`, out[0].Arguments)
+	require.Equal(t, "tool_search_call", out[1].Type)
+	require.Equal(t, "call_search", out[1].CallID)
+}
+
 func TestBufferedResponseAccumulator_ToolCallOutputItemDoneOnlyArguments(t *testing.T) {
 	acc := NewBufferedResponseAccumulator()
 

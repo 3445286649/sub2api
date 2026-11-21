@@ -56,6 +56,7 @@ func TestEveryGatewayPOSTRouteIsClassifiedForPromptAuditCoverage(t *testing.T) {
 		"/x_search":                 {"gateway_web_search.go"},
 	}
 	excluded := map[string]string{
+		"/media/tasks/lookup":        "owned task lookup by idempotency key only; no model request or prompt submission",
 		"/media/materials":           "binary material storage only; prompts are audited on generation submission",
 		"/media/quote":               "price quotation only; it does not submit a model request",
 		"/messages/count_tokens":     "tokenization only; it does not execute a model request",
