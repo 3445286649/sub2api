@@ -5,6 +5,7 @@ import (
 	"math"
 	"testing"
 
+	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/stretchr/testify/require"
 )
 
@@ -27,7 +28,9 @@ func TestVedioOfficialReferencePriceValidation(t *testing.T) {
 		for _, n := range []string{"-1", "0"} {
 			var prices []VedioPrice
 			require.NoError(t, json.Unmarshal([]byte(`[{"unit":"token","price":0,"max_cost":1,"`+field+`":`+n+`}]`), &prices))
-			require.Error(t, ValidateVedioPrices(prices), field+"="+n)
+			err := ValidateVedioPrices(prices)
+			require.Error(t, err, field+"="+n)
+			require.True(t, infraerrors.IsBadRequest(err), "invalid admin reference prices must be a 400 error")
 		}
 	}
 	require.Error(t, ValidateVedioPrices([]VedioPrice{{Unit: "request", Price: 1, OfficialOutputPrice: float64Ptr(2)}}))

@@ -3,6 +3,8 @@ package service
 import (
 	"fmt"
 	"math"
+
+	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 )
 
 // VedioPrice is a public selling tariff. Provider IDs and costs never belong here.
@@ -37,11 +39,11 @@ func ValidateVedioPrices(prices []VedioPrice) error {
 	for _, p := range prices {
 		for _, reference := range []*float64{p.OfficialPrice, p.OfficialOutputPrice} {
 			if reference != nil && (*reference <= 0 || math.IsNaN(*reference) || math.IsInf(*reference, 0)) {
-				return fmt.Errorf("official media reference prices must be finite and positive")
+				return infraerrors.BadRequest("INVALID_MEDIA_REFERENCE_PRICE", "official media reference prices must be finite and positive")
 			}
 		}
 		if p.Unit != "token" && p.OfficialOutputPrice != nil {
-			return fmt.Errorf("official output reference price requires token billing")
+			return infraerrors.BadRequest("INVALID_MEDIA_REFERENCE_PRICE", "official output reference price requires token billing")
 		}
 		for _, n := range []float64{p.Price, p.OutputPrice, p.MaxCost, p.ReservePerSecond} {
 			if n < 0 || math.IsNaN(n) || math.IsInf(n, 0) {
