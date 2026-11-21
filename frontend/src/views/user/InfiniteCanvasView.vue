@@ -1,10 +1,10 @@
 <template>
-  <AppLayout full-height hide-header>
-    <section class="relative h-full min-h-0 overflow-hidden bg-gray-50 dark:bg-dark-950" :aria-label="t('infiniteCanvas.title')">
+  <AppLayout full-height hide-header :full-screen="studio">
+    <section class="relative h-full min-h-0 overflow-hidden bg-gray-50 dark:bg-dark-950" :aria-label="pageTitle">
       <div v-if="!connected" class="flex h-full items-center justify-center overflow-auto p-6">
         <div class="max-w-md space-y-4 text-center" role="status">
           <Icon name="grid" size="xl" class="mx-auto text-gray-400" />
-          <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{{ t('infiniteCanvas.title') }}</h2>
+          <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{{ pageTitle }}</h2>
           <p v-if="!enabled">{{ t('infiniteCanvas.disabled') }}</p>
           <p v-else-if="error" role="alert" class="text-sm text-red-600 dark:text-red-400">{{ t(`infiniteCanvas.${error}`) }}</p>
           <p v-else class="text-sm text-gray-500 dark:text-gray-400">{{ t(embedUrl || loading ? 'infiniteCanvas.connecting' : 'infiniteCanvas.description') }}</p>
@@ -18,7 +18,7 @@
         ref="frame"
         :key="sessionId"
         :src="embedUrl"
-        :title="t('infiniteCanvas.title')"
+        :title="pageTitle"
         class="absolute inset-0 h-full w-full border-0"
         :class="{ invisible: !connected }"
         :aria-hidden="!connected"
@@ -27,7 +27,9 @@
         sandbox="allow-scripts allow-same-origin allow-downloads"
         allow="clipboard-write; fullscreen"
       />
+      <RouterLink v-if="studio" to="/dashboard" class="btn btn-secondary absolute bottom-4 left-4 z-10 shadow-sm" data-testid="studio-return">{{ t('infiniteCanvas.returnToSite') }}</RouterLink>
       <button
+        v-if="!studio"
         type="button"
         class="btn btn-secondary absolute bottom-4 left-4 z-10 shadow-sm lg:hidden"
         :aria-label="t('common.toggleMenu')"
@@ -56,7 +58,7 @@
             <option v-for="key in keys" :key="key.id" :value="String(key.id)">{{ keyLabel(key.id) }}</option>
           </select>
         </div>
-        <fieldset v-for="role in CANVAS_CAPABILITIES" :key="role" class="min-w-0 space-y-2 rounded-xl border border-gray-200 p-3 dark:border-dark-700">
+        <fieldset v-for="role in capabilities" :key="role" class="min-w-0 space-y-2 rounded-xl border border-gray-200 p-3 dark:border-dark-700">
           <legend class="px-1 text-sm font-semibold">{{ t(`infiniteCanvas.${role}`) }}</legend>
           <div v-for="(id, index) in draft[role]" :key="id" class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 text-sm">
             <button type="button" :aria-label="t('infiniteCanvas.setDefault')" :disabled="connecting" :class="index === 0 ? 'text-primary-600' : 'text-gray-400'" @click="makeDefault(role, id)">{{ index === 0 ? '●' : '○' }}</button>
@@ -73,7 +75,7 @@
         <details class="text-sm">
           <summary class="cursor-pointer text-primary-600">{{ t('infiniteCanvas.pasteKey') }}</summary>
           <div class="mt-2 flex flex-wrap gap-2">
-            <select v-model="pasteRole" class="input" :aria-label="t('infiniteCanvas.keyPurpose')"><option v-for="role in CANVAS_CAPABILITIES" :key="role" :value="role">{{ t(`infiniteCanvas.${role}`) }}</option></select>
+            <select v-model="pasteRole" class="input" :aria-label="t('infiniteCanvas.keyPurpose')"><option v-for="role in capabilities" :key="role" :value="role">{{ t(`infiniteCanvas.${role}`) }}</option></select>
             <input v-model="pastedKey" type="password" autocomplete="off" class="input min-w-0 flex-1" :aria-label="t('infiniteCanvas.pasteKey')" />
             <button type="button" class="btn btn-secondary" :disabled="loading || connecting || !pastedKey.trim()" @click="addPastedKey">{{ t('infiniteCanvas.add') }}</button>
           </div>
@@ -109,10 +111,14 @@ import { keysAPI } from '@/api/keys'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { resolveFeatureFlag, FeatureFlags } from '@/utils/featureFlags'
-import { CANVAS_CAPABILITIES, emptyCanvasSelection, parseCanvasSelection, type CanvasSelection, type CanvasCapability, CANVAS_SETTINGS_REFRESH_MS, CANVAS_CONNECT_TIMEOUT_MS, canvasMessage, canvasURL, isCanvasKeyAvailable, isCanvasMessage } from '@/utils/infiniteCanvas'
+import { CANVAS_CAPABILITIES, STUDIO_CAPABILITIES, CANVAS_PROTOCOL_VERSION, STUDIO_PROTOCOL_VERSION, emptyCanvasSelection, parseCanvasSelection, studioEntry, type CanvasSelection, type CanvasCapability, CANVAS_SETTINGS_REFRESH_MS, CANVAS_CONNECT_TIMEOUT_MS, canvasMessage, canvasURL, isCanvasKeyAvailable, isCanvasKeyValid, isCanvasRoleSupported, isCanvasMessage } from '@/utils/infiniteCanvas'
 import type { ApiKey } from '@/types'
 
+const props = withDefaults(defineProps<{ studio?: boolean; entry?: Record<string, unknown> }>(), { studio: false })
+const capabilities = computed(() => props.studio ? STUDIO_CAPABILITIES : CANVAS_CAPABILITIES)
+const protocolVersion = computed(() => props.studio ? STUDIO_PROTOCOL_VERSION : CANVAS_PROTOCOL_VERSION)
 const { t, locale } = useI18n()
+const pageTitle = computed(() => t(props.studio ? 'infiniteCanvas.studioTitle' : 'infiniteCanvas.title'))
 const app = useAppStore()
 const auth = useAuthStore()
 const enabled = computed(() => auth.isAuthenticated && resolveFeatureFlag(app.cachedPublicSettings, FeatureFlags.infiniteCanvas))
@@ -142,14 +148,15 @@ let checking: Promise<boolean> | null = null
 let revalidating = false
 let initializing = false
 let initSent = false
+let activeConfig = ''
 
-function hasSelection(value: CanvasSelection) { return CANVAS_CAPABILITIES.some(role => value[role].length > 0) }
+function hasSelection(value: CanvasSelection) { return capabilities.value.some(role => value[role].length > 0) }
 function keyLabel(id: number) {
   const key = keys.value.find(item => item.id === id)
-  return key ? [key.name, key.group?.name, `#${id}`].filter(Boolean).join(' · ') : `#${id}`
+  return key ? [key.name, key.group?.name, `#${id}`, !isCanvasKeyAvailable(key, auth.user?.id || 0) ? t('infiniteCanvas.readOnly') : ''].filter(Boolean).join(' · ') : `#${id}`
 }
 function availableKeys(role: CanvasCapability) {
-  return keys.value.filter(key => isCanvasKeyAvailable(key, auth.user?.id || 0, role) && !draft.value[role].includes(key.id))
+  return keys.value.filter(key => isCanvasKeyValid(key, auth.user?.id || 0) && isCanvasRoleSupported(key, role) && !draft.value[role].includes(key.id))
 }
 function addKey(role: CanvasCapability, event: Event) {
   const select = event.target as HTMLSelectElement
@@ -160,14 +167,13 @@ function addKey(role: CanvasCapability, event: Event) {
 function useSharedKey(event: Event) {
   const select = event.target as HTMLSelectElement
   const id = Number(select.value)
-  if (CANVAS_CAPABILITIES.every(role => keys.value.some(key => key.id === id && isCanvasKeyAvailable(key, auth.user?.id || 0, role)))) {
-    for (const role of CANVAS_CAPABILITIES) draft.value[role] = [id, ...draft.value[role].filter(value => value !== id)]
-  }
+  const key = keys.value.find(key => key.id === id && isCanvasKeyValid(key, auth.user?.id || 0))
+  if (key) for (const role of capabilities.value.filter(role => isCanvasRoleSupported(key, role))) draft.value[role] = [id, ...draft.value[role].filter(value => value !== id)]
   select.value = ''
 }
 function makeDefault(role: CanvasCapability, id: number) { draft.value[role] = [id, ...draft.value[role].filter(value => value !== id)] }
 function addPastedKey() {
-  const key = keys.value.find(item => item.key === pastedKey.value.trim() && isCanvasKeyAvailable(item, auth.user?.id || 0, pasteRole.value))
+  const key = keys.value.find(item => item.key === pastedKey.value.trim() && isCanvasKeyValid(item, auth.user?.id || 0) && isCanvasRoleSupported(item, pasteRole.value))
   pastedKey.value = ''
   if (!key) { error.value = 'invalidPastedKey'; return }
   if (!draft.value[pasteRole.value].includes(key.id)) draft.value[pasteRole.value].push(key.id)
@@ -176,39 +182,45 @@ function addPastedKey() {
 function rememberSelection(selection: CanvasSelection | null, userId = auth.user?.id) {
   if (!userId) return
   try {
-    const name = `sub2api.canvas.connections.${userId}`
+    const name = `sub2api.${props.studio ? 'studio' : 'canvas'}.connections.${userId}`
     if (selection === null) {
       localStorage.removeItem(name)
       localStorage.removeItem(`sub2api.canvas.key.${userId}`)
-    } else localStorage.setItem(name, JSON.stringify({ selection, legacyImageKeyId }))
+    } else {
+      const saved = props.studio ? selection : Object.fromEntries(CANVAS_CAPABILITIES.map(role => [role, selection[role]]))
+      localStorage.setItem(name, JSON.stringify({ selection: saved, legacyImageKeyId }))
+    }
   } catch { /* Runtime connections still work without storage. */ }
 }
 function recalledSelection(): CanvasSelection {
   try {
-    const saved = localStorage.getItem(`sub2api.canvas.connections.${auth.user?.id}`)
+    const saved = localStorage.getItem(`sub2api.${props.studio ? 'studio' : 'canvas'}.connections.${auth.user?.id}`)
+      || (props.studio ? localStorage.getItem(`sub2api.canvas.connections.${auth.user?.id}`) : null)
     if (saved) {
       const parsed = JSON.parse(saved)
       legacyImageKeyId = Number.isSafeInteger(parsed.legacyImageKeyId) && parsed.legacyImageKeyId > 0 ? parsed.legacyImageKeyId : undefined
       return parseCanvasSelection(parsed.selection) || emptyCanvasSelection()
     }
     const id = Number(localStorage.getItem(`sub2api.canvas.key.${auth.user?.id}`))
-    if (Number.isSafeInteger(id) && id > 0) { legacyImageKeyId = id; return { image: [id], text: [], video: [] } }
+    if (Number.isSafeInteger(id) && id > 0) { legacyImageKeyId = id; return { ...emptyCanvasSelection(), image: [id] } }
   } catch { /* Ignore invalid preferences. */ }
   return emptyCanvasSelection()
 }
 async function validatedConfig(selection: CanvasSelection) {
   const userId = auth.user!.id
-  const ids = [...new Set(CANVAS_CAPABILITIES.flatMap(role => selection[role]))]
+  const ids = [...new Set(capabilities.value.flatMap(role => selection[role]))]
   const found = await Promise.all(ids.map(id => keysAPI.getById(id)))
   if (found.some((key, i) => key.id !== ids[i])) throw new Error('Key mismatch')
-  const connections = CANVAS_CAPABILITIES.flatMap(capability => selection[capability].map(id => {
+  const connections = capabilities.value.flatMap(capability => selection[capability].map(id => {
     const key = found.find(item => item.id === id)!
-    if (!isCanvasKeyAvailable(key, userId, capability)) throw new Error('Key unavailable')
+    if (!isCanvasKeyValid(key, userId)) throw new Error('Key unavailable')
     return { id: `${capability}-${id}`, apiKeyId: id, apiKey: key.key, capability,
-      platform: key.group?.platform || 'openai', name: keyLabel(id) }
+      platform: key.group?.platform || 'openai', name: keyLabel(id),
+      ...(props.studio ? { groupId: key.group_id ?? undefined, generationAllowed: isCanvasKeyAvailable(key, userId, capability) && isCanvasRoleSupported(key, capability) } : {}) }
   }))
   return { userScope: String(userId), baseUrl: window.location.origin, connections, legacyImageKeyId,
-    locale: locale.value, theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light' }
+    locale: locale.value, theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+    ...(props.studio ? { entry: studioEntry(props.entry || {}) } : {}) }
 }
 
 function disconnect() {
@@ -217,7 +229,7 @@ function disconnect() {
   request?.abort()
   request = null
   clearTimeout(connectTimer)
-  frame.value?.contentWindow?.postMessage(canvasMessage('DISPOSE', sessionId.value), window.location.origin)
+  frame.value?.contentWindow?.postMessage(canvasMessage('DISPOSE', sessionId.value, protocolVersion.value), window.location.origin)
   embedUrl.value = ''
   sessionId.value = ''
   active.value = emptyCanvasSelection()
@@ -226,6 +238,7 @@ function disconnect() {
   connected.value = false
   initializing = false
   initSent = false
+  activeConfig = ''
   connecting.value = false
   loading.value = false
 }
@@ -272,7 +285,7 @@ async function loadKeys() {
     while (true) {
       const result = await keysAPI.list(page, 100, { status: 'active' }, { signal: controller.signal })
       if (disposed || controller.signal.aborted || current !== generation || userId !== auth.user?.id) return
-      found.push(...result.items.filter(key => CANVAS_CAPABILITIES.some(role => isCanvasKeyAvailable(key, userId, role))))
+      found.push(...result.items.filter(key => isCanvasKeyValid(key, userId)))
       if (page * (result.page_size || 100) >= result.total || result.items.length === 0) break
       page++
     }
@@ -312,13 +325,14 @@ async function connectSelection(selection: CanvasSelection): Promise<boolean> {
     if (disposed || attempt !== selectionRequest || current !== generation || userId !== auth.user?.id || token !== auth.token || !enabled.value) return false
     if (connected.value && frame.value?.contentWindow) {
       pending = { revision: ++revision, selection }
-      frame.value.contentWindow.postMessage({ ...canvasMessage('UPDATE', sessionId.value), revision, config }, window.location.origin)
+      frame.value.contentWindow.postMessage({ ...canvasMessage('UPDATE', sessionId.value, protocolVersion.value), revision, config }, window.location.origin)
+      activeConfig = JSON.stringify(config)
     } else {
       disconnect()
       active.value = selection
       revision = 1
       sessionId.value = crypto.randomUUID()
-      embedUrl.value = canvasURL(window.location.origin)
+      embedUrl.value = props.studio ? canvasURL(window.location.origin, import.meta.env.VITE_STUDIO_CANVAS_PATH || '/canvas/studio/') : canvasURL(window.location.origin)
       settingsOpen.value = false
     }
     clearTimeout(connectTimer)
@@ -348,7 +362,7 @@ async function receive(event: MessageEvent) {
   const target = frame.value?.contentWindow
   const origin = window.location.origin
   if (!embedUrl.value || !target || !sessionId.value) return
-  if (isCanvasMessage(event, target, origin, 'ACK', sessionId.value)) {
+  if (isCanvasMessage(event, target, origin, 'ACK', sessionId.value, protocolVersion.value)) {
     if (!enabled.value || event.data.revision !== revision) return
     if (pending && pending.revision === revision) {
       active.value = pending.selection
@@ -362,12 +376,12 @@ async function receive(event: MessageEvent) {
     clearTimeout(connectTimer)
     return
   }
-  if (isCanvasMessage(event, target, origin, 'ERROR', sessionId.value)) {
+  if (isCanvasMessage(event, target, origin, 'ERROR', sessionId.value, protocolVersion.value)) {
     disconnect()
     error.value = 'setupFailed'
     return
   }
-  if (!isCanvasMessage(event, target, origin, 'READY') || initializing || initSent) return
+  if (!isCanvasMessage(event, target, origin, 'READY', undefined, protocolVersion.value) || initializing || initSent) return
   initializing = true
   const current = generation
   const session = sessionId.value
@@ -376,7 +390,8 @@ async function receive(event: MessageEvent) {
     if (!userId || !await checkAccess()) return
     const config = await validatedConfig(active.value)
     if (disposed || current !== generation || session !== sessionId.value || userId !== auth.user?.id || !enabled.value) return
-    target.postMessage({ ...canvasMessage('INIT', session), revision, config }, origin)
+    target.postMessage({ ...canvasMessage('INIT', session, protocolVersion.value), revision, config }, origin)
+    activeConfig = JSON.stringify(config)
     initSent = true
   } catch {
     if (current === generation && !disposed) {
@@ -405,8 +420,15 @@ async function onFocus() {
   const userId = auth.user?.id
   try {
     if (!await checkAccess() || !hasSelection(active.value) || !userId || current !== generation || pending) return
-    await validatedConfig(active.value)
+    const config = await validatedConfig(active.value)
     if (current !== generation || disposed) return
+    if (props.studio && connected.value && frame.value?.contentWindow && activeConfig !== JSON.stringify(config)) {
+      pending = { revision: ++revision, selection: structuredClone(JSON.parse(JSON.stringify(active.value))) }
+      frame.value.contentWindow.postMessage({ ...canvasMessage('UPDATE', sessionId.value, protocolVersion.value), revision, config }, window.location.origin)
+      activeConfig = JSON.stringify(config)
+      clearTimeout(connectTimer)
+      connectTimer = setTimeout(() => { disconnect(); error.value = 'notReady' }, CANVAS_CONNECT_TIMEOUT_MS)
+    }
   } catch {
     if (current === generation && !disposed) {
       rememberSelection(null, userId)
@@ -416,6 +438,8 @@ async function onFocus() {
   } finally { revalidating = false }
 }
 watch([() => auth.user?.id, () => auth.token, () => enabled.value], invalidateAccess)
+watch(() => props.studio, () => { disconnect(); void restore() })
+watch(() => props.entry, () => { if (connected.value) void onFocus() }, { deep: true })
 onMounted(() => {
   window.addEventListener('message', receive)
   window.addEventListener('storage', onStorage)

@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import type { ApiKey } from '@/types'
-import { canvasURL, isCanvasKeyAvailable, isCanvasMessage, CANVAS_PROTOCOL, CANVAS_PROTOCOL_VERSION } from '../infiniteCanvas'
+import { canvasURL, isCanvasKeyAvailable, isCanvasKeyValid, isCanvasRoleSupported, studioEntry, parseCanvasSelection, isCanvasMessage, CANVAS_PROTOCOL, CANVAS_PROTOCOL_VERSION } from '../infiniteCanvas'
 
 const key = { user_id: 1, status: 'active', key: 'fixture', quota: 10, quota_used: 0,
   expires_at: null, group: { platform: 'openai', allow_image_generation: true } } as ApiKey
 
 describe('canvas access boundaries', () => {
+  it('separates generation quota from read-only recovery and does not import URL credentials', () => {
+    const exhausted = { ...key, quota_used: 10 }
+    expect(isCanvasKeyValid(exhausted, 1)).toBe(true)
+    expect(isCanvasKeyAvailable(exhausted, 1)).toBe(false)
+    expect(isCanvasRoleSupported({ ...key, group: { ...key.group, platform: 'vedio' } } as ApiKey, 'text')).toBe(false)
+    expect(studioEntry({ view: 'video', project: 'abc-123', apiKey: 'secret' })).toEqual({ view: 'video', projectId: 'abc-123' })
+    expect(studioEntry({ view: 'https://other.test', project: '../admin' })).toEqual({ view: 'canvas' })
+    expect(parseCanvasSelection({ image: [1], text: [], video: [] })).toEqual({ image: [1], text: [], video: [], audio: [] })
+    expect(parseCanvasSelection({ image: [], text: [], video: [], audio: ['secret'] })).toBeNull()
+  })
   it('requires an owned, active key with available quota', () => {
     expect(isCanvasKeyAvailable(key, 1)).toBe(true)
     for (const candidate of [

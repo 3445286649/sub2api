@@ -26,6 +26,7 @@ ARG VITE_API_BASE_URL=/api/v1
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 
 WORKDIR /app/frontend
+ENV NODE_OPTIONS=--max-old-space-size=3072
 
 # Install pnpm (exactly pinned to match deploy/Dockerfile and CI builds)
 RUN corepack enable && corepack prepare pnpm@9.15.9 --activate

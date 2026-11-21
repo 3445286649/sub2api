@@ -45,6 +45,8 @@ export interface PlazaTimePricing {
 }
 
 export interface PlazaModel {
+	/** Video 模型与 /v1/models 共享已核实的版本分类。 */
+	presentation?: MediaPresentation
   name: string
   platform: string
   /** 实收口径的展示定价：档位可提供绝对单价或相对基础价倍率；均为标准时段价。 */
@@ -54,6 +56,18 @@ export interface PlazaModel {
   long_context_basis?: PlazaLongContextBasis
   /** 仅配置了分时倍率的模型返回。 */
   time_pricing?: PlazaTimePricing
+}
+
+export interface MediaPresentation {
+  vendor: string
+  series: string
+  edition?: {
+    key: string
+    badge: 'full' | 'special' | 'relay' | 'relaySpecial'
+    special: boolean
+    official_result: boolean
+    face_reference?: boolean
+  }
 }
 
 export interface ModelPlazaGroup {

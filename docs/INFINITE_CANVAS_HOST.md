@@ -1,11 +1,17 @@
 # Infinite Canvas host integration
 
-The Sub2API host and the separately built canvas use protocol v2. Deploy the matching pair; pin `VITE_INFINITE_CANVAS_PATH` to an immutable release path when building the Docker image. Preserve earlier static releases for already open v1 pages and rollback.
+The existing `/infinite-canvas` host and its separately built canvas retain protocol v2. Deploy the matching pair; pin `VITE_INFINITE_CANVAS_PATH` to an immutable release path when building the Docker image. Preserve earlier static releases for already open pages and rollback.
+
+## Creation Studio v3
+
+`/studio` adds a full-screen host using protocol v3 and image/text/video/audio connections. Build its separate canvas deployment with `VITE_STUDIO_CANVAS_PATH` (default `/canvas/studio/`); both canvas paths must remain on the current origin below `/canvas/`. The sidebar now opens this new entry. Deploy the v3 canvas together with the new host before releasing that entry to users. The v2 URL and static path remain available for rollback.
+
+The exact message contract, model capabilities, quote confirmation, recovery APIs, result download and security requirements are in [STUDIO_CANVAS_CONTRACT.md](STUDIO_CANVAS_CONTRACT.md). `/studio` shares existing login and `infinite_canvas_enabled`; there is no second account system or automatic cloud project synchronization. Only Key IDs are persisted. Active, unexpired keys remain connectable after quota exhaustion so existing tasks can be recovered; v3 sends a `generationAllowed` hint and the gateway remains authoritative.
 
 ## Multi-connection release
 
 - Connection settings offer image, text and video sections. Each accepts multiple owned keys, with the first as default. Pasted keys must match an eligible key from the authenticated user's paginated key list. Removing a connection does not delete the key.
-- Any owned, active, unexpired, non-exhausted Key can be assigned to image, text, or video; one Key can fill all three roles. The gateway still enforces the selected model, group, account capability, and billing. Existing separate Key choices remain available.
+- Owned, active, unexpired Keys can be assigned to supported roles; a Video-platform Key cannot be newly assigned to text, and image requires group image permission. Other platform capability discovery remains the canvas's responsibility. The gateway still enforces the selected model, group, account capability, and billing. Existing separate Key choices remain available.
 - Store only `{selection: {image: number[], text: number[], video: number[]}, legacyImageKeyId?}` under `sub2api.canvas.connections.<userId>`. Migrate the old image ID from `sub2api.canvas.key.<userId>` without assigning any text/video key. Existing project and media databases are unchanged.
 - INIT and UPDATE contain `revision` and `config: {userScope, baseUrl, locale, theme, legacyImageKeyId?, connections}`. Each connection is `{id: '<capability>-<keyId>', apiKeyId, apiKey, name, capability, platform}`. Exact origin, source, session, revision and ownership are checked. Persist accepted choices only after matching ACK. UPDATE preserves the iframe and in-flight work.
 - Canvas requests bind to the node's connection/model. No default credential substitution is permitted. Credentials stay in runtime memory; exports/stores contain no key. Removed credentials remain in memory only for already bound tasks until session disposal. The backend continues to enforce revocation, permissions, quota and task ownership on every request.

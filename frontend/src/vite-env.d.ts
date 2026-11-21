@@ -2,6 +2,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_INFINITE_CANVAS_PATH?: string
+  readonly VITE_STUDIO_CANVAS_PATH?: string
   readonly VITE_API_BASE_URL: string
   readonly BASE_URL: string
 }

@@ -368,10 +368,16 @@ func isOpenAIVideoTaskRead(method, path string) bool {
 }
 
 func isVedioTaskRead(method, path string) bool {
+	path = strings.TrimPrefix(path, "/v1")
+	if path == "/media/tasks/lookup" {
+		return method == http.MethodPost
+	}
+	if path == "/media/tasks" {
+		return method == http.MethodGet
+	}
 	if method != http.MethodGet {
 		return false
 	}
-	path = strings.TrimPrefix(path, "/v1")
 	for _, prefix := range []string{"/media/tasks/vedio_", "/music/tasks/vedio_", "/images/tasks/vedio_", "/videos/vedio_"} {
 		if strings.HasPrefix(path, prefix) {
 			return true

@@ -249,8 +249,29 @@ func (s *ImageStorageSettingService) TestConnection(ctx context.Context, in Imag
 	if !cfg.IsConfigured() {
 		return ErrImageStorageIncomplete
 	}
-	if _, err := s.factory(ctx, cfg); err != nil {
+	storage, err := s.factory(ctx, cfg)
+	if err != nil {
 		return err
+	}
+	deleter, ok := storage.(materialObjectDeleter)
+	if !ok {
+		return errors.New("S3 connection test requires temporary-object deletion support")
+	}
+	var random [16]byte
+	if _, err := rand.Read(random[:]); err != nil {
+		return fmt.Errorf("create S3 connection test key: %w", err)
+	}
+	key := strings.TrimRight(cfg.Prefix, "/") + "/connection-tests/" + hex.EncodeToString(random[:])
+	url, err := storage.Save(ctx, key, "application/octet-stream", []byte("sub2api object storage write test"))
+	if err != nil {
+		return fmt.Errorf("S3 object write test failed: %w", err)
+	}
+	if !isPublicVideoReferenceURL(url) {
+		_ = deleter.Delete(ctx, key)
+		return errors.New("S3 object write test returned an invalid public or presigned URL")
+	}
+	if err := deleter.Delete(ctx, key); err != nil {
+		return fmt.Errorf("S3 object write test succeeded but cleanup failed: %w", err)
 	}
 	return nil
 }

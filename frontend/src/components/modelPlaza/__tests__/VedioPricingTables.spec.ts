@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import zh from '@/i18n/locales/zh'
-import type { PlazaModel } from '@/api/modelPlaza'
+import type { PlazaModel, MediaPresentation } from '@/api/modelPlaza'
 import type { VedioPrice } from '@/api/admin/channels'
 import VedioPricingTables from '../VedioPricingTables.vue'
 
-function model(name: string, prices: VedioPrice[]): PlazaModel {
+function model(name: string, prices: VedioPrice[], edition?: MediaPresentation['edition']): PlazaModel {
   return {
     name, platform: 'vedio', official_pricing: null,
+    ...(edition ? { presentation: { vendor: '字节跳动', series: 'Seedance', edition } } : {}),
     pricing: {
       billing_mode: 'request', media_prices: prices, intervals: [],
       input_price: null, output_price: null, cache_write_price: null, cache_read_price: null,
@@ -33,10 +34,18 @@ describe('Vedio pricing tables for users', () => {
       { names: ['seedance-2.0', 'seedance-2.0-fast', 'seedance-2.0-mini'], title: 'Seedance 2.0 · 官方折扣版', badge: '官方满血版', result: '返回官方结果链接', unit: 'token' as const },
       { names: ['seedance-2.0-value', 'seedance-2.0-fast-value', 'seedance-2.0-mini-value'], title: 'Seedance 2.0 · 官方特价版', badge: '官方特价版', result: '不返回官方结果链接', unit: 'second' as const }
     ]
-    const wrapper = mountModels(groups.flatMap(group => group.names.map(name => model(name, [
+    const editions: NonNullable<MediaPresentation['edition']>[] = [
+      { key: 'seedance25Full', badge: 'full', special: false, official_result: true },
+      { key: 'seedance25Special', badge: 'special', special: true, official_result: false },
+      { key: 'seedance25Relay', badge: 'relay', special: false, official_result: true, face_reference: true },
+      { key: 'seedance25RelaySpecial', badge: 'relaySpecial', special: true, official_result: false },
+      { key: 'seedance20Full', badge: 'full', special: false, official_result: true },
+      { key: 'seedance20Special', badge: 'special', special: true, official_result: false }
+    ]
+    const wrapper = mountModels(groups.flatMap((group, index) => group.names.map(name => model(name, [
       { unit: group.unit, resolution: '720p', price: 1, output_price: 2, reference_video: true },
       { unit: group.unit, resolution: '480p', price: 1, output_price: 2, reference_video: false }
-    ]))))
+    ], editions[index]))))
     try {
       const classifications = wrapper.findAll('.media-price-section')
       expect(classifications).toHaveLength(6)

@@ -1,6 +1,9 @@
 package service
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"math"
 
@@ -29,6 +32,24 @@ type VedioQuote struct {
 	Multiplier float64    `json:"multiplier"`
 	Quantity   float64    `json:"quantity"`
 	Amount     float64    `json:"amount"`
+	Hash       string     `json:"quote_hash,omitempty"`
+}
+
+// A confirmation fingerprint, not an authorization credential. The server always
+// computes the authoritative tariff again. Bind the entire request and identity.
+func VedioQuoteHash(key *APIKey, body []byte, q VedioQuote) string {
+	q.Hash = ""
+	group := int64(0)
+	if key.Group != nil {
+		group = key.Group.ID
+	}
+	data, _ := json.Marshal(struct {
+		User, Key, Group int64
+		Request          string
+		Quote            VedioQuote
+	}{key.UserID, key.ID, group, HashUsageRequestPayload(body), q})
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
 }
 
 func ValidateVedioPrices(prices []VedioPrice) error {

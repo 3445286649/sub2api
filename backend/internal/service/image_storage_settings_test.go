@@ -61,11 +61,19 @@ func (reversibleEncryptor) Decrypt(ciphertext string) (string, error) {
 	return rest, nil
 }
 
-type recordingStorage struct{ saved []string }
+type recordingStorage struct {
+	saved   []string
+	deleted []string
+}
 
 func (s *recordingStorage) Save(_ context.Context, key, _ string, _ []byte) (string, error) {
 	s.saved = append(s.saved, key)
 	return "https://cdn.example.com/" + key, nil
+}
+
+func (s *recordingStorage) Delete(_ context.Context, key string) error {
+	s.deleted = append(s.deleted, key)
+	return nil
 }
 
 func newImageStorageFixture(t *testing.T, fallback config.ImageStorageConfig) (*ImageStorageSettingService, *stubSettingRepo, *[]config.ImageStorageConfig) {
@@ -191,6 +199,25 @@ func TestImageStorageSettingsOwnCredentialsAreEncryptedAndMasked(t *testing.T) {
 	require.NoError(t, err)
 	svc.resolve()
 	require.Equal(t, "super-secret", (*built)[1].SecretAccessKey)
+}
+
+func TestImageStorageTestConnectionWritesAndRemovesProbeObject(t *testing.T) {
+	svc, _, built := newImageStorageFixture(t, config.ImageStorageConfig{})
+	storage := &recordingStorage{}
+	svc.factory = func(_ context.Context, cfg *config.ImageStorageConfig) (ImageStorage, error) {
+		*built = append(*built, *cfg)
+		return storage, nil
+	}
+
+	err := svc.TestConnection(context.Background(), ImageStorageSettings{
+		Enabled: true, Bucket: "images", Endpoint: "https://acct.r2.cloudflarestorage.com",
+		Region: "auto", AccessKeyID: "ak", SecretAccessKey: "sk", Prefix: "images/",
+	})
+	require.NoError(t, err)
+	require.Len(t, storage.saved, 1)
+	require.Len(t, storage.deleted, 1)
+	require.Equal(t, storage.saved[0], storage.deleted[0])
+	require.Contains(t, storage.saved[0], "images/connection-tests/")
 }
 
 // Persisting the service's own S3 secret must be refused when the encryption key

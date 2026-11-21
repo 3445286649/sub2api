@@ -154,6 +154,7 @@ docs/*
 !docs/codex-credits.md
 !docs/video-reference-capabilities.md
 !docs/VEDIO_MEDIA.md
+!docs/STUDIO_CANVAS_CONTRACT.md
 !docs/legal/
 !docs/legal/*.md
 !docs/screenshots/

@@ -217,6 +217,13 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/studio',
+    name: 'Studio',
+    component: () => import('@/views/user/InfiniteCanvasView.vue'),
+    props: (route) => ({ studio: true, entry: route.query }),
+    meta: { requiresAuth: true, requiresInfiniteCanvas: true, title: 'Creation Studio', titleKey: 'infiniteCanvas.studioTitle' }
+  },
+  {
     path: '/infinite-canvas',
     name: 'InfiniteCanvas',
     component: () => import('@/views/user/InfiniteCanvasView.vue'),

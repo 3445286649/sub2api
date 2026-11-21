@@ -19,6 +19,7 @@ import (
 
 var ErrVedioNotFound = errors.New("media task not found")
 var ErrVedioConflict = errors.New("idempotency key was used with a different request")
+var ErrVedioQuoteChanged = errors.New("media quote changed")
 
 // VedioTask is private persistence state. HTTP handlers only serialize Public().
 type VedioTask struct {
@@ -48,13 +49,17 @@ type VedioTask struct {
 }
 
 type VedioItem struct {
-	UpstreamID   string
-	State        string
-	URL          string
-	CoverURL     string
-	InputTokens  int
-	OutputTokens int
-	CostCredits  float64
+	UpstreamID                                               string
+	State                                                    string
+	URL                                                      string
+	CoverURL                                                 string
+	LastFrameURL                                             string
+	LastFrameSource                                          string
+	ObjectKey, CoverObjectKey, LastFrameObjectKey, StorageID string
+	UsageKnown                                               bool
+	InputTokens                                              int
+	OutputTokens                                             int
+	CostCredits                                              float64
 }
 
 func (t *VedioTask) Public() map[string]any {
@@ -66,10 +71,27 @@ func (t *VedioTask) Public() map[string]any {
 			if item.CoverURL != "" {
 				result["cover_url"] = item.CoverURL
 			}
+			if item.LastFrameURL != "" {
+				result["last_frame_url"] = item.LastFrameURL
+			}
 		}
 		results = append(results, result)
 	}
-	return map[string]any{"id": t.ID, "object": t.Kind, "model": t.Model, "status": t.State, "created": t.Created.Unix(), "results": results, "quote": t.Quote, "cost": t.ActualCost, "error_code": t.ErrorCode}
+	billing := map[string]any{"currency": "USD", "status": "reserved", "reserved": t.Quote.Amount, "input_tokens": 0, "output_tokens": 0, "usage_confirmed": false}
+	input, output, completed, known := 0, 0, 0, true
+	for _, item := range t.Items {
+		if item.State == "completed" {
+			completed++
+			input += item.InputTokens
+			output += item.OutputTokens
+			known = known && item.UsageKnown
+		}
+	}
+	billing["input_tokens"], billing["output_tokens"], billing["usage_confirmed"] = input, output, completed > 0 && known
+	if t.State == "completed" || t.State == "failed" {
+		billing["status"], billing["actual"], billing["released"] = "settled", t.ActualCost, QuantizeUsageBillingAmount(t.Quote.Amount-t.ActualCost)
+	}
+	return map[string]any{"id": t.ID, "object": t.Kind, "model": t.Model, "status": t.State, "created": t.Created.Unix(), "results": results, "quote": t.Quote, "cost": t.ActualCost, "error_code": t.ErrorCode, "request_id": t.IdempotencyKey, "api_key_id": t.APIKeyID, "group_id": t.GroupID, "billing": billing}
 }
 
 type VedioTaskStore interface {
@@ -78,6 +100,7 @@ type VedioTaskStore interface {
 	Claim(context.Context) (*VedioTask, error)
 	Save(context.Context, *VedioTask, time.Duration) error
 	FindByIdempotency(context.Context, int64, int64, string) (*VedioTask, error)
+	List(context.Context, int64, int64, VedioTaskFilter) ([]*VedioTask, bool, error)
 	ListReview(context.Context) ([]*VedioTask, error)
 	ResolveReview(context.Context, string, string, []string) error
 }
@@ -236,10 +259,13 @@ func (s *VedioService) Quote(ctx context.Context, key *APIKey, body []byte, kind
 	var videos []string
 	_ = json.Unmarshal(r.Body["reference_videos"], &videos)
 	q, err := QuoteVedio(p.channelPricing.MediaPrices, r.Resolution, r.Duration, outputs, len(videos) > 0, r.Version, rate)
+	if err == nil {
+		q.Hash = VedioQuoteHash(key, body, q)
+	}
 	return r, m, q, err
 }
 
-func (s *VedioService) Submit(ctx context.Context, key *APIKey, body []byte, kind, idempotency string) (*VedioTask, error) {
+func (s *VedioService) Submit(ctx context.Context, key *APIKey, body []byte, kind, idempotency string, expectedQuote ...string) (*VedioTask, error) {
 	if len(idempotency) > 128 {
 		return nil, fmt.Errorf("idempotency key is too long")
 	}
@@ -258,6 +284,9 @@ func (s *VedioService) Submit(ctx context.Context, key *APIKey, body []byte, kin
 	r, m, q, err := s.Quote(ctx, key, body, kind)
 	if err != nil {
 		return nil, err
+	}
+	if len(expectedQuote) > 0 && expectedQuote[0] != "" && expectedQuote[0] != q.Hash {
+		return nil, ErrVedioQuoteChanged
 	}
 	if key.Group.IsSubscriptionType() {
 		return nil, fmt.Errorf("media tasks currently require a balance-billed group")
@@ -424,6 +453,14 @@ func (s *VedioService) process(ctx context.Context, t *VedioTask) {
 		if item.State == "completed" || item.State == "failed" {
 			continue
 		}
+		if item.State == "delivering" && item.LastFrameSource != "" && item.URL != "" {
+			if !s.copyPendingLastFrame(ctx, t.ID, i, item) {
+				terminal = false
+				continue
+			}
+			item.State = "completed"
+			continue
+		}
 		response, err := s.request(ctx, a, http.MethodGet, item.UpstreamID, nil)
 		if err != nil {
 			terminal = false
@@ -484,23 +521,42 @@ func (s *VedioService) process(ctx context.Context, t *VedioTask) {
 					break
 				}
 			}
-			url, err := s.copyMedia(ctx, t.ID, i, raw, t.Kind)
+			object, err := s.copyMediaObject(ctx, t.ID, i, raw, t.Kind)
 			if err != nil {
 				item.State = "delivering"
 				terminal = false
 				continue
 			}
-			item.URL = url
+			item.URL, item.ObjectKey, item.StorageID = object.URL, object.Key, object.StorageID
 			item.State = "completed"
 			_ = json.Unmarshal(response["amount"], &item.CostCredits)
 			if usageErr == nil && usage.Input != nil && usage.Output != nil && *usage.Input >= 0 && *usage.Output >= 0 {
 				item.InputTokens = *usage.Input
 				item.OutputTokens = *usage.Output
+				item.UsageKnown = true
 			}
 			var cover string
 			_ = json.Unmarshal(response["cover_image_url"], &cover)
 			if cover != "" {
-				item.CoverURL, _ = s.copyMedia(ctx, t.ID, i+100, cover, "image")
+				if o, e := s.copyMediaObject(ctx, t.ID, i+100, cover, "image"); e == nil && o.StorageID == item.StorageID {
+					item.CoverURL, item.CoverObjectKey = o.URL, o.Key
+				}
+			}
+			var lastFrame string
+			_ = json.Unmarshal(response["last_frame_url"], &lastFrame)
+			if lastFrame == "" {
+				var content struct {
+					LastFrame string `json:"last_frame_url"`
+				}
+				_ = json.Unmarshal(response["content"], &content)
+				lastFrame = content.LastFrame
+			}
+			if lastFrame != "" {
+				item.LastFrameSource = lastFrame
+				if !s.copyPendingLastFrame(ctx, t.ID, i, item) {
+					item.State = "delivering"
+					terminal = false
+				}
 			}
 		case "delivery_exception", "manual_required":
 			t.State = "manual_required"
@@ -521,6 +577,16 @@ func (s *VedioService) process(ctx context.Context, t *VedioTask) {
 	if terminal {
 		s.settle(ctx, t, a)
 	}
+}
+
+func (s *VedioService) copyPendingLastFrame(ctx context.Context, task string, index int, item *VedioItem) bool {
+	object, err := s.copyMediaObject(ctx, task, index+200, item.LastFrameSource, "image")
+	if err != nil || object.StorageID != item.StorageID {
+		return false
+	}
+	item.LastFrameURL, item.LastFrameObjectKey = object.URL, object.Key
+	item.LastFrameSource = ""
+	return true
 }
 
 func (s *VedioService) request(ctx context.Context, a *Account, method, id string, body any) (map[string]json.RawMessage, error) {
@@ -581,35 +647,51 @@ func (s *VedioService) requestPath(ctx context.Context, a *Account, method, endp
 }
 
 func (s *VedioService) copyMedia(ctx context.Context, task string, index int, raw, kind string) (string, error) {
+	o, err := s.copyMediaObject(ctx, task, index, raw, kind)
+	return o.URL, err
+}
+
+type vedioStoredObject struct{ Key, URL, StorageID string }
+
+func (s *VedioService) copyMediaObject(ctx context.Context, task string, index int, raw, kind string) (vedioStoredObject, error) {
+	var object vedioStoredObject
 	uploader, enabled := s.storage.resolve()
 	if !enabled || uploader == nil || uploader.storage == nil {
-		return "", errors.New("storage unavailable")
+		return object, errors.New("storage unavailable")
 	}
 	if !isPublicVideoReferenceURL(raw) {
-		return "", errors.New("invalid result URL")
+		return object, errors.New("invalid result URL")
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, raw, nil)
 	if err != nil {
-		return "", err
+		return object, err
 	}
 	resp, err := s.http.Do(req)
 	if err != nil {
-		return "", err
+		return object, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", errors.New("media download failed")
+		return object, errors.New("media download failed")
 	}
 	const maxBytes = 256 << 20
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBytes+1))
 	if err != nil || len(data) > maxBytes {
-		return "", errors.New("media download exceeds limit")
+		return object, errors.New("media download exceeds limit")
 	}
 	contentType, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type"))
 	if !strings.HasPrefix(contentType, kind+"/") && contentType != "application/octet-stream" || len(data) == 0 {
-		return "", errors.New("invalid media file")
+		return object, errors.New("invalid media file")
 	}
-	return uploader.storage.Save(ctx, path.Join(uploader.prefix, fmt.Sprintf("vedio/%s/%d", task, index)), contentType, data)
+	object.Key = path.Join(uploader.prefix, fmt.Sprintf("vedio/%s/%d", task, index))
+	if storage, ok := uploader.storage.(VedioObjectStorage); ok {
+		object.StorageID = storage.MediaStorageIdentity()
+	}
+	object.URL, err = uploader.storage.Save(ctx, object.Key, contentType, data)
+	if err == nil && !isPublicVideoReferenceURL(object.URL) {
+		err = errors.New("invalid stored media URL")
+	}
+	return object, err
 }
 
 type vedioHTTPError struct{ status int }

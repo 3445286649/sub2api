@@ -27,10 +27,45 @@ var vedioParameters = func() map[string]map[string]VedioParameter {
 	if err := json.Unmarshal(vedioParameterJSON, &result); err != nil {
 		panic(err)
 	}
+	for model, rules := range result {
+		for field, rule := range rules {
+			if !slices.Contains(vedioUserParameters, field) {
+				delete(rules, field)
+				continue
+			}
+			if strings.HasPrefix(model, "seedance-") && (field == "reference_videos" || field == "reference_audios") {
+				n := 3
+				rule.Max = &n
+			}
+			if model == "video-720p" && field == "duration" {
+				rule.Enum = []string{"5", "10", "15"}
+			}
+			if m, ok := FindVedioModel(model); ok && m.RequiredImage == field {
+				n := 1
+				rule.Min, rule.Required = &n, true
+			}
+			rules[field] = rule
+		}
+	}
 	return result
 }()
 
-func VedioParameters(model string) map[string]VedioParameter { return vedioParameters[model] }
+func VedioParameters(model string) map[string]VedioParameter {
+	result := make(map[string]VedioParameter, len(vedioParameters[model]))
+	for field, rule := range vedioParameters[model] {
+		rule.Enum = slices.Clone(rule.Enum)
+		if rule.Min != nil {
+			n := *rule.Min
+			rule.Min = &n
+		}
+		if rule.Max != nil {
+			n := *rule.Max
+			rule.Max = &n
+		}
+		result[field] = rule
+	}
+	return result
+}
 
 func validateVedioParameters(r *VedioRequest, m VedioModel) error {
 	rules := vedioParameters[m.ID]
@@ -81,6 +116,11 @@ func validateVedioParameters(r *VedioRequest, m VedioModel) error {
 			if json.Unmarshal(raw, &object) != nil || object == nil {
 				return fmt.Errorf("%s must be an object", field)
 			}
+		case "array":
+			var values []json.RawMessage
+			if json.Unmarshal(raw, &values) != nil || values == nil {
+				return fmt.Errorf("%s must be an array", field)
+			}
 		case "image[]", "video[]", "audio[]":
 			var refs []string
 			if json.Unmarshal(raw, &refs) != nil {
@@ -97,6 +137,8 @@ func validateVedioParameters(r *VedioRequest, m VedioModel) error {
 					return fmt.Errorf("%s requires public resource URLs", field)
 				}
 			}
+		default:
+			return fmt.Errorf("unsupported parameter type")
 		}
 	}
 	for field, rule := range rules {

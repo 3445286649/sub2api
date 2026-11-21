@@ -3,7 +3,7 @@ import { reactive } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import type { ApiKey } from '@/types'
 import InfiniteCanvasView from '../InfiniteCanvasView.vue'
-import { CANVAS_PROTOCOL, CANVAS_PROTOCOL_VERSION, CANVAS_SETTINGS_REFRESH_MS, CANVAS_CONNECT_TIMEOUT_MS } from '@/utils/infiniteCanvas'
+import { CANVAS_PROTOCOL, CANVAS_PROTOCOL_VERSION, STUDIO_PROTOCOL_VERSION, CANVAS_SETTINGS_REFRESH_MS, CANVAS_CONNECT_TIMEOUT_MS } from '@/utils/infiniteCanvas'
 
 const mocks = vi.hoisted(() => ({ list: vi.fn(), getById: vi.fn(), fetchSettings: vi.fn(), fetch: vi.fn(),
   app: {} as any, auth: {} as any }))
@@ -17,8 +17,8 @@ const ownKey = { id: 1, user_id: 1, name: 'My image key', key: 'sk-canvas-fixtur
   quota: 0, quota_used: 0, expires_at: null, group: { name: 'Images', platform: 'openai', allow_image_generation: true } } as ApiKey
 let wrapper: VueWrapper | undefined
 
-function view() {
-  wrapper = mount(InfiniteCanvasView, { attachTo: document.body, global: { stubs: { AppLayout: { template: '<main><slot /></main>' }, Teleport: true, RouterLink: { template: '<a><slot /></a>' } } } })
+function view(props: { studio?: boolean; entry?: Record<string, unknown> } = {}) {
+  wrapper = mount(InfiniteCanvasView, { props, attachTo: document.body, global: { stubs: { AppLayout: { template: '<main><slot /></main>' }, Teleport: true, RouterLink: { template: '<a><slot /></a>' } } } })
   return wrapper
 }
 async function open() {
@@ -56,6 +56,49 @@ beforeEach(() => {
 afterEach(() => { wrapper?.unmount(); wrapper = undefined; vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 describe('Infinite Canvas multi-connection host', () => {
+  it('initializes Studio v3 media purposes without assigning a Video key to text', async () => {
+    const key = { ...ownKey, group_id: 15, group: { ...ownKey.group, platform: 'vedio', allow_image_generation: true } } as ApiKey
+    mocks.list.mockResolvedValue({ items: [key], total: 1, page_size: 100 })
+    mocks.getById.mockResolvedValue(key)
+    const w = view({ studio: true, entry: { view: 'video', project: 'project-123', apiKey: 'never-import' } }); await flushPromises()
+    expect(w.findAll('fieldset')).toHaveLength(4)
+    expect(w.find('[data-testid="studio-return"]').exists()).toBe(true)
+    await w.get('#canvas-shared-key').setValue('1')
+    await w.findAll('button').find(b => b.text() === 'infiniteCanvas.enter')!.trigger('click'); await flushPromises()
+    expect(w.get('iframe').attributes('src')).toMatch(/\/canvas\/studio\/$/)
+    const post = vi.spyOn((w.get('iframe').element as HTMLIFrameElement).contentWindow!, 'postMessage').mockImplementation(() => {})
+    message(w, 'READY'); await flushPromises(); expect(post).not.toHaveBeenCalled()
+    message(w, 'READY', { version: STUDIO_PROTOCOL_VERSION }); await flushPromises()
+    const init = post.mock.calls.find(([data]) => data.type === 'INIT')![0]
+    expect(init.version).toBe(3)
+    expect(init.config.connections.map((c: any) => c.id)).toEqual(['image-1', 'video-1', 'audio-1'])
+    expect(init.config.connections.every((c: any) => c.groupId === 15 && c.generationAllowed)).toBe(true)
+    expect(init.config.entry).toEqual({ view: 'video', projectId: 'project-123' })
+    expect(JSON.stringify(init)).not.toContain('never-import')
+    message(w, 'ACK', { version: 3, sessionId: init.sessionId, revision: init.revision }); await flushPromises()
+    expect(JSON.parse(localStorage.getItem('sub2api.studio.connections.1')!).selection.audio).toEqual([1])
+    expect(JSON.stringify(localStorage)).not.toContain(key.key)
+  })
+  it('keeps exhausted keys connected and updates the v3 generation hint without replacing the frame', async () => {
+    vi.useFakeTimers()
+    const key = { ...ownKey, quota: 10, quota_used: 0 }
+    mocks.getById.mockResolvedValue(key)
+    const w = view({ studio: true }); await flushPromises()
+    await w.get('#canvas-audio-key').setValue('1')
+    await w.findAll('button').find(b => b.text() === 'infiniteCanvas.enter')!.trigger('click'); await flushPromises()
+    const frame = w.get('iframe').element as HTMLIFrameElement
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation(() => {})
+    message(w, 'READY', { version: 3 }); await flushPromises()
+    const init = post.mock.calls.find(([data]) => data.type === 'INIT')![0]
+    message(w, 'ACK', { version: 3, sessionId: init.sessionId, revision: init.revision }); await flushPromises()
+    mocks.getById.mockResolvedValue({ ...key, quota_used: 10 })
+    await vi.advanceTimersByTimeAsync(CANVAS_SETTINGS_REFRESH_MS); await flushPromises()
+    const update = post.mock.calls.find(([data]) => data.type === 'UPDATE')![0]
+    expect(update.config.connections[0].generationAllowed).toBe(false)
+    expect(w.get('iframe').element).toBe(frame)
+    expect(post.mock.calls.some(([data]) => data.type === 'DISPOSE')).toBe(false)
+    message(w, 'ACK', { version: 3, sessionId: update.sessionId, revision: update.revision }); await flushPromises()
+  })
   it('lists Gemini image keys and sends their platform through the acknowledged handshake', async () => {
     const gemini = { ...ownKey, group: { ...ownKey.group, platform: 'gemini' } } as ApiKey
     mocks.list.mockResolvedValue({ items: [gemini], total: 1, page_size: 100 })

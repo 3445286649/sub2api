@@ -116,7 +116,6 @@ interface Edition {
   special: boolean
   officialResult: boolean
   faceReference?: boolean
-  models: string[]
 }
 interface PriceTable { unit: Unit; edition?: Edition; blocks: Block[]; hasOfficial: boolean }
 interface Vendor { name: string; tables: PriceTable[] }
@@ -124,18 +123,15 @@ interface Vendor { name: string; tables: PriceTable[] }
 const props = defineProps<{ entries: Entry[] }>()
 const { t } = useI18n()
 
-// 与模型中心的 Seedance 分组对应；不根据 Token/按秒计费推断版本或站点能力。
-// 来源：模型价格树 groupName/groupDes 与对应模型的返回约定。
-const editions: Edition[] = [
-  { key: 'seedance25Full', badge: 'full', special: false, officialResult: true, models: ['seedance-2.5', 'seedance-2.5-fast'] },
-  { key: 'seedance25Special', badge: 'special', special: true, officialResult: false, models: ['seedance-2.5-value', 'seedance-2.5-fast-value'] },
-  { key: 'seedance25Relay', badge: 'relay', special: false, officialResult: true, faceReference: true, models: ['seedance-2.5-relay'] },
-  { key: 'seedance25RelaySpecial', badge: 'relaySpecial', special: true, officialResult: false, models: ['seedance-2.5-relay-value'] },
-  { key: 'seedance20Full', badge: 'full', special: false, officialResult: true, models: ['seedance-2.0', 'seedance-2.0-fast', 'seedance-2.0-mini'] },
-  { key: 'seedance20Special', badge: 'special', special: true, officialResult: false, models: ['seedance-2.0-value', 'seedance-2.0-fast-value', 'seedance-2.0-mini-value'] }
-]
+// Presentation is shared with /v1/models. Keep only visual ordering here.
+const editionOrder = ['seedance25Full', 'seedance25Special', 'seedance25Relay', 'seedance25RelaySpecial', 'seedance20Full', 'seedance20Special']
 
-function family(name: string): { kind: Kind; vendor: string } {
+function family(model: PlazaModel): { kind: Kind; vendor: string } {
+  const name = model.name
+  if (model.presentation) {
+    const { series, vendor } = model.presentation
+    return { kind: series === 'Seedream' ? 'image' : series === 'Suno' ? 'audio' : 'video', vendor: series === vendor ? series : `${series} · ${vendor}` }
+  }
   if (name.startsWith('seedream-')) return { kind: 'image', vendor: 'Seedream · 字节跳动' }
   if (name.startsWith('suno-')) return { kind: 'audio', vendor: 'Suno' }
   if (name.startsWith('seedance-')) return { kind: 'video', vendor: 'Seedance · 字节跳动' }
@@ -157,18 +153,19 @@ function resolutionRank(resolution?: string): number {
 const categories = computed(() => {
   const grouped: { kind: Kind; count: number; vendors: Vendor[] }[] = []
   for (const kind of ['video', 'audio', 'image'] as const) {
-    const entries = props.entries.filter(e => family(e.model.name).kind === kind)
+    const entries = props.entries.filter(e => family(e.model).kind === kind)
     if (!entries.length) continue
     const vendors: Vendor[] = []
     for (const entry of entries) {
-      const name = family(entry.model.name).vendor
+      const name = family(entry.model).vendor
       let vendor = vendors.find(v => v.name === name)
       if (!vendor) { vendor = { name, tables: [] }; vendors.push(vendor) }
       const prices = entry.model.pricing?.media_prices ?? []
       const units = prices.length ? [...new Set(prices.map(p => p.unit))] : ['request' as const]
-      const edition = editions.find(edition => edition.models.includes(entry.model.name))
+      const source = entry.model.presentation?.edition
+      const edition: Edition | undefined = source ? { key: source.key, badge: source.badge, special: source.special, officialResult: source.official_result, faceReference: source.face_reference } : undefined
       for (const unit of units) {
-        let table = vendor.tables.find(v => v.unit === unit && v.edition === edition)
+        let table = vendor.tables.find(v => v.unit === unit && v.edition?.key === edition?.key)
         if (!table) { table = { unit, edition, blocks: [], hasOfficial: false }; vendor.tables.push(table) }
         const matching = prices.filter(p => p.unit === unit)
         table.hasOfficial ||= matching.some(p => p.official_price != null || (unit === 'token' && p.official_output_price != null))
@@ -187,7 +184,7 @@ const categories = computed(() => {
       return index < 0 ? vendorOrder.length : index
     }
     vendors.sort((a, b) => vendorRank(a.name) - vendorRank(b.name) || a.name.localeCompare(b.name))
-    const editionRank = (edition?: Edition) => edition ? editions.indexOf(edition) : editions.length
+    const editionRank = (edition?: Edition) => edition && editionOrder.includes(edition.key) ? editionOrder.indexOf(edition.key) : editionOrder.length
     for (const vendor of vendors) vendor.tables.sort((a, b) => editionRank(a.edition) - editionRank(b.edition) || ['token', 'second', 'request', 'item'].indexOf(a.unit) - ['token', 'second', 'request', 'item'].indexOf(b.unit))
     grouped.push({ kind, count: entries.length, vendors })
   }

@@ -143,6 +143,56 @@ func (s *vedioTaskStore) FindByIdempotency(ctx context.Context, user, key int64,
 	return s.Get(ctx, id, user, key)
 }
 
+func (s *vedioTaskStore) List(ctx context.Context, user, key int64, f service.VedioTaskFilter) ([]*service.VedioTask, bool, error) {
+	if err := f.Validate(); err != nil {
+		return nil, false, err
+	}
+	query := "SELECT document FROM vedio_tasks WHERE user_id=$1 AND api_key_id=$2"
+	args := []any{user, key}
+	if f.Before != "" {
+		if _, err := s.Get(ctx, f.Before, user, key); err != nil {
+			return nil, false, err
+		}
+		args = append(args, f.Before)
+		query += fmt.Sprintf(" AND (created_at,id)<(SELECT created_at,id FROM vedio_tasks WHERE id=$%d AND user_id=$1 AND api_key_id=$2)", len(args))
+	}
+	if f.Status != "" {
+		args = append(args, f.Status)
+		query += fmt.Sprintf(" AND state=$%d", len(args))
+	}
+	if f.Kind != "" {
+		args = append(args, f.Kind)
+		query += fmt.Sprintf(" AND document->>'Kind'=$%d", len(args))
+	}
+	args = append(args, f.Limit+1)
+	query += fmt.Sprintf(" ORDER BY created_at DESC,id DESC LIMIT $%d", len(args))
+	rows, err := s.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, false, err
+	}
+	defer rows.Close()
+	result := []*service.VedioTask{}
+	for rows.Next() {
+		var data []byte
+		var task service.VedioTask
+		if err := rows.Scan(&data); err != nil {
+			return nil, false, err
+		}
+		if err := json.Unmarshal(data, &task); err != nil {
+			return nil, false, err
+		}
+		result = append(result, &task)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, false, err
+	}
+	more := len(result) > f.Limit
+	if more {
+		result = result[:f.Limit]
+	}
+	return result, more, nil
+}
+
 func (s *vedioTaskStore) ListReview(ctx context.Context) ([]*service.VedioTask, error) {
 	rows, err := s.db.QueryContext(ctx, "SELECT document FROM vedio_tasks WHERE state IN ('uncertain','manual_required') ORDER BY created_at LIMIT 100")
 	if err != nil {

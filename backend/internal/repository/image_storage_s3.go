@@ -3,11 +3,14 @@ package repository
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/smithy-go"
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/servertiming"
@@ -20,6 +23,7 @@ type S3ImageStorage struct {
 	bucket        string
 	publicBaseURL string
 	presignExpiry time.Duration
+	mediaIdentity string
 }
 
 var _ service.ImageStorage = (*S3ImageStorage)(nil)
@@ -54,6 +58,7 @@ func NewS3ImageStorage(ctx context.Context, cfg *config.ImageStorageConfig) (*S3
 		bucket:        cfg.Bucket,
 		publicBaseURL: strings.TrimRight(cfg.PublicBaseURL, "/"),
 		presignExpiry: expiry,
+		mediaIdentity: fmt.Sprintf("%x", sha256.Sum256([]byte(fmt.Sprintf("%s\x00%s\x00%s\x00%s\x00%t", cfg.Endpoint, cfg.Region, cfg.Bucket, cfg.AccessKeyID, cfg.ForcePathStyle)))),
 	}, nil
 }
 
@@ -70,7 +75,12 @@ func (s *S3ImageStorage) Save(ctx context.Context, key, contentType string, data
 	if err != nil {
 		return "", fmt.Errorf("S3 PutObject: %w", err)
 	}
+	return s.ObjectURL(ctx, key)
+}
 
+func (s *S3ImageStorage) MediaStorageIdentity() string { return s.mediaIdentity }
+
+func (s *S3ImageStorage) ObjectURL(ctx context.Context, key string) (string, error) {
 	if s.publicBaseURL != "" {
 		return s.publicBaseURL + "/" + strings.TrimLeft(key, "/"), nil
 	}
@@ -84,4 +94,30 @@ func (s *S3ImageStorage) Save(ctx context.Context, key, contentType string, data
 		return "", fmt.Errorf("presign url: %w", err)
 	}
 	return result.URL, nil
+}
+
+func (s *S3ImageStorage) OpenMedia(ctx context.Context, key, byteRange string) (*service.VedioObjectReader, error) {
+	input := &s3.GetObjectInput{Bucket: &s.bucket, Key: &key}
+	if byteRange != "" {
+		input.Range = &byteRange
+	}
+	object, err := s.client.GetObject(ctx, input)
+	if err != nil {
+		var apiError smithy.APIError
+		if errors.As(err, &apiError) && apiError.ErrorCode() == "InvalidRange" {
+			return nil, service.ErrVedioInvalidRange
+		}
+		return nil, err
+	}
+	reader := &service.VedioObjectReader{Body: object.Body, Length: -1, ContentType: "application/octet-stream"}
+	if object.ContentLength != nil {
+		reader.Length = *object.ContentLength
+	}
+	if object.ContentType != nil {
+		reader.ContentType = *object.ContentType
+	}
+	if object.ContentRange != nil {
+		reader.ContentRange = *object.ContentRange
+	}
+	return reader, nil
 }

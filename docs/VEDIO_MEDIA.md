@@ -49,6 +49,7 @@
 | 方法与路径 | 用途 |
 | --- | --- |
 | `GET /v1/models` | 可用公开模型与参数 |
+| `GET /v1/video-capabilities?model=<公开模型>` | 视频兼容能力与完整参数规则 |
 | `POST /v1/media/quote` | 只报价，JSON 与生成请求相同 |
 | `POST /v1/media/materials` | 原始文件字节上传，返回本站素材 ID |
 | `GET /v1/media/materials/{id}` | 查询本人原 Key、原分组的素材状态 |
@@ -57,6 +58,9 @@
 | `POST /v1/images/generations` 或 `/v1/images/generations/async` | 创建图片任务 |
 | `POST /v1/music/generations` | 创建音乐任务 |
 | `GET /v1/media/tasks/{id}` | 通用任务查询 |
+| `GET /v1/media/tasks` | 原用户、原 Key 的游标分页任务记录 |
+| `POST /v1/media/tasks/lookup` | 按原幂等编号找回任务，不重发生成 |
+| `GET /v1/media/tasks/{id}/results/{result_id}/content` | 本站鉴权下载，支持 Range 与 media/cover/last_frame |
 | `GET /v1/videos/{id}`、`/v1/images/tasks/{id}`、`/v1/music/tasks/{id}` | 查询别名 |
 
 视频请求示例：

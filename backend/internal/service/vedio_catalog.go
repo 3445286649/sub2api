@@ -8,6 +8,8 @@ import (
 	"strings"
 )
 
+var vedioUserParameters = strings.Fields("prompt gpt_description_prompt resolution duration aspect_ratio mv reference_images reference_videos reference_audios first_image last_image seed generate_audio audio multi_shot watermark return_last_frame omni_reference_task_type image_roles output_format draft camera_fixed make_instrumental tags title negative_tags metadata reference_mode audio_setting size tools")
+
 // Model names exposed to clients stay independent of the provider's routing IDs.
 type VedioModel struct {
 	ID            string `json:"id"`
@@ -119,9 +121,8 @@ func ParseVedioRequest(body []byte, kind string) (VedioRequest, VedioModel, erro
 		return r, m, fmt.Errorf("model is not supported by this endpoint")
 	}
 	// Only documented model parameters are accepted; connection and callback controls are server-owned.
-	allowed := strings.Fields("model prompt gpt_description_prompt resolution duration aspect_ratio mv reference_images reference_videos reference_audios first_image last_image seed generate_audio audio multi_shot watermark return_last_frame omni_reference_task_type image_roles output_format draft camera_fixed make_instrumental tags title negative_tags metadata reference_mode audio_setting size tools")
 	for field := range r.Body {
-		if !slices.Contains(allowed, field) {
+		if field != "model" && !slices.Contains(vedioUserParameters, field) {
 			return r, m, fmt.Errorf("unsupported parameter %q", field)
 		}
 	}

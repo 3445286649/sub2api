@@ -77,6 +77,13 @@ func RegisterGatewayRoutes(
 		}
 		h.Gateway.Models(c)
 	}
+	videoCapabilitiesHandler := func(c *gin.Context) {
+		if getGroupPlatform(c) == service.PlatformVedio {
+			h.Vedio.VideoCapabilities(c)
+			return
+		}
+		h.Gateway.VideoCapabilities(c)
+	}
 	isOpenAIOnlyEndpointGatewayPlatform := func(c *gin.Context) bool {
 		return getGroupPlatform(c) == service.PlatformOpenAI
 	}
@@ -235,7 +242,7 @@ func RegisterGatewayRoutes(
 		// /models endpoint with a client_version query and expect the ChatGPT
 		// Codex manifest format; other clients keep the OpenAI-style list.
 		gateway.GET("/models", modelsHandler)
-		gateway.GET("/video-capabilities", h.Gateway.VideoCapabilities)
+		gateway.GET("/video-capabilities", videoCapabilitiesHandler)
 		// Single-model discovery never selects the Codex client_version manifest.
 		gateway.GET("/models/:model", h.Gateway.Models)
 		gateway.GET("/usage", h.Gateway.Usage)
@@ -319,6 +326,9 @@ func RegisterGatewayRoutes(
 		gateway.GET("/media/materials/:material_id", h.Vedio.GetMaterial)
 		gateway.DELETE("/media/materials/:material_id", h.Vedio.DeleteMaterial)
 		gateway.GET("/media/tasks/:task_id", h.Vedio.Get)
+		gateway.GET("/media/tasks", h.Vedio.List)
+		gateway.POST("/media/tasks/lookup", h.Vedio.Lookup)
+		gateway.GET("/media/tasks/:task_id/results/:result_id/content", h.Vedio.Content)
 		gateway.POST("/videos", videoGenerationHandler)
 		gateway.POST("/videos/generations", videoGenerationHandler)
 		gateway.POST("/videos/edits", videoEditHandler)
@@ -436,7 +446,7 @@ func RegisterGatewayRoutes(
 		h.OpenAIGateway.ResponsesWebSocket(c)
 	})
 	rootRoute(http.MethodGet, "/models", bodyLimit, modelsHandler)
-	rootRoute(http.MethodGet, "/video-capabilities", bodyLimit, h.Gateway.VideoCapabilities)
+	rootRoute(http.MethodGet, "/video-capabilities", bodyLimit, videoCapabilitiesHandler)
 	rootRoute(http.MethodGet, "/models/:model", bodyLimit, h.Gateway.Models)
 	rootRoute(http.MethodPost, "/messages/count_tokens", bodyLimit, countTokensHandler)
 	codexDirect := r.Group("/backend-api/codex")
@@ -493,6 +503,9 @@ func RegisterGatewayRoutes(
 	rootRoute(http.MethodPost, "/music/generations", bodyLimit, h.Vedio.Submit("audio", false))
 	rootRoute(http.MethodGet, "/music/tasks/:task_id", bodyLimit, h.Vedio.Get)
 	rootRoute(http.MethodGet, "/media/tasks/:task_id", bodyLimit, h.Vedio.Get)
+	rootRoute(http.MethodGet, "/media/tasks", bodyLimit, h.Vedio.List)
+	rootRoute(http.MethodPost, "/media/tasks/lookup", bodyLimit, h.Vedio.Lookup)
+	rootRoute(http.MethodGet, "/media/tasks/:task_id/results/:result_id/content", bodyLimit, h.Vedio.Content)
 	rootRoute(http.MethodPost, "/media/quote", bodyLimit, h.Vedio.Submit("", true))
 	rootRoute(http.MethodPost, "/media/materials", bodyLimit, h.Vedio.UploadMaterial)
 	rootRoute(http.MethodGet, "/media/materials/:material_id", bodyLimit, h.Vedio.GetMaterial)

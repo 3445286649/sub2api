@@ -1,19 +1,19 @@
 <template>
   <div class="bg-gray-50 dark:bg-dark-950" :class="fullHeight ? 'h-dvh overflow-hidden' : 'min-h-screen'">
     <!-- Background Decoration -->
-    <div class="pointer-events-none fixed inset-0 bg-mesh-gradient"></div>
+    <div v-if="!fullScreen" class="pointer-events-none fixed inset-0 bg-mesh-gradient"></div>
     <!-- 右下角水墨樱花：浅色花开、深色收苞；放在内容之前，卡片会盖住它 -->
-    <InkSakura front />
+    <InkSakura v-if="!fullScreen" front />
     <!-- CSS 飘落花瓣：GPU 合成，不触发 canvas 重绘 -->
-    <SakuraFallingPetals />
+    <SakuraFallingPetals v-if="!fullScreen" />
 
     <!-- Sidebar -->
-    <AppSidebar />
+    <AppSidebar v-if="!fullScreen" />
 
     <!-- Main Content Area -->
     <div
       class="relative transition-all duration-300"
-      :class="[sidebarCollapsed ? 'lg:ml-[72px]' : 'lg:ml-64', fullHeight ? 'flex h-dvh flex-col overflow-hidden' : 'min-h-screen']"
+      :class="[fullScreen ? '' : sidebarCollapsed ? 'lg:ml-[72px]' : 'lg:ml-64', fullHeight ? 'flex h-dvh flex-col overflow-hidden' : 'min-h-screen']"
     >
       <!-- Header -->
       <AppHeader v-if="!hideHeader" class="shrink-0" />
@@ -38,7 +38,7 @@ import AppHeader from './AppHeader.vue'
 import InkSakura from './InkSakura.vue'
 import SakuraFallingPetals from './SakuraFallingPetals.vue'
 
-withDefaults(defineProps<{ fullHeight?: boolean; hideHeader?: boolean }>(), { fullHeight: false, hideHeader: false })
+const props = withDefaults(defineProps<{ fullHeight?: boolean; hideHeader?: boolean; fullScreen?: boolean }>(), { fullHeight: false, hideHeader: false, fullScreen: false })
 
 const appStore = useAppStore()
 const authStore = useAuthStore()
@@ -47,7 +47,7 @@ const isAdmin = computed(() => authStore.user?.role === 'admin')
 
 const { replayTour } = useOnboardingTour({
   storageKey: isAdmin.value ? 'admin_guide' : 'user_guide',
-  autoStart: true
+  autoStart: !props.fullScreen
 })
 
 const onboardingStore = useOnboardingStore()
