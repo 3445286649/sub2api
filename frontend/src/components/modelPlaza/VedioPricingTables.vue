@@ -16,31 +16,38 @@
               <span>{{ billingLabel(table.unit, category.kind) }}</span>
               <span v-if="table.unit === 'token'" class="text-gray-400 dark:text-dark-500">· {{ t('modelPlaza.table.paidPrice') }} {{ t('modelPlaza.table.unitPerMillion') }}</span>
               <span v-if="table.edition" data-official-result class="rounded-md bg-gray-100 px-2 py-1 text-gray-600 dark:bg-dark-700/70 dark:text-dark-300" :title="t('modelPlaza.media.officialResultHint')">{{ t(table.edition.officialResult ? 'modelPlaza.media.returnsOfficialResult' : 'modelPlaza.media.noOfficialResult') }}</span>
+              <span v-if="table.edition?.faceReference" data-face-reference class="rounded-md bg-emerald-50 px-2 py-1 font-medium text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300" :title="t('modelPlaza.media.faceReferenceHint')">{{ t('modelPlaza.media.faceReference') }}</span>
             </div>
           </header>
           <div class="overflow-x-auto">
-            <table :class="['w-full table-fixed border-collapse text-sm tabular-nums', table.unit === 'token' ? 'min-w-[720px]' : 'min-w-[520px]']">
+            <table :class="['w-full table-fixed border-collapse text-sm tabular-nums', table.unit === 'token' ? (table.hasOfficial ? 'min-w-[940px]' : 'min-w-[720px]') : 'min-w-[560px]']">
               <colgroup>
-                <col :class="table.unit === 'token' ? 'w-[30%]' : 'w-[38%]'" />
-                <col class="w-[16%]" />
-                <col :class="table.unit === 'token' ? 'w-[16%]' : 'w-[34%]'" />
-                <template v-if="table.unit === 'token'">
-                  <col class="w-[16%]" />
-                  <col class="w-[12%]" />
-                </template>
-                <col :class="table.unit === 'token' ? 'w-[10%]' : 'w-[12%]'" />
+                <col v-for="(width, index) in columnWidths(table)" :key="index" :style="{ width }" />
               </colgroup>
               <thead>
                 <tr class="border-b border-gray-200 text-left text-xs font-medium text-gray-500 dark:border-dark-700 dark:text-dark-400">
-                  <th scope="col" class="px-4 py-3 font-medium">{{ t('modelPlaza.table.model') }}</th>
-                  <th scope="col" class="px-3 py-3 font-medium">{{ t('modelPlaza.media.specification') }}</th>
-                  <template v-if="table.unit === 'token'">
+                  <th scope="col" :rowspan="table.hasOfficial && table.unit === 'token' ? 2 : 1" class="px-4 py-3 font-medium">{{ t('modelPlaza.table.model') }}</th>
+                  <th scope="col" :rowspan="table.hasOfficial && table.unit === 'token' ? 2 : 1" class="px-3 py-3 font-medium">{{ t('modelPlaza.media.specification') }}</th>
+                  <template v-if="table.unit === 'token' && table.hasOfficial">
+                    <th scope="colgroup" colspan="2" class="media-paid px-3 py-2 font-medium text-primary-600 dark:text-primary-400">{{ t('modelPlaza.media.sellingPrice') }}</th>
+                    <th scope="colgroup" colspan="2" class="border-l border-gray-100 px-3 py-2 font-medium dark:border-dark-700" :title="t('modelPlaza.media.officialPriceHint')">{{ t('modelPlaza.media.officialPrice') }}</th>
+                  </template>
+                  <template v-else-if="table.unit === 'token'">
                     <th scope="col" class="media-paid px-3 py-3 font-medium">{{ t('modelPlaza.table.input') }}</th>
                     <th scope="col" class="media-paid px-3 py-3 font-medium">{{ t('modelPlaza.table.output') }}</th>
-                    <th scope="col" class="px-3 py-3 font-medium" :title="t('modelPlaza.media.reserveHint')">{{ t('modelPlaza.media.reserve') }}</th>
                   </template>
-                  <th v-else scope="col" class="media-paid px-3 py-3 font-medium">{{ t('modelPlaza.table.paidPrice') }}</th>
-                  <th scope="col" class="px-4 py-3 text-right font-medium">{{ t('modelPlaza.table.rate') }}</th>
+                  <template v-else>
+                    <th scope="col" class="media-paid px-3 py-3 font-medium">{{ t('modelPlaza.media.sellingPrice') }}</th>
+                    <th v-if="table.hasOfficial" scope="col" class="px-3 py-3 font-medium">{{ t('modelPlaza.media.officialPrice') }}</th>
+                  </template>
+                  <th v-if="table.unit === 'token'" scope="col" :rowspan="table.hasOfficial ? 2 : 1" class="px-3 py-3 font-medium" :title="t('modelPlaza.media.reserveHint')">{{ t('modelPlaza.media.reserve') }}</th>
+                  <th scope="col" :rowspan="table.hasOfficial && table.unit === 'token' ? 2 : 1" class="px-4 py-3 text-right font-medium">{{ t(table.hasOfficial ? 'modelPlaza.media.discount' : 'modelPlaza.media.groupRateLabel') }}</th>
+                </tr>
+                <tr v-if="table.hasOfficial && table.unit === 'token'" class="border-b border-gray-200 text-left text-[11px] font-medium text-gray-400 dark:border-dark-700 dark:text-dark-400">
+                  <th scope="col" class="media-paid px-3 py-2 font-medium">{{ t('modelPlaza.table.input') }}</th>
+                  <th scope="col" class="media-paid px-3 py-2 font-medium">{{ t('modelPlaza.table.output') }}</th>
+                  <th scope="col" class="border-l border-gray-100 px-3 py-2 font-medium dark:border-dark-700">{{ t('modelPlaza.table.input') }}</th>
+                  <th scope="col" class="px-3 py-2 font-medium">{{ t('modelPlaza.table.output') }}</th>
                 </tr>
               </thead>
               <tbody v-for="block in table.blocks" :key="block.key" class="border-b border-gray-200 last:border-b-0 dark:border-dark-700">
@@ -50,22 +57,27 @@
                     <span v-if="block.reference != null" class="mt-1.5 inline-flex rounded-md bg-gray-100 px-2 py-1 text-[11px] leading-4 text-gray-600 dark:bg-dark-700/70 dark:text-dark-300">
                       {{ t(block.reference ? 'modelPlaza.media.uploadReference' : 'modelPlaza.media.noUploadReference') }}
                     </span>
+                    <div v-if="block.entry.rate !== 1" class="mt-2 text-[11px] text-gray-400 dark:text-dark-500">{{ t('modelPlaza.media.groupRate', { rate: block.entry.rate }) }}</div>
                   </td>
                   <td class="px-3 py-3 text-xs text-gray-600 dark:text-dark-300">
                     <span>{{ price?.resolution || t('modelPlaza.media.standard') }}</span>
                     <div v-if="price?.duration || price?.version" class="mt-1 text-[11px] text-gray-400 dark:text-dark-500">{{ extraSpecification(price) }}</div>
                   </td>
-                  <td class="media-paid px-3 py-3 font-mono font-semibold text-gray-900 dark:text-gray-50">
+                  <td data-selling-input class="media-paid px-3 py-3 font-mono font-semibold text-gray-900 dark:text-gray-50">
                     <template v-if="price">{{ amount(price.price, block.entry.rate) }}<span v-if="table.unit !== 'token'" class="ml-1 font-sans text-xs font-normal text-gray-400 dark:text-dark-500">{{ unitLabel(table.unit, category.kind) }}</span></template>
                     <span v-else class="font-sans text-xs font-normal text-gray-400 dark:text-dark-500">{{ t('modelPlaza.media.unconfigured') }}</span>
                   </td>
                   <template v-if="table.unit === 'token'">
                     <td class="media-paid px-3 py-3 font-mono font-semibold text-gray-900 dark:text-gray-50">{{ amount(price?.output_price, block.entry.rate) }}</td>
-                    <td class="px-3 py-3 text-[11px] text-gray-500 dark:text-dark-400" :title="t('modelPlaza.media.reserveHint')">{{ reserveLabel(price, block.entry.rate) }}</td>
                   </template>
-                  <td v-if="index === 0" :rowspan="block.prices.length" class="border-l border-gray-100 px-4 py-3 text-right align-top font-mono text-xs leading-6 dark:border-dark-700/60">
-                    <div v-if="block.entry.originalRate != null" class="text-gray-400 line-through dark:text-dark-500">{{ block.entry.originalRate }}x</div>
-                    <span :class="block.entry.originalRate != null ? 'font-semibold text-primary-600 dark:text-primary-400' : 'font-semibold text-gray-600 dark:text-dark-300'">{{ block.entry.rate }}x</span>
+                  <template v-if="table.hasOfficial">
+                    <td data-official-input class="border-l border-gray-100 px-3 py-3 font-mono text-gray-400 dark:border-dark-700 dark:text-dark-400">{{ amount(price?.official_price, 1) }}</td>
+                    <td v-if="table.unit === 'token'" class="px-3 py-3 font-mono text-gray-400 dark:text-dark-400">{{ amount(price?.official_output_price, 1) }}</td>
+                  </template>
+                  <td v-if="table.unit === 'token'" class="px-3 py-3 text-[11px] text-gray-500 dark:text-dark-400" :title="t('modelPlaza.media.reserveHint')">{{ reserveLabel(price, block.entry.rate) }}</td>
+                  <td data-discount class="border-l border-gray-100 px-4 py-3 text-right text-xs leading-6 dark:border-dark-700/60">
+                    <div v-if="!table.hasOfficial && block.entry.originalRate != null" class="font-mono text-gray-400 line-through dark:text-dark-500">{{ block.entry.originalRate }}x</div>
+                    <span v-for="(label, n) in table.hasOfficial ? discountLabels(price, block.entry.rate) : [`${block.entry.rate}x`]" :key="n" class="block font-medium text-primary-600 dark:text-primary-400">{{ label }}</span>
                   </td>
                 </tr>
               </tbody>
@@ -103,9 +115,10 @@ interface Edition {
   badge: 'full' | 'special' | 'relay' | 'relaySpecial'
   special: boolean
   officialResult: boolean
+  faceReference?: boolean
   models: string[]
 }
-interface PriceTable { unit: Unit; edition?: Edition; blocks: Block[] }
+interface PriceTable { unit: Unit; edition?: Edition; blocks: Block[]; hasOfficial: boolean }
 interface Vendor { name: string; tables: PriceTable[] }
 
 const props = defineProps<{ entries: Entry[] }>()
@@ -116,7 +129,7 @@ const { t } = useI18n()
 const editions: Edition[] = [
   { key: 'seedance25Full', badge: 'full', special: false, officialResult: true, models: ['seedance-2.5', 'seedance-2.5-fast'] },
   { key: 'seedance25Special', badge: 'special', special: true, officialResult: false, models: ['seedance-2.5-value', 'seedance-2.5-fast-value'] },
-  { key: 'seedance25Relay', badge: 'relay', special: false, officialResult: true, models: ['seedance-2.5-relay'] },
+  { key: 'seedance25Relay', badge: 'relay', special: false, officialResult: true, faceReference: true, models: ['seedance-2.5-relay'] },
   { key: 'seedance25RelaySpecial', badge: 'relaySpecial', special: true, officialResult: false, models: ['seedance-2.5-relay-value'] },
   { key: 'seedance20Full', badge: 'full', special: false, officialResult: true, models: ['seedance-2.0', 'seedance-2.0-fast', 'seedance-2.0-mini'] },
   { key: 'seedance20Special', badge: 'special', special: true, officialResult: false, models: ['seedance-2.0-value', 'seedance-2.0-fast-value', 'seedance-2.0-mini-value'] }
@@ -156,8 +169,9 @@ const categories = computed(() => {
       const edition = editions.find(edition => edition.models.includes(entry.model.name))
       for (const unit of units) {
         let table = vendor.tables.find(v => v.unit === unit && v.edition === edition)
-        if (!table) { table = { unit, edition, blocks: [] }; vendor.tables.push(table) }
+        if (!table) { table = { unit, edition, blocks: [], hasOfficial: false }; vendor.tables.push(table) }
         const matching = prices.filter(p => p.unit === unit)
+        table.hasOfficial ||= matching.some(p => p.official_price != null || (unit === 'token' && p.official_output_price != null))
         for (const reference of [true, false, undefined]) {
           const selected = matching.filter(p => (p.reference_video ?? undefined) === reference)
           if (!selected.length && (prices.length || reference !== undefined)) continue
@@ -182,6 +196,29 @@ const categories = computed(() => {
 
 function amount(value: number | undefined, rate: number): string {
   return value == null ? '-' : formatScaled(value * rate, 1, 2)
+}
+function columnWidths(table: PriceTable): string[] {
+  if (table.unit === 'token') return table.hasOfficial
+    ? ['22%', '10%', '12%', '12%', '12%', '12%', '10%', '10%']
+    : ['30%', '16%', '16%', '16%', '12%', '10%']
+  return table.hasOfficial ? ['30%', '16%', '22%', '20%', '12%'] : ['38%', '16%', '34%', '12%']
+}
+function discountLabel(selling: number | undefined, official: number | undefined, rate: number): string | undefined {
+  if (selling == null || official == null || official <= 0) return undefined
+  const ratio = selling * rate / official
+  if (!Number.isFinite(ratio)) return undefined
+  if (ratio === 0) return t('modelPlaza.media.free')
+  if (Math.abs(ratio - 1) < 1e-8) return t('modelPlaza.media.fullPrice')
+  const formatted = Number((ratio * (ratio < 1 ? 10 : 1)).toFixed(2))
+  return ratio < 1 ? t('modelPlaza.media.discountValue', { value: formatted }) : `${formatted}x`
+}
+function discountLabels(price: VedioPrice | null, rate: number): string[] {
+  if (!price) return ['-']
+  const input = discountLabel(price.price, price.official_price, rate)
+  if (price.unit !== 'token') return [input ?? '-']
+  const output = discountLabel(price.output_price ?? 0, price.official_output_price, rate)
+  if (input === output) return [input ?? '-']
+  return [input && `${t('modelPlaza.table.input')} ${input}`, output && `${t('modelPlaza.table.output')} ${output}`].filter((v): v is string => !!v)
 }
 function extraSpecification(price: VedioPrice): string {
   return [price.duration ? t('modelPlaza.media.duration', { seconds: price.duration }) : '', price.version].filter(Boolean).join(' · ')

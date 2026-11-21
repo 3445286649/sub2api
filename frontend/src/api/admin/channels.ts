@@ -6,6 +6,8 @@ export interface VedioPrice {
   unit: 'request' | 'second' | 'item' | 'token'
   price: number
   output_price?: number
+  official_price?: number
+  official_output_price?: number
   max_cost?: number
   reserve_per_second?: number
 }

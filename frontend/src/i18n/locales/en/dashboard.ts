@@ -814,6 +814,17 @@ export default {
       perVideo: 'Per second'
     },
     media: {
+      sellingPrice: 'Your price',
+      officialPrice: 'Official reference',
+      officialPriceHint: 'Reference prices are for comparison. Charges use your selling prices and actual usage.',
+      discount: 'Discount',
+      discountValue: '{value}/10 of list',
+      fullPrice: 'List price',
+      free: 'Free',
+      groupRate: 'Group rate {rate}x',
+      groupRateLabel: 'Group rate',
+      faceReference: 'Real-person references',
+      faceReferenceHint: 'This edition supports real-person references, subject to material review and generation results.',
       editions: {
         seedance25Full: 'Seedance 2.5 · Official discount',
         seedance25Special: 'Seedance 2.5 · Official special price',

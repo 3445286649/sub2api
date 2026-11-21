@@ -51,7 +51,9 @@ describe('Vedio pricing tables for users', () => {
         expect([...new Set(modelNames)].sort()).toEqual([...group.names].sort())
         expect(section.find('table').text()).not.toMatch(/满血版|特价版|官方结果链接/)
       }
-      expect(wrapper.text()).not.toMatch(/自动上传|素材库|过真人|公网链接/)
+      expect(wrapper.text()).not.toMatch(/自动上传|素材库|公网链接/)
+      expect(wrapper.findAll('[data-face-reference]')).toHaveLength(1)
+      expect(classifications.find(section => section.find('header').text().includes('官转折扣版'))!.find('[data-face-reference]').text()).toContain('真人参考')
       expect(wrapper.findAll('tbody tr')).toHaveLength(24)
     } finally { wrapper.unmount() }
   })
@@ -89,7 +91,7 @@ describe('Vedio pricing tables for users', () => {
       expect(blocks[1].find('td').attributes('rowspan')).toBe('3')
       const resolutions = blocks.map(block => block.findAll('tr').map((tr, i) => tr.findAll('td')[i === 0 ? 1 : 0].text()))
       expect(resolutions).toEqual([['480p', '720p'], ['480p', '720p', '1080p']])
-      expect(wrapper.findAll('thead th').map(th => th.text())).toEqual(['模型', '清晰度 / 规格', '输入', '输出', '费用预留', '折扣倍率'])
+      expect(wrapper.findAll('thead th').map(th => th.text())).toEqual(['模型', '清晰度 / 规格', '输入', '输出', '费用预留', '分组倍率'])
       const cells = blocks[0].find('tr').findAll('td')
       expect(cells[2].text()).toBe('$30.00')
       expect(cells[3].text()).toBe('$37.50')
@@ -146,6 +148,45 @@ describe('Vedio pricing tables for users', () => {
       expect(token.findAll('tbody td')[3].text()).toBe('-')
       expect(wrapper.text()).toContain('价格暂未公布')
       expect(wrapper.text()).toContain('其他视频模型')
+    } finally { wrapper.unmount() }
+  })
+
+  it('shows configured official prices to the right and derives each discount from the final selling rate', async () => {
+    const prices: VedioPrice[] = [
+      { unit: 'token', resolution: '720p', price: 56, output_price: 56, official_price: 70, official_output_price: 70, max_cost: 10 },
+      { unit: 'token', resolution: '1080p', price: 35.7, output_price: 21.7, official_price: 51, official_output_price: 31, max_cost: 10 }
+    ]
+    const wrapper = mountModels([model('seedance-2.5', prices)])
+    try {
+      const headings = wrapper.findAll('thead th').map(th => th.text())
+      expect(headings.indexOf('本站售价')).toBeLessThan(headings.indexOf('官方参考价'))
+      expect(wrapper.findAll('[data-official-input]').map(c => c.text())).toEqual(['$70.00', '$51.00'])
+      expect(wrapper.findAll('[data-discount]').map(c => c.text())).toEqual(['8折', '7折'])
+      await wrapper.setProps({ entries: [{ model: model('seedance-2.5', prices), rate: .5 }] })
+      expect(wrapper.findAll('[data-official-input]')[0].text()).toBe('$70.00')
+      expect(wrapper.findAll('[data-selling-input]')[0].text()).toBe('$28.00')
+      expect(wrapper.findAll('[data-discount]')[0].text()).toBe('4折')
+      expect(prices[0].price).toBe(56)
+    } finally { wrapper.unmount() }
+  })
+
+  it('supports differing input/output discounts, free prices, above-reference rates and absent official prices', () => {
+    const wrapper = mountModels([model('seedance-2.5', [
+      { unit: 'token', resolution: '480p', price: 56, output_price: 42, official_price: 70, official_output_price: 70 },
+      { unit: 'token', resolution: '720p', price: 0, output_price: 0, official_price: 70, official_output_price: 70 },
+      { unit: 'token', resolution: '1080p', price: 84, output_price: 70, official_price: 70, official_output_price: 70 },
+      { unit: 'token', resolution: '4k', price: 20, output_price: 20 }
+    ])])
+    try {
+      const discounts = wrapper.findAll('[data-discount]').map(c => c.text())
+      expect(discounts[0]).toContain('输入 8折')
+      expect(discounts[0]).toContain('输出 6折')
+      expect(discounts[1]).toBe('免费')
+      expect(discounts[2]).toContain('1.2x')
+      expect(discounts[2]).toContain('原价')
+      expect(discounts[3]).toBe('-')
+      expect(wrapper.findAll('[data-official-input]')[3].text()).toBe('-')
+      expect(wrapper.findAll('input, select, button')).toHaveLength(0)
     } finally { wrapper.unmount() }
   })
 })

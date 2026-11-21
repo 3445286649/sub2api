@@ -818,6 +818,17 @@ export default {
       perVideo: '按秒计费'
     },
     media: {
+      sellingPrice: '本站售价',
+      officialPrice: '官方参考价',
+      officialPriceHint: '官方参考价仅用于对比，实际按本站售价和用量结算。',
+      discount: '折扣',
+      discountValue: '{value}折',
+      fullPrice: '原价',
+      free: '免费',
+      groupRate: '分组倍率 {rate}x',
+      groupRateLabel: '分组倍率',
+      faceReference: '支持真人参考（过人脸）',
+      faceReferenceHint: '此型号支持真人参考素材，实际可用性以素材审核与生成结果为准。',
       editions: {
         seedance25Full: 'Seedance 2.5 · 官方折扣版',
         seedance25Special: 'Seedance 2.5 · 官方特价版',

@@ -7,15 +7,19 @@ import (
 
 // VedioPrice is a public selling tariff. Provider IDs and costs never belong here.
 type VedioPrice struct {
-	Resolution       string  `json:"resolution,omitempty"`
-	Duration         int     `json:"duration,omitempty"`
-	ReferenceVideo   *bool   `json:"reference_video,omitempty"`
-	Version          string  `json:"version,omitempty"`
-	Unit             string  `json:"unit"` // request, second, item, token
-	Price            float64 `json:"price"`
-	OutputPrice      float64 `json:"output_price,omitempty"`       // per million tokens
-	MaxCost          float64 `json:"max_cost,omitempty"`           // fixed token escrow, exclusive with reserve_per_second
-	ReservePerSecond float64 `json:"reserve_per_second,omitempty"` // alternative duration-based token escrow
+	Resolution     string  `json:"resolution,omitempty"`
+	Duration       int     `json:"duration,omitempty"`
+	ReferenceVideo *bool   `json:"reference_video,omitempty"`
+	Version        string  `json:"version,omitempty"`
+	Unit           string  `json:"unit"` // request, second, item, token
+	Price          float64 `json:"price"`
+	OutputPrice    float64 `json:"output_price,omitempty"` // per million tokens
+	// Optional display-only references, in the same units as the selling prices.
+	// Discounts are derived from selling/reference prices, never applied again in billing.
+	OfficialPrice       *float64 `json:"official_price,omitempty"`
+	OfficialOutputPrice *float64 `json:"official_output_price,omitempty"`
+	MaxCost             float64  `json:"max_cost,omitempty"`           // fixed token escrow, exclusive with reserve_per_second
+	ReservePerSecond    float64  `json:"reserve_per_second,omitempty"` // alternative duration-based token escrow
 }
 
 type VedioQuote struct {
@@ -31,6 +35,14 @@ func ValidateVedioPrices(prices []VedioPrice) error {
 	}
 	seen := map[string]bool{}
 	for _, p := range prices {
+		for _, reference := range []*float64{p.OfficialPrice, p.OfficialOutputPrice} {
+			if reference != nil && (*reference <= 0 || math.IsNaN(*reference) || math.IsInf(*reference, 0)) {
+				return fmt.Errorf("official media reference prices must be finite and positive")
+			}
+		}
+		if p.Unit != "token" && p.OfficialOutputPrice != nil {
+			return fmt.Errorf("official output reference price requires token billing")
+		}
 		for _, n := range []float64{p.Price, p.OutputPrice, p.MaxCost, p.ReservePerSecond} {
 			if n < 0 || math.IsNaN(n) || math.IsInf(n, 0) {
 				return fmt.Errorf("media prices must be finite and non-negative")
