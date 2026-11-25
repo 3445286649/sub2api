@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -62,6 +63,58 @@ func newKeyBillingContext(apiKey *service.APIKey) (*gin.Context, *httptest.Respo
 		c.Set(string(middleware2.ContextKeyAPIKey), apiKey)
 	}
 	return c, w
+}
+
+type keyBillingGroupsRepo struct {
+	service.GroupRepository
+	groups map[int64]*service.Group
+}
+
+func (r *keyBillingGroupsRepo) GetByIDLite(_ context.Context, id int64) (*service.Group, error) {
+	group, ok := r.groups[id]
+	if !ok {
+		return nil, service.ErrGroupNotFound
+	}
+	return group, nil
+}
+
+func TestGatewayHandlerMultiGroupKeyBillingIncludesLocalizedGroupDetails(t *testing.T) {
+	groups := &keyBillingGroupsRepo{groups: map[int64]*service.Group{
+		7: {ID: 7, Name: "local name", Description: "local description", Platform: service.PlatformOpenAI,
+			RateMultiplier: 0.75, I18n: service.GroupI18n{"en": {Name: "Standard", Description: "Shared pool"}}},
+		8: {ID: 8, Name: "another group", Platform: service.PlatformGemini, RateMultiplier: 1.25},
+		9: {ID: 9, Name: "restricted group", Description: "restricted description", IsExclusive: true},
+	}}
+	apiKey := &service.APIKey{ID: 3, UserID: 11, User: &service.User{ID: 11}, GroupIDs: []int64{7, 8, 9}}
+	for _, include := range []bool{false, true} {
+		t.Run(fmt.Sprint(include), func(t *testing.T) {
+			h := newKeyBillingHandler(nil)
+			h.apiKeyService = service.NewAPIKeyService(nil, nil, groups, nil, nil, nil, nil)
+			c, w := newKeyBillingContext(apiKey)
+			if include {
+				c.Request.URL.RawQuery = "include=model_pricing&include=group&group_id=9"
+			}
+			c.Request.Header.Set("Accept-Language", "en")
+			h.KeyBillingInfo(c)
+			require.Equal(t, http.StatusOK, w.Code)
+			var body struct {
+				SchemaVersion int              `json:"schema_version"`
+				Groups        []map[string]any `json:"groups"`
+			}
+			require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
+			require.Equal(t, 2, body.SchemaVersion)
+			require.Len(t, body.Groups, 2)
+			require.Equal(t, 0.75, body.Groups[0]["effective_rate_multiplier"])
+			if include {
+				require.Equal(t, "Standard", body.Groups[0]["group_name"])
+				require.Equal(t, "Shared pool", body.Groups[0]["group_description"])
+			} else {
+				require.Equal(t, "local name", body.Groups[0]["group_name"])
+				require.NotContains(t, body.Groups[0], "group_description")
+			}
+			require.NotContains(t, w.Body.String(), "restricted")
+		})
+	}
 }
 
 func TestGatewayHandlerKeyBillingInfoUsesGroupRate(t *testing.T) {

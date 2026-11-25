@@ -386,6 +386,24 @@ func TestAPIKeyAuthSetsGroupContext(t *testing.T) {
 			c.JSON(http.StatusInternalServerError, gin.H{"ok": false})
 			return
 		}
+		// 请求头覆写变量的身份来源：认证后的 context 能解析出 user/key/group
+		account := &service.Account{
+			ID:       1,
+			Platform: service.PlatformAnthropic,
+			Type:     service.AccountTypeAPIKey,
+			Credentials: map[string]any{
+				"header_override_enabled": true,
+				"header_overrides": map[string]any{
+					"x-identity": "{{user_id}}/{{api_key_id}}/{{group_id}}",
+				},
+			},
+		}
+		upstreamHeaders := http.Header{}
+		account.ApplyHeaderOverrides(c.Request.Context(), upstreamHeaders)
+		if got := upstreamHeaders["x-identity"]; len(got) != 1 || got[0] != "7/100/101" {
+			c.JSON(http.StatusInternalServerError, gin.H{"ok": false, "identity": got})
+			return
+		}
 		c.JSON(http.StatusOK, gin.H{"ok": true})
 	})
 
@@ -394,7 +412,73 @@ func TestAPIKeyAuthSetsGroupContext(t *testing.T) {
 	req.Header.Set("x-api-key", apiKey.Key)
 	router.ServeHTTP(w, req)
 
-	require.Equal(t, http.StatusOK, w.Code)
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+}
+
+type identityGroupRepository struct {
+	service.GroupRepository
+	groups map[int64]*service.Group
+}
+
+func (r *identityGroupRepository) GetByIDLite(_ context.Context, id int64) (*service.Group, error) {
+	if group := r.groups[id]; group != nil {
+		return group, nil
+	}
+	return nil, service.ErrGroupNotFound
+}
+
+type identityGroupRouter struct{}
+
+func (identityGroupRouter) ProbeAPIKeyGroup(_ context.Context, group *service.Group, _, _ string) (bool, error) {
+	return group.ID == 102, nil
+}
+
+func TestAPIKeyAuthMultiGroupReportsSelectedGroupIdentity(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	for _, protocol := range []string{"openai", "google"} {
+		t.Run(protocol, func(t *testing.T) {
+			groups := &identityGroupRepository{groups: map[int64]*service.Group{
+				101: {ID: 101, Status: service.StatusActive, Platform: service.PlatformGemini, Hydrated: true},
+				102: {ID: 102, Status: service.StatusActive, Platform: service.PlatformGemini, Hydrated: true},
+			}}
+			key := &service.APIKey{
+				ID: 100, UserID: 7, Key: "synthetic-key", Status: service.StatusActive,
+				User:    &service.User{ID: 7, Status: service.StatusActive, Balance: 10},
+				GroupID: &groups.groups[101].ID, Group: groups.groups[101], GroupIDs: []int64{101, 102},
+			}
+			repo := &stubApiKeyRepo{getByKey: func(context.Context, string) (*service.APIKey, error) {
+				clone := *key
+				return &clone, nil
+			}}
+			cfg := &config.Config{RunMode: config.RunModeSimple}
+			keys := service.NewAPIKeyService(repo, nil, groups, nil, nil, nil, cfg)
+			keys.SetGroupRouter(identityGroupRouter{})
+			router := gin.New()
+			path, credentialHeader := "/v1/models", "x-api-key"
+			if protocol == "google" {
+				router.Use(APIKeyAuthGoogle(keys, cfg))
+				path, credentialHeader = "/v1beta/models", "x-goog-api-key"
+			} else {
+				router.Use(gin.HandlerFunc(NewAPIKeyAuthMiddleware(keys, nil, cfg)))
+			}
+			router.GET(path, func(c *gin.Context) {
+				account := &service.Account{ID: 1, Platform: service.PlatformOpenAI, Type: service.AccountTypeAPIKey,
+					Credentials: map[string]any{"header_override_enabled": true,
+						"header_overrides": map[string]any{"x-identity": "{{user_id}}/{{api_key_id}}/{{group_id}}"}}}
+				headers := http.Header{"x-identity": []string{c.GetHeader("x-identity")}}
+				account.ApplyHeaderOverrides(c.Request.Context(), headers)
+				require.Equal(t, []string{"7/100/102"}, headers["x-identity"])
+				c.Status(http.StatusOK)
+			})
+			req := httptest.NewRequest(http.MethodGet, path, nil)
+			req.Header.Set(credentialHeader, key.Key)
+			req.Header.Set("x-identity", "client-forged-identity")
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+			require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+			require.Equal(t, int64(101), *key.GroupID)
+		})
+	}
 }
 
 func TestAPIKeyAuthRejectsExclusiveGroupWhenUserNoLongerAllowed(t *testing.T) {

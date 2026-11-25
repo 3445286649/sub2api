@@ -54,7 +54,7 @@ const models = computed(() => Object.keys(props.modelValue).sort())
 
 function addModel() {
   const model = newModel.value.trim()
-  if (!model || model.length > 100 || /[*?\x00]/.test(model) ||
+  if (!model || model.length > 100 || /[*?]/.test(model) || model.includes('\0') ||
       ['__proto__', 'prototype', 'constructor'].includes(model)) {
     errorKey.value = 'admin.groups.imageInput.invalidModel'
     return

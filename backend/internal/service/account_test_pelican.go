@@ -122,7 +122,7 @@ func (s *AccountTestService) testTextChallenge(c *gin.Context, accountID int64, 
 			req.Header.Set("Content-Type", "application/json")
 			req.Header.Set("Accept", "text/event-stream")
 			req.Header.Set("Authorization", "Bearer "+key)
-			account.ApplyHeaderOverrides(req.Header)
+			account.ApplyHeaderOverrides(withoutHeaderOverrideRequestScope(req.Context()), req.Header)
 		}
 	case PlatformAnthropic:
 		if account.Type != AccountTypeAPIKey {
@@ -158,7 +158,7 @@ func (s *AccountTestService) testTextChallenge(c *gin.Context, accountID int64, 
 			req.Header.Set("Accept", "text/event-stream")
 			req.Header.Set("anthropic-version", "2023-06-01")
 			setAnthropicAPIKeyAuthHeader(req.Header, account, key, account.GetBaseURL())
-			account.ApplyHeaderOverrides(req.Header)
+			account.ApplyHeaderOverrides(withoutHeaderOverrideRequestScope(req.Context()), req.Header)
 		}
 		stream = "claude"
 	default:

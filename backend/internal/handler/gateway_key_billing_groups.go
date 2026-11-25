@@ -11,10 +11,11 @@ import (
 )
 
 type keyBillingGroup struct {
-	GroupID   int64  `json:"group_id"`
-	GroupName string `json:"group_name"`
-	Platform  string `json:"platform"`
-	Status    string `json:"status"`
+	GroupID          int64   `json:"group_id"`
+	GroupName        string  `json:"group_name"`
+	GroupDescription *string `json:"group_description,omitempty"`
+	Platform         string  `json:"platform"`
+	Status           string  `json:"status"`
 	keyBillingInfoResponse
 }
 
@@ -51,11 +52,17 @@ func (h *GatewayHandler) multiGroupKeyBilling(c *gin.Context, key *service.APIKe
 			h.errorResponse(c, http.StatusInternalServerError, "api_error", "Billing information is unavailable")
 			return
 		}
-		entries = append(entries, keyBillingGroup{
+		entry := keyBillingGroup{
 			GroupID: groupKey.Group.ID, GroupName: groupKey.Group.Name,
 			Platform: groupKey.Group.Platform, Status: groupKey.Group.Status,
 			keyBillingInfoResponse: buildKeyBillingInfo(groupKey, rate, now),
-		})
+		}
+		if keyBillingIncludes(c, "group") {
+			name, description := groupKey.Group.I18n.Localize(c.GetHeader("Accept-Language"), groupKey.Group.Name, groupKey.Group.Description)
+			entry.GroupName = name
+			entry.GroupDescription = &description
+		}
+		entries = append(entries, entry)
 	}
 	minRate, maxRate := math.Inf(1), 0.0
 	for _, entry := range entries {

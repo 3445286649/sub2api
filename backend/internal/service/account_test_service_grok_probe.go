@@ -148,7 +148,7 @@ func (s *AccountTestService) ProbeGrokProtocols(ctx context.Context, account *Ac
 			results = append(results, result)
 			continue
 		}
-		account.ApplyHeaderOverrides(req.Header)
+		account.ApplyHeaderOverrides(withoutHeaderOverrideRequestScope(req.Context()), req.Header)
 		resp, doErr := s.doUpstreamModelsRequest(req, proxyURL, account)
 		if doErr != nil {
 			result.Status = GrokProbeStatusUnknown
