@@ -20,6 +20,11 @@ hero:
       link: https://codeplan.codes
 
 features:
+  - icon: 🎬
+    title: 图片与视频 API
+    details: 了解视频任务、参考素材与 OpenAI、Gemini、Grok 生图接口。
+    link: /media-api
+    linkText: 查看教程
   - icon: 🚀
     title: 快速开始
     details: 充值、创建 Key、导入客户端，3 分钟完成第一次可验证的调用。

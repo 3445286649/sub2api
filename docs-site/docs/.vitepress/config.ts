@@ -34,6 +34,7 @@ export default defineConfig({
     nav: [
       { text: '快速开始', link: '/quick-start' },
       { text: '客户端接入', link: '/ccswitch' },
+      { text: '图片与视频 API', link: '/media-api' },
       { text: '常见问题', link: '/troubleshooting' },
       { text: '返回 CodePlan', link: SITE_URL },
     ],
@@ -57,6 +58,16 @@ export default defineConfig({
           { text: 'VS Code 插件', link: '/vscode' },
           { text: 'Gemini CLI', link: '/gemini-cli' },
           { text: 'OpenCode', link: '/opencode' },
+        ],
+      },
+      {
+        text: '图片与视频 API',
+        items: [
+          { text: '接入准备与计费', link: '/media-api' },
+          { text: '视频生成', link: '/video-api' },
+          { text: 'OpenAI 生图', link: '/image-openai' },
+          { text: 'Gemini / Banana 生图', link: '/image-gemini' },
+          { text: 'Grok 生图', link: '/image-grok' },
         ],
       },
       {
