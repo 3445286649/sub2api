@@ -1005,6 +1005,16 @@ func BillingModeContainsFold(v string) predicate.UsageLog {
 	return predicate.UsageLog(sql.FieldContainsFold(FieldBillingMode, v))
 }
 
+// ToolUsageIsNil applies the IsNil predicate on the "tool_usage" field.
+func ToolUsageIsNil() predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldIsNull(FieldToolUsage))
+}
+
+// ToolUsageNotNil applies the NotNil predicate on the "tool_usage" field.
+func ToolUsageNotNil() predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNotNull(FieldToolUsage))
+}
+
 // ServiceTierDetailsIsNil applies the IsNil predicate on the "service_tier_details" field.
 func ServiceTierDetailsIsNil() predicate.UsageLog {
 	return predicate.UsageLog(sql.FieldIsNull(FieldServiceTierDetails))

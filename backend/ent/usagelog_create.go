@@ -169,6 +169,12 @@ func (_c *UsageLogCreate) SetNillableBillingMode(v *string) *UsageLogCreate {
 	return _c
 }
 
+// SetToolUsage sets the "tool_usage" field.
+func (_c *UsageLogCreate) SetToolUsage(v map[string]interface{}) *UsageLogCreate {
+	_c.mutation.SetToolUsage(v)
+	return _c
+}
+
 // SetServiceTierDetails sets the "service_tier_details" field.
 func (_c *UsageLogCreate) SetServiceTierDetails(v map[string]interface{}) *UsageLogCreate {
 	_c.mutation.SetServiceTierDetails(v)
@@ -1055,6 +1061,10 @@ func (_c *UsageLogCreate) createSpec() (*UsageLog, *sqlgraph.CreateSpec) {
 		_spec.SetField(usagelog.FieldBillingMode, field.TypeString, value)
 		_node.BillingMode = &value
 	}
+	if value, ok := _c.mutation.ToolUsage(); ok {
+		_spec.SetField(usagelog.FieldToolUsage, field.TypeJSON, value)
+		_node.ToolUsage = value
+	}
 	if value, ok := _c.mutation.ServiceTierDetails(); ok {
 		_spec.SetField(usagelog.FieldServiceTierDetails, field.TypeJSON, value)
 		_node.ServiceTierDetails = value
@@ -1539,6 +1549,24 @@ func (u *UsageLogUpsert) UpdateBillingMode() *UsageLogUpsert {
 // ClearBillingMode clears the value of the "billing_mode" field.
 func (u *UsageLogUpsert) ClearBillingMode() *UsageLogUpsert {
 	u.SetNull(usagelog.FieldBillingMode)
+	return u
+}
+
+// SetToolUsage sets the "tool_usage" field.
+func (u *UsageLogUpsert) SetToolUsage(v map[string]interface{}) *UsageLogUpsert {
+	u.Set(usagelog.FieldToolUsage, v)
+	return u
+}
+
+// UpdateToolUsage sets the "tool_usage" field to the value that was provided on create.
+func (u *UsageLogUpsert) UpdateToolUsage() *UsageLogUpsert {
+	u.SetExcluded(usagelog.FieldToolUsage)
+	return u
+}
+
+// ClearToolUsage clears the value of the "tool_usage" field.
+func (u *UsageLogUpsert) ClearToolUsage() *UsageLogUpsert {
+	u.SetNull(usagelog.FieldToolUsage)
 	return u
 }
 
@@ -2483,6 +2511,27 @@ func (u *UsageLogUpsertOne) UpdateBillingMode() *UsageLogUpsertOne {
 func (u *UsageLogUpsertOne) ClearBillingMode() *UsageLogUpsertOne {
 	return u.Update(func(s *UsageLogUpsert) {
 		s.ClearBillingMode()
+	})
+}
+
+// SetToolUsage sets the "tool_usage" field.
+func (u *UsageLogUpsertOne) SetToolUsage(v map[string]interface{}) *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.SetToolUsage(v)
+	})
+}
+
+// UpdateToolUsage sets the "tool_usage" field to the value that was provided on create.
+func (u *UsageLogUpsertOne) UpdateToolUsage() *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.UpdateToolUsage()
+	})
+}
+
+// ClearToolUsage clears the value of the "tool_usage" field.
+func (u *UsageLogUpsertOne) ClearToolUsage() *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.ClearToolUsage()
 	})
 }
 
@@ -3702,6 +3751,27 @@ func (u *UsageLogUpsertBulk) UpdateBillingMode() *UsageLogUpsertBulk {
 func (u *UsageLogUpsertBulk) ClearBillingMode() *UsageLogUpsertBulk {
 	return u.Update(func(s *UsageLogUpsert) {
 		s.ClearBillingMode()
+	})
+}
+
+// SetToolUsage sets the "tool_usage" field.
+func (u *UsageLogUpsertBulk) SetToolUsage(v map[string]interface{}) *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.SetToolUsage(v)
+	})
+}
+
+// UpdateToolUsage sets the "tool_usage" field to the value that was provided on create.
+func (u *UsageLogUpsertBulk) UpdateToolUsage() *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.UpdateToolUsage()
+	})
+}
+
+// ClearToolUsage clears the value of the "tool_usage" field.
+func (u *UsageLogUpsertBulk) ClearToolUsage() *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.ClearToolUsage()
 	})
 }
 

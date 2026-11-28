@@ -35,6 +35,7 @@ export default defineConfig({
       { text: '快速开始', link: '/quick-start' },
       { text: '客户端接入', link: '/ccswitch' },
       { text: '图片与视频 API', link: '/media-api' },
+      { text: 'DeepSeek 工具 API', link: '/deepseek-tools' },
       { text: '常见问题', link: '/troubleshooting' },
       { text: '返回 CodePlan', link: SITE_URL },
     ],
@@ -68,6 +69,17 @@ export default defineConfig({
           { text: 'OpenAI 生图', link: '/image-openai' },
           { text: 'Gemini / Banana 生图', link: '/image-gemini' },
           { text: 'Grok 生图', link: '/image-grok' },
+        ],
+      },
+      {
+        text: 'DeepSeek 工具 API',
+        items: [
+          { text: '接入准备与计费', link: '/deepseek-tools' },
+          { text: '网页搜索 Search', link: '/deepseek-search' },
+          { text: '网页抓取 Fetch', link: '/deepseek-fetch' },
+          { text: '语音识别 ASR', link: '/deepseek-asr' },
+          { text: '语音合成 TTS', link: '/deepseek-tts' },
+          { text: '文档识别 OCR', link: '/deepseek-ocr' },
         ],
       },
       {

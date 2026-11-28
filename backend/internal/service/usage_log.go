@@ -132,6 +132,7 @@ type UsageLog struct {
 	// or Anthropic "fast".
 	ServiceTier        *string
 	ServiceTierDetails *ServiceTierDetails
+	ToolUsage          *DeepSeekToolUsage
 	// ReasoningEffort is the effective effort recorded for this request after
 	// group policy rewriting and model-family remapping (e.g. max -> xhigh).
 	// OpenAI: "low" / "medium" / "high" / "xhigh"; Claude: "low" / "medium" / "high" / "max".

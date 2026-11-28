@@ -5,6 +5,7 @@ package middleware
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -14,6 +15,26 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 )
+
+func TestRecoveryPreservesHTTPAbortForPartialAudio(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	router.Use(Recovery())
+	router.GET("/audio", func(c *gin.Context) {
+		c.Header("Content-Type", "audio/wav")
+		_, _ = c.Writer.Write([]byte("partial audio"))
+		c.Writer.Flush()
+		panic(http.ErrAbortHandler)
+	})
+	server := httptest.NewServer(router)
+	defer server.Close()
+	response, err := server.Client().Get(server.URL + "/audio")
+	require.NoError(t, err)
+	defer response.Body.Close()
+	data, err := io.ReadAll(response.Body)
+	require.ErrorIs(t, err, io.ErrUnexpectedEOF)
+	require.Equal(t, "partial audio", string(data))
+}
 
 func TestRecovery_PanicLogContainsInfo(t *testing.T) {
 	gin.SetMode(gin.TestMode)

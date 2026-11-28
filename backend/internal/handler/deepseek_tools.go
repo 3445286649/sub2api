@@ -30,6 +30,18 @@ func (h *OpenAIGatewayHandler) DeepSeekFetch(c *gin.Context) {
 	h.deepSeekTool(c, service.DeepSeekToolFetch)
 }
 
+func (h *OpenAIGatewayHandler) DeepSeekASR(c *gin.Context) {
+	h.deepSeekTool(c, service.DeepSeekToolASR)
+}
+
+func (h *OpenAIGatewayHandler) DeepSeekTTS(c *gin.Context) {
+	h.deepSeekTool(c, service.DeepSeekToolTTS)
+}
+
+func (h *OpenAIGatewayHandler) DeepSeekOCR(c *gin.Context) {
+	h.deepSeekTool(c, service.DeepSeekToolOCR)
+}
+
 func (h *OpenAIGatewayHandler) deepSeekTool(c *gin.Context, tool service.DeepSeekTool) {
 	streamStarted := false
 	defer h.recoverResponsesPanic(c, &streamStarted)
@@ -61,14 +73,32 @@ func (h *OpenAIGatewayHandler) deepSeekTool(c *gin.Context, tool service.DeepSee
 	}
 	body, err := httputil.ReadRequestBodyWithPrealloc(c.Request)
 	if err != nil {
-		h.errorResponse(c, http.StatusBadRequest, "invalid_request_error", "Failed to read request body")
+		if !middleware2.RejectRequestBodyReadError(c, "handler.deepseek_tools", err) {
+			middleware2.AbortWithRequestBodyReadFailure(c, "handler.deepseek_tools", err)
+		}
 		return
 	}
-	if err := validateDeepSeekToolRequest(tool, body); err != nil {
-		h.errorResponse(c, http.StatusBadRequest, "invalid_request_error", err.Error())
+	var toolUsage *service.DeepSeekToolUsage
+	if service.IsDeepSeekMediaTool(tool) {
+		toolUsage, err = service.ValidateDeepSeekMediaRequest(tool, c.GetHeader("Content-Type"), body)
+	} else {
+		err = validateDeepSeekToolRequest(tool, body)
+	}
+	if err != nil {
+		status := http.StatusBadRequest
+		if errors.Is(err, service.ErrDeepSeekMediaTooLarge) {
+			status = http.StatusRequestEntityTooLarge
+		}
+		h.errorResponse(c, status, "invalid_request_error", err.Error())
 		return
 	}
 	toolModel := "deepseek-tool-" + string(tool)
+	if service.IsDeepSeekMediaTool(tool) {
+		if err := service.ValidateDeepSeekMediaPricing(apiKey.Group); err != nil {
+			h.errorResponse(c, http.StatusServiceUnavailable, "api_error", err.Error())
+			return
+		}
+	}
 	reqLog := requestLogger(c, "handler.deepseek_tools",
 		zap.Int64("user_id", subject.UserID),
 		zap.Int64("api_key_id", apiKey.ID),
@@ -77,12 +107,40 @@ func (h *OpenAIGatewayHandler) deepSeekTool(c *gin.Context, tool service.DeepSee
 	)
 	setOpsRequestContext(c, toolModel, false)
 	setOpsEndpointContext(c, "", int16(service.RequestTypeSync))
-	if decision := h.checkSecurityAudit(c, reqLog, apiKey, subject, "deepseek_tools", toolModel, body); decision != nil && !decision.AllowNextStage {
+	auditBody := body
+	if tool == service.DeepSeekToolASR || tool == service.DeepSeekToolOCR {
+		auditBody = []byte(`{}`)
+	}
+	if decision := h.checkSecurityAudit(c, reqLog, apiKey, subject, "deepseek_tools", toolModel, auditBody); decision != nil && !decision.AllowNextStage {
 		h.openAISecurityAuditError(c, decision)
 		return
 	}
 	subscription, _ := middleware2.GetSubscriptionFromContext(c)
 	service.SetOpsLatencyMs(c, service.OpsAuthLatencyMsKey, time.Since(requestStart).Milliseconds())
+
+	if c.Request.Context().Err() != nil {
+		return
+	}
+	forwardCtx := c.Request.Context()
+	if service.IsDeepSeekMediaTool(tool) {
+		timeout := 180 * time.Second
+		if tool == service.DeepSeekToolTTS {
+			timeout = 31 * time.Minute
+		}
+		if tool == service.DeepSeekToolOCR {
+			if started, ok := c.Get("deepseek_media_started_at"); ok {
+				timeout = time.Until(started.(time.Time).Add(180 * time.Second))
+			}
+		}
+		var cancel context.CancelFunc
+		forwardCtx, cancel = context.WithTimeout(context.WithoutCancel(forwardCtx), timeout)
+		defer cancel()
+		c.Request = c.Request.WithContext(forwardCtx)
+		if forwardCtx.Err() != nil {
+			h.errorResponse(c, http.StatusGatewayTimeout, "api_error", "DeepSeek tool request timed out")
+			return
+		}
+	}
 
 	userRelease, acquired := h.acquireResponsesUserSlot(c, subject.UserID, subject.Concurrency, false, &streamStarted, reqLog)
 	if !acquired {
@@ -99,11 +157,12 @@ func (h *OpenAIGatewayHandler) deepSeekTool(c *gin.Context, tool service.DeepSee
 		h.errorResponse(c, status, code, message)
 		return
 	}
-	inflightDone, inflightErr := reserveInflightBalance(c, h.billingCacheService, h.gatewayService, apiKey, subscription, service.InflightEstimateRequest{
-		Model:          toolModel,
-		Kind:           service.InflightEstimatePerRequest,
-		WebSearchCalls: 1,
-	})
+	estimate := service.InflightEstimateRequest{Model: toolModel, Kind: service.InflightEstimatePerRequest, WebSearchCalls: 1}
+	if toolUsage != nil {
+		estimate.WebSearchCalls = 0
+		estimate.ToolUsage = toolUsage
+	}
+	inflightDone, inflightErr := reserveInflightBalance(c, h.billingCacheService, h.gatewayService, apiKey, subscription, estimate)
 	if inflightErr != nil {
 		status, code, message, retryAfter := billingErrorDetails(inflightErr)
 		if retryAfter > 0 {
@@ -113,6 +172,7 @@ func (h *OpenAIGatewayHandler) deepSeekTool(c *gin.Context, tool service.DeepSee
 		return
 	}
 	defer inflightDone()
+	forwardCtx = c.Request.Context()
 
 	sessionHash := h.gatewayService.GenerateSessionHashWithFallback(c, nil, service.ExtractClientSessionID(c))
 	failedAccountIDs := make(map[int64]struct{})
@@ -157,17 +217,38 @@ func (h *OpenAIGatewayHandler) deepSeekTool(c *gin.Context, tool service.DeepSee
 		}
 
 		forwardStart := time.Now()
-		result, forwardErr := h.gatewayService.ForwardDeepSeekTool(c.Request.Context(), c, account, tool, body)
+		var result *service.OpenAIForwardResult
+		var forwardErr error
+		if service.IsDeepSeekMediaTool(tool) {
+			result, forwardErr = h.gatewayService.ForwardDeepSeekMediaTool(forwardCtx, c, account, tool, body, c.GetHeader("Content-Type"))
+		} else {
+			result, forwardErr = h.gatewayService.ForwardDeepSeekTool(forwardCtx, c, account, tool, body)
+		}
 		service.SetOpsLatencyMs(c, service.OpsResponseLatencyMsKey, time.Since(forwardStart).Milliseconds())
 		if accountRelease != nil {
 			accountRelease()
 		}
 		if forwardErr == nil {
 			h.gatewayService.ReportOpenAIAccountScheduleResult(account, toolModel, true, nil)
-			if result != nil && result.WebSearchCalls > 0 {
+			if result != nil && (result.WebSearchCalls > 0 || result.ToolUsage != nil) {
 				h.recordDeepSeekToolUsage(c, apiKey, account, subscription, toolModel, body, result, subject.UserID)
 			}
 			return
+		}
+		if service.IsDeepSeekMediaTool(tool) {
+			reqLog.Warn("deepseek_media.forward_failed", zap.Error(forwardErr))
+			h.gatewayService.ReportOpenAIAccountScheduleResult(account, toolModel, false, nil, forwardErr)
+			if c.Writer.Written() {
+				if tool == service.DeepSeekToolTTS {
+					panic(http.ErrAbortHandler)
+				}
+				return
+			}
+			var failover *service.UpstreamFailoverError
+			if !errors.As(forwardErr, &failover) {
+				h.errorResponse(c, http.StatusBadGateway, "api_error", "DeepSeek tool request failed")
+				return
+			}
 		}
 		if c.Request.Context().Err() != nil {
 			return
@@ -195,6 +276,12 @@ func deepSeekGroupToolEnabled(group *service.Group, tool service.DeepSeekTool) b
 		return group.AllowDeepSeekSearch
 	case service.DeepSeekToolFetch:
 		return group.AllowDeepSeekFetch
+	case service.DeepSeekToolASR:
+		return group.AllowDeepSeekASR
+	case service.DeepSeekToolTTS:
+		return group.AllowDeepSeekTTS
+	case service.DeepSeekToolOCR:
+		return group.AllowDeepSeekOCR
 	default:
 		return false
 	}

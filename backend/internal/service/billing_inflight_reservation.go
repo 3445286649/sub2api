@@ -235,7 +235,7 @@ func (s *BillingCacheService) InflightReservationFailClosedOnUnpriced() bool {
 
 // ReserveInflightBalance 简化封装：返回释放函数，不续期、不做计费交接（预留最长存活 TTL）。
 func (s *BillingCacheService) ReserveInflightBalance(ctx context.Context, user *User, group *Group, subscription *UserSubscription, estimate float64) (func(), error) {
-	r, err := s.reserveInflight(ctx, user, group, subscription, estimate, false, true)
+	r, err := s.reserveInflight(ctx, user, group, subscription, estimate, false, true, 0)
 	if err != nil {
 		return noopRelease, err
 	}
@@ -254,7 +254,7 @@ func (s *BillingCacheService) ReserveInflightBalance(ctx context.Context, user *
 // 开关关闭 / 简易模式 / 订阅模式 / estimate <= 0 / 缓存不支持 / 余额读取失败 / Redis 执行失败。
 // 仅当 Redis 明确判定 缓存余额 - 在途合计 < estimate（且已有在途请求）时返回 ErrInsufficientBalance。
 func (s *BillingCacheService) ReserveInflight(ctx context.Context, user *User, group *Group, subscription *UserSubscription, estimate float64) (*InflightReservation, error) {
-	return s.reserveInflight(ctx, user, group, subscription, estimate, true, true)
+	return s.reserveInflight(ctx, user, group, subscription, estimate, true, true, 0)
 }
 
 // inflightSubscriptionScope / inflightAPIKeyScope 是订阅 / API Key 维度在途预留的 scope 名。
@@ -268,7 +268,7 @@ func inflightAPIKeyScope(apiKeyID int64) string {
 
 // reserveInflightScope 在 scope 维度为 amount 登记在途预留并挂到 res 上（res 为 nil 时新建句柄），
 // 返回句柄与登记前该 scope 下其他在途预留的合计。开关关闭 / 缓存不支持 / Redis 执行失败时不登记（fail-open），合计按 0。
-func (s *BillingCacheService) reserveInflightScope(ctx context.Context, res *InflightReservation, userID int64, scope string, amount float64) (*InflightReservation, float64) {
+func (s *BillingCacheService) reserveInflightScope(ctx context.Context, res *InflightReservation, userID int64, scope string, amount float64, minimumTTL time.Duration) (*InflightReservation, float64) {
 	cfg, ok := s.inflightReservationConfig()
 	if !ok {
 		return res, 0
@@ -281,6 +281,9 @@ func (s *BillingCacheService) reserveInflightScope(ctx context.Context, res *Inf
 		ttl := defaultInflightReservationTTL
 		if cfg.TTLSeconds > 0 {
 			ttl = time.Duration(cfg.TTLSeconds) * time.Second
+		}
+		if minimumTTL > ttl {
+			ttl = minimumTTL
 		}
 		res = &InflightReservation{userID: userID, requestID: uuid.NewString(), amount: amount, ttl: ttl}
 		res.refs.Store(1)
@@ -297,7 +300,7 @@ func (s *BillingCacheService) reserveInflightScope(ctx context.Context, res *Inf
 	return res, pending
 }
 
-func (s *BillingCacheService) reserveInflight(ctx context.Context, user *User, group *Group, subscription *UserSubscription, estimate float64, renew, capped bool) (*InflightReservation, error) {
+func (s *BillingCacheService) reserveInflight(ctx context.Context, user *User, group *Group, subscription *UserSubscription, estimate float64, renew, capped bool, minimumTTL time.Duration) (*InflightReservation, error) {
 	cfg, ok := s.inflightReservationConfig()
 	if !ok || user == nil {
 		return nil, nil
@@ -325,6 +328,9 @@ func (s *BillingCacheService) reserveInflight(ctx context.Context, user *User, g
 	ttl := defaultInflightReservationTTL
 	if cfg.TTLSeconds > 0 {
 		ttl = time.Duration(cfg.TTLSeconds) * time.Second
+	}
+	if minimumTTL > ttl {
+		ttl = minimumTTL
 	}
 	requestID := uuid.NewString()
 	reserveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), inflightReservationReserveTimeout)
@@ -371,6 +377,7 @@ const (
 type InflightEstimateRequest struct {
 	Model     string
 	ExactCost *float64
+	ToolUsage *DeepSeekToolUsage
 	BodyBytes int
 	MaxTokens int
 	Kind      InflightEstimateKind
@@ -645,6 +652,13 @@ func (d inflightEstimateDeps) estimateOne(ctx context.Context, apiKey *APIKey, m
 func (d inflightEstimateDeps) estimate(ctx context.Context, apiKey *APIKey, req InflightEstimateRequest) (float64, bool) {
 	if apiKey == nil || apiKey.User == nil {
 		return 0, false
+	}
+	if req.ToolUsage != nil {
+		cost, err := deepSeekMediaCost(apiKey, req.ToolUsage, d.baseRate(ctx, apiKey))
+		if err != nil {
+			return 0, false
+		}
+		return cost.ActualCost, true
 	}
 	if req.ExactCost != nil {
 		if *req.ExactCost < 0 || math.IsNaN(*req.ExactCost) || math.IsInf(*req.ExactCost, 0) {

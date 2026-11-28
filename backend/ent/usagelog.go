@@ -49,6 +49,8 @@ type UsageLog struct {
 	BillingTier *string `json:"billing_tier,omitempty"`
 	// 计费模式：token/per_request/image
 	BillingMode *string `json:"billing_mode,omitempty"`
+	// ToolUsage holds the value of the "tool_usage" field.
+	ToolUsage map[string]interface{} `json:"tool_usage,omitempty"`
 	// ServiceTierDetails holds the value of the "service_tier_details" field.
 	ServiceTierDetails map[string]interface{} `json:"service_tier_details,omitempty"`
 	// GroupID holds the value of the "group_id" field.
@@ -206,7 +208,7 @@ func (*UsageLog) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case usagelog.FieldServiceTierDetails, usagelog.FieldImageSizeBreakdown:
+		case usagelog.FieldToolUsage, usagelog.FieldServiceTierDetails, usagelog.FieldImageSizeBreakdown:
 			values[i] = new([]byte)
 		case usagelog.FieldUpstreamModelMismatch, usagelog.FieldLongContextBillingApplied, usagelog.FieldStream, usagelog.FieldCacheTTLOverridden:
 			values[i] = new(sql.NullBool)
@@ -324,6 +326,14 @@ func (_m *UsageLog) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.BillingMode = new(string)
 				*_m.BillingMode = value.String
+			}
+		case usagelog.FieldToolUsage:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field tool_usage", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.ToolUsage); err != nil {
+					return fmt.Errorf("unmarshal field tool_usage: %w", err)
+				}
 			}
 		case usagelog.FieldServiceTierDetails:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -679,6 +689,9 @@ func (_m *UsageLog) String() string {
 		builder.WriteString("billing_mode=")
 		builder.WriteString(*v)
 	}
+	builder.WriteString(", ")
+	builder.WriteString("tool_usage=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ToolUsage))
 	builder.WriteString(", ")
 	builder.WriteString("service_tier_details=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ServiceTierDetails))

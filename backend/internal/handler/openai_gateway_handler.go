@@ -3523,6 +3523,9 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 
 func (h *OpenAIGatewayHandler) recoverResponsesPanic(c *gin.Context, streamStarted *bool) {
 	recovered := recover()
+	if recovered == http.ErrAbortHandler {
+		panic(recovered)
+	}
 	if recovered == nil {
 		return
 	}

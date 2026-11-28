@@ -401,6 +401,48 @@ func (_u *GroupUpdate) SetNillableAllowDeepseekFetch(v *bool) *GroupUpdate {
 	return _u
 }
 
+// SetAllowDeepseekAsr sets the "allow_deepseek_asr" field.
+func (_u *GroupUpdate) SetAllowDeepseekAsr(v bool) *GroupUpdate {
+	_u.mutation.SetAllowDeepseekAsr(v)
+	return _u
+}
+
+// SetNillableAllowDeepseekAsr sets the "allow_deepseek_asr" field if the given value is not nil.
+func (_u *GroupUpdate) SetNillableAllowDeepseekAsr(v *bool) *GroupUpdate {
+	if v != nil {
+		_u.SetAllowDeepseekAsr(*v)
+	}
+	return _u
+}
+
+// SetAllowDeepseekTts sets the "allow_deepseek_tts" field.
+func (_u *GroupUpdate) SetAllowDeepseekTts(v bool) *GroupUpdate {
+	_u.mutation.SetAllowDeepseekTts(v)
+	return _u
+}
+
+// SetNillableAllowDeepseekTts sets the "allow_deepseek_tts" field if the given value is not nil.
+func (_u *GroupUpdate) SetNillableAllowDeepseekTts(v *bool) *GroupUpdate {
+	if v != nil {
+		_u.SetAllowDeepseekTts(*v)
+	}
+	return _u
+}
+
+// SetAllowDeepseekOcr sets the "allow_deepseek_ocr" field.
+func (_u *GroupUpdate) SetAllowDeepseekOcr(v bool) *GroupUpdate {
+	_u.mutation.SetAllowDeepseekOcr(v)
+	return _u
+}
+
+// SetNillableAllowDeepseekOcr sets the "allow_deepseek_ocr" field if the given value is not nil.
+func (_u *GroupUpdate) SetNillableAllowDeepseekOcr(v *bool) *GroupUpdate {
+	if v != nil {
+		_u.SetAllowDeepseekOcr(*v)
+	}
+	return _u
+}
+
 // SetImageCountBilling sets the "image_count_billing" field.
 func (_u *GroupUpdate) SetImageCountBilling(v bool) *GroupUpdate {
 	_u.mutation.SetImageCountBilling(v)
@@ -1776,6 +1818,15 @@ func (_u *GroupUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.AllowDeepseekFetch(); ok {
 		_spec.SetField(group.FieldAllowDeepseekFetch, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.AllowDeepseekAsr(); ok {
+		_spec.SetField(group.FieldAllowDeepseekAsr, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.AllowDeepseekTts(); ok {
+		_spec.SetField(group.FieldAllowDeepseekTts, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.AllowDeepseekOcr(); ok {
+		_spec.SetField(group.FieldAllowDeepseekOcr, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.ImageCountBilling(); ok {
 		_spec.SetField(group.FieldImageCountBilling, field.TypeBool, value)
 	}
@@ -2735,6 +2786,48 @@ func (_u *GroupUpdateOne) SetAllowDeepseekFetch(v bool) *GroupUpdateOne {
 func (_u *GroupUpdateOne) SetNillableAllowDeepseekFetch(v *bool) *GroupUpdateOne {
 	if v != nil {
 		_u.SetAllowDeepseekFetch(*v)
+	}
+	return _u
+}
+
+// SetAllowDeepseekAsr sets the "allow_deepseek_asr" field.
+func (_u *GroupUpdateOne) SetAllowDeepseekAsr(v bool) *GroupUpdateOne {
+	_u.mutation.SetAllowDeepseekAsr(v)
+	return _u
+}
+
+// SetNillableAllowDeepseekAsr sets the "allow_deepseek_asr" field if the given value is not nil.
+func (_u *GroupUpdateOne) SetNillableAllowDeepseekAsr(v *bool) *GroupUpdateOne {
+	if v != nil {
+		_u.SetAllowDeepseekAsr(*v)
+	}
+	return _u
+}
+
+// SetAllowDeepseekTts sets the "allow_deepseek_tts" field.
+func (_u *GroupUpdateOne) SetAllowDeepseekTts(v bool) *GroupUpdateOne {
+	_u.mutation.SetAllowDeepseekTts(v)
+	return _u
+}
+
+// SetNillableAllowDeepseekTts sets the "allow_deepseek_tts" field if the given value is not nil.
+func (_u *GroupUpdateOne) SetNillableAllowDeepseekTts(v *bool) *GroupUpdateOne {
+	if v != nil {
+		_u.SetAllowDeepseekTts(*v)
+	}
+	return _u
+}
+
+// SetAllowDeepseekOcr sets the "allow_deepseek_ocr" field.
+func (_u *GroupUpdateOne) SetAllowDeepseekOcr(v bool) *GroupUpdateOne {
+	_u.mutation.SetAllowDeepseekOcr(v)
+	return _u
+}
+
+// SetNillableAllowDeepseekOcr sets the "allow_deepseek_ocr" field if the given value is not nil.
+func (_u *GroupUpdateOne) SetNillableAllowDeepseekOcr(v *bool) *GroupUpdateOne {
+	if v != nil {
+		_u.SetAllowDeepseekOcr(*v)
 	}
 	return _u
 }
@@ -4143,6 +4236,15 @@ func (_u *GroupUpdateOne) sqlSave(ctx context.Context) (_node *Group, err error)
 	}
 	if value, ok := _u.mutation.AllowDeepseekFetch(); ok {
 		_spec.SetField(group.FieldAllowDeepseekFetch, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.AllowDeepseekAsr(); ok {
+		_spec.SetField(group.FieldAllowDeepseekAsr, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.AllowDeepseekTts(); ok {
+		_spec.SetField(group.FieldAllowDeepseekTts, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.AllowDeepseekOcr(); ok {
+		_spec.SetField(group.FieldAllowDeepseekOcr, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.ImageCountBilling(); ok {
 		_spec.SetField(group.FieldImageCountBilling, field.TypeBool, value)

@@ -3,6 +3,7 @@ package routes
 import (
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/Wei-Shaw/sub2api/internal/domain"
@@ -44,7 +45,35 @@ func RegisterGatewayRoutes(
 		"/v1/embeddings":                  true,
 		"/backend-api/codex/alpha/search": true,
 	}
+	mediaBodyLimit := func(c *gin.Context) {
+		if _, exists := c.Get("deepseek_media_started_at"); !exists {
+			started := time.Now()
+			c.Set("deepseek_media_started_at", started)
+			uploadTimeout, idleTimeout := 120*time.Second, 30*time.Second
+			if strings.HasSuffix(c.FullPath(), "/asr") {
+				uploadTimeout = 10 * time.Minute
+				idleTimeout = 0
+			}
+			if limiter, ok := c.Request.Body.(interface {
+				SetReadLimits(time.Time, time.Duration)
+			}); ok {
+				limiter.SetReadLimits(started.Add(uploadTimeout), idleTimeout)
+			}
+		}
+		limit := int64(service.DeepSeekOCRFileLimit + service.DeepSeekMultipartOverhead)
+		if strings.HasSuffix(c.FullPath(), "/asr") {
+			limit = service.DeepSeekASRFileLimit + service.DeepSeekMultipartOverhead
+		}
+		if strings.HasSuffix(c.FullPath(), "/tts") {
+			limit = service.DeepSeekTTSBodyLimit
+		}
+		middleware.RequestBodyLimit(min(limit, cfg.Gateway.MaxBodySize), bodyMemoryBudget)(c)
+	}
 	groupBodyLimit := func(c *gin.Context) {
+		if requestmodel.IsDeepSeekMediaRoute(c.FullPath()) {
+			mediaBodyLimit(c)
+			return
+		}
 		if textBodyRoutes[c.FullPath()] {
 			textBodyLimit(c)
 			return
@@ -288,6 +317,9 @@ func RegisterGatewayRoutes(
 		gateway.POST("/alpha/search", textBodyLimit, h.OpenAIGateway.AlphaSearch)
 		gateway.POST("/tools/search", textBodyLimit, h.OpenAIGateway.DeepSeekSearch)
 		gateway.POST("/tools/fetch", textBodyLimit, h.OpenAIGateway.DeepSeekFetch)
+		gateway.POST("/tools/asr", mediaBodyLimit, h.OpenAIGateway.DeepSeekASR)
+		gateway.POST("/tools/tts", mediaBodyLimit, h.OpenAIGateway.DeepSeekTTS)
+		gateway.POST("/tools/ocr", mediaBodyLimit, h.OpenAIGateway.DeepSeekOCR)
 		gateway.GET("/responses", func(c *gin.Context) {
 			h.OpenAIGateway.ResponsesWebSocket(c)
 		})
@@ -465,6 +497,9 @@ func RegisterGatewayRoutes(
 	rootRoute(http.MethodPost, "/alpha/search", textBodyLimit, h.OpenAIGateway.AlphaSearch)
 	rootRoute(http.MethodPost, "/tools/search", textBodyLimit, h.OpenAIGateway.DeepSeekSearch)
 	rootRoute(http.MethodPost, "/tools/fetch", textBodyLimit, h.OpenAIGateway.DeepSeekFetch)
+	rootRoute(http.MethodPost, "/tools/asr", mediaBodyLimit, h.OpenAIGateway.DeepSeekASR)
+	rootRoute(http.MethodPost, "/tools/tts", mediaBodyLimit, h.OpenAIGateway.DeepSeekTTS)
+	rootRoute(http.MethodPost, "/tools/ocr", mediaBodyLimit, h.OpenAIGateway.DeepSeekOCR)
 	rootRoute(http.MethodGet, "/responses", bodyLimit, func(c *gin.Context) {
 		h.OpenAIGateway.ResponsesWebSocket(c)
 	})
@@ -663,6 +698,10 @@ func compositeTargetPlatformMiddleware(resolver *service.CompositeRouteResolver)
 		resolver = service.NewCompositeRouteResolver(nil)
 	}
 	return func(c *gin.Context) {
+		if requestmodel.IsDeepSeekMediaRoute(c.FullPath()) {
+			c.Next()
+			return
+		}
 		apiKey, ok := middleware.GetAPIKeyFromContext(c)
 		if !ok || apiKey == nil || apiKey.Group == nil || apiKey.Group.Platform != service.PlatformComposite {
 			c.Next()
@@ -720,6 +759,10 @@ func compositeGeminiTargetPlatformMiddleware(resolver *service.CompositeRouteRes
 		resolver = service.NewCompositeRouteResolver(nil)
 	}
 	return func(c *gin.Context) {
+		if requestmodel.IsDeepSeekMediaRoute(c.FullPath()) {
+			c.Next()
+			return
+		}
 		apiKey, ok := middleware.GetAPIKeyFromContext(c)
 		if ok && apiKey != nil && apiKey.Group != nil && apiKey.Group.Platform == service.PlatformComposite {
 			model := compositeGeminiModelFromParams(c)

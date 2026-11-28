@@ -534,6 +534,15 @@
             <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
               <input v-model="createForm.allow_deepseek_fetch" type="checkbox" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
               {{ t('admin.groups.deepSeekTools.fetch') }}
+            </label><label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+              <input v-model="createForm.allow_deepseek_asr" type="checkbox" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+              {{ t('admin.groups.deepSeekTools.asr') }}
+            </label><label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+              <input v-model="createForm.allow_deepseek_tts" type="checkbox" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+              {{ t('admin.groups.deepSeekTools.tts') }}
+            </label><label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+              <input v-model="createForm.allow_deepseek_ocr" type="checkbox" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+              {{ t('admin.groups.deepSeekTools.ocr') }}
             </label>
           </div>
           <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
@@ -2282,6 +2291,15 @@
             <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
               <input v-model="editForm.allow_deepseek_fetch" type="checkbox" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
               {{ t('admin.groups.deepSeekTools.fetch') }}
+            </label><label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+              <input v-model="editForm.allow_deepseek_asr" type="checkbox" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+              {{ t('admin.groups.deepSeekTools.asr') }}
+            </label><label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+              <input v-model="editForm.allow_deepseek_tts" type="checkbox" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+              {{ t('admin.groups.deepSeekTools.tts') }}
+            </label><label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+              <input v-model="editForm.allow_deepseek_ocr" type="checkbox" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+              {{ t('admin.groups.deepSeekTools.ocr') }}
             </label>
           </div>
           <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
@@ -5260,26 +5278,39 @@ const submitEditAllowlistCustomEntry = () => {
   }
 };
 
+const deepSeekToolPriceFields = {
+  search: 'price_per_call', fetch: 'price_per_call', asr: 'price_per_hour',
+  tts: 'price_per_million_chars', ocr: 'price_per_thousand_pages',
+} as const;
+
 function createDeepSeekToolPricing(price = 0.01, saved?: Partial<DeepSeekToolPricing> | null): DeepSeekToolPricing {
-  const fallback = (tool: 'search' | 'fetch') => ({
-    mode: saved?.[tool]?.mode ?? 'group',
-    price_per_call: saved?.[tool]?.price_per_call ?? price,
-    rate_multiplier: saved?.[tool]?.rate_multiplier ?? 1,
-  });
-  return { search: fallback('search'), fetch: fallback('fetch') } as DeepSeekToolPricing;
+  const fallback = (tool: keyof DeepSeekToolPricing) => {
+    const field = deepSeekToolPriceFields[tool];
+    const entry = saved?.[tool];
+    return {
+      mode: entry?.mode ?? 'group',
+      [field]: entry?.[field] ?? (field === 'price_per_call' ? price : null),
+      rate_multiplier: entry?.rate_multiplier ?? 1,
+    };
+  };
+  return { search: fallback('search'), fetch: fallback('fetch'), asr: fallback('asr'), tts: fallback('tts'), ocr: fallback('ocr') };
 }
 
-function validateDeepSeekToolPricing(pricing: DeepSeekToolPricing): DeepSeekToolPricing {
-  for (const tool of ['search', 'fetch'] as const) {
-    const entry = pricing[tool];
-    if (entry.price_per_call === null || !Number.isFinite(entry.price_per_call) || entry.price_per_call < 0 || entry.price_per_call > 1e6) {
+function validateDeepSeekToolPricing(pricing: DeepSeekToolPricing, form: { allow_deepseek_asr: boolean; allow_deepseek_tts: boolean; allow_deepseek_ocr: boolean }): DeepSeekToolPricing {
+  const result = { ...pricing };
+  for (const tool of ['search', 'fetch', 'asr', 'tts', 'ocr'] as const) {
+    const entry = result[tool];
+    const price = entry?.[deepSeekToolPriceFields[tool]];
+    const enabled = tool === 'search' || tool === 'fetch' || form[`allow_deepseek_${tool}`];
+    if (!enabled && price == null) { delete result[tool]; continue; }
+    if (price == null || !Number.isFinite(price) || price < 0 || price > 1e6) {
       throw new Error(t('admin.groups.deepSeekTools.invalidPrice'));
     }
-    if (entry.mode === 'independent' && (entry.rate_multiplier === null || entry.rate_multiplier === undefined || !Number.isFinite(entry.rate_multiplier) || entry.rate_multiplier <= 0 || entry.rate_multiplier > 1e6)) {
+    if (entry?.mode === 'independent' && (entry.rate_multiplier == null || !Number.isFinite(entry.rate_multiplier) || entry.rate_multiplier <= 0 || entry.rate_multiplier > 1e6)) {
       throw new Error(t('admin.groups.deepSeekTools.invalidMultiplier'));
     }
   }
-  return pricing;
+  return result;
 }
 
 const createForm = reactive({
@@ -5307,6 +5338,9 @@ const createForm = reactive({
   allow_batch_image_generation: false,
   allow_deepseek_search: false,
   allow_deepseek_fetch: false,
+  allow_deepseek_asr: false,
+  allow_deepseek_tts: false,
+  allow_deepseek_ocr: false,
   image_count_billing: false,
   image_rate_independent: false,
   image_rate_multiplier: 1,
@@ -5682,6 +5716,9 @@ const editForm = reactive({
   allow_batch_image_generation: false,
   allow_deepseek_search: false,
   allow_deepseek_fetch: false,
+  allow_deepseek_asr: false,
+  allow_deepseek_tts: false,
+  allow_deepseek_ocr: false,
   image_count_billing: false,
   image_rate_independent: false,
   image_rate_multiplier: 1,
@@ -6156,6 +6193,9 @@ const closeCreateModal = () => {
   createForm.allow_batch_image_generation = false;
   createForm.allow_deepseek_search = false;
   createForm.allow_deepseek_fetch = false;
+  createForm.allow_deepseek_asr = false;
+  createForm.allow_deepseek_tts = false;
+  createForm.allow_deepseek_ocr = false;
   createForm.image_count_billing = false;
   createForm.image_rate_independent = false;
   createForm.image_rate_multiplier = 1;
@@ -6409,7 +6449,7 @@ const handleCreateGroup = async () => {
       requestData.web_search_price_per_call,
     );
     if (createForm.platform === 'deepseek') {
-      requestData.deepseek_tool_pricing = validateDeepSeekToolPricing(createForm.deepseek_tool_pricing);
+      requestData.deepseek_tool_pricing = validateDeepSeekToolPricing(createForm.deepseek_tool_pricing, createForm);
     } else {
       delete (requestData as Record<string, unknown>).deepseek_tool_pricing;
     }
@@ -6482,6 +6522,9 @@ const handleEdit = async (group: AdminGroup) => {
     group.allow_batch_image_generation ?? false;
   editForm.allow_deepseek_search = group.allow_deepseek_search ?? false;
   editForm.allow_deepseek_fetch = group.allow_deepseek_fetch ?? false;
+  editForm.allow_deepseek_asr = group.allow_deepseek_asr ?? false;
+  editForm.allow_deepseek_tts = group.allow_deepseek_tts ?? false;
+  editForm.allow_deepseek_ocr = group.allow_deepseek_ocr ?? false;
   editForm.image_count_billing = group.image_count_billing ?? false;
   editForm.image_rate_independent = group.image_rate_independent ?? false;
   editForm.image_rate_multiplier = group.image_rate_multiplier ?? 1;
@@ -6799,7 +6842,7 @@ const handleUpdateGroup = async () => {
       payload.web_search_price_per_call,
     );
     if (editForm.platform === 'deepseek') {
-      payload.deepseek_tool_pricing = validateDeepSeekToolPricing(editForm.deepseek_tool_pricing);
+      payload.deepseek_tool_pricing = validateDeepSeekToolPricing(editForm.deepseek_tool_pricing, editForm);
     } else {
       delete (payload as Record<string, unknown>).deepseek_tool_pricing;
     }

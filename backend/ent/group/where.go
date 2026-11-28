@@ -170,6 +170,21 @@ func AllowDeepseekFetch(v bool) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldAllowDeepseekFetch, v))
 }
 
+// AllowDeepseekAsr applies equality check predicate on the "allow_deepseek_asr" field. It's identical to AllowDeepseekAsrEQ.
+func AllowDeepseekAsr(v bool) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldAllowDeepseekAsr, v))
+}
+
+// AllowDeepseekTts applies equality check predicate on the "allow_deepseek_tts" field. It's identical to AllowDeepseekTtsEQ.
+func AllowDeepseekTts(v bool) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldAllowDeepseekTts, v))
+}
+
+// AllowDeepseekOcr applies equality check predicate on the "allow_deepseek_ocr" field. It's identical to AllowDeepseekOcrEQ.
+func AllowDeepseekOcr(v bool) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldAllowDeepseekOcr, v))
+}
+
 // ImageCountBilling applies equality check predicate on the "image_count_billing" field. It's identical to ImageCountBillingEQ.
 func ImageCountBilling(v bool) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldImageCountBilling, v))
@@ -1368,6 +1383,36 @@ func AllowDeepseekFetchEQ(v bool) predicate.Group {
 // AllowDeepseekFetchNEQ applies the NEQ predicate on the "allow_deepseek_fetch" field.
 func AllowDeepseekFetchNEQ(v bool) predicate.Group {
 	return predicate.Group(sql.FieldNEQ(FieldAllowDeepseekFetch, v))
+}
+
+// AllowDeepseekAsrEQ applies the EQ predicate on the "allow_deepseek_asr" field.
+func AllowDeepseekAsrEQ(v bool) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldAllowDeepseekAsr, v))
+}
+
+// AllowDeepseekAsrNEQ applies the NEQ predicate on the "allow_deepseek_asr" field.
+func AllowDeepseekAsrNEQ(v bool) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldAllowDeepseekAsr, v))
+}
+
+// AllowDeepseekTtsEQ applies the EQ predicate on the "allow_deepseek_tts" field.
+func AllowDeepseekTtsEQ(v bool) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldAllowDeepseekTts, v))
+}
+
+// AllowDeepseekTtsNEQ applies the NEQ predicate on the "allow_deepseek_tts" field.
+func AllowDeepseekTtsNEQ(v bool) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldAllowDeepseekTts, v))
+}
+
+// AllowDeepseekOcrEQ applies the EQ predicate on the "allow_deepseek_ocr" field.
+func AllowDeepseekOcrEQ(v bool) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldAllowDeepseekOcr, v))
+}
+
+// AllowDeepseekOcrNEQ applies the NEQ predicate on the "allow_deepseek_ocr" field.
+func AllowDeepseekOcrNEQ(v bool) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldAllowDeepseekOcr, v))
 }
 
 // ImageCountBillingEQ applies the EQ predicate on the "image_count_billing" field.

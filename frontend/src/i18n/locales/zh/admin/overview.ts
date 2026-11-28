@@ -1176,22 +1176,17 @@ export default {
         finalPricePreview: '应用当前倍率后的单次价格：{price}'
       },
       deepSeekTools: {
-        title: 'DeepSeek 网页工具',
-        search: '网页搜索 Search',
-        fetch: '网页抓取 Fetch',
-        hint: '仅开放给此 DeepSeek 分组的 API Key；上游渠道需支持对应工具接口，成功返回非空结果时按网页工具单次费用计费。',
-        pricingTitle: 'DeepSeek Search / Fetch 单次价格',
-        pricePerCall: '调用价格（USD/次）',
-        priceHint: 'Search 和 Fetch 共用此价格；留空时按默认 0.01 USD/次。',
-        rateMode: '计费方式',
-        rateGroup: '跟随分组倍率',
-        rateFixed: '固定价格',
-        rateIndependent: '独立倍率',
-        toolMultiplier: '独立倍率',
-        finalPrice: '单次价格预览：{price}',
-        pricingHint: '仅成功且返回非空结果的调用计费。跟随模式可能受用户专属倍率影响；固定价和独立倍率不叠加分组或用户倍率。',
-        invalidPrice: 'Search / Fetch 单价必须是大于等于 0 的数字',
-        invalidMultiplier: 'Search / Fetch 独立倍率必须大于 0'
+        title: 'DeepSeek 工具', search: '网页搜索 Search', fetch: '网页抓取 Fetch',
+        asr: '语音识别 ASR', tts: '语音合成 TTS', ocr: '文档识别 OCR',
+        hint: '仅开放给此 DeepSeek 分组的 API Key，上游账号需支持对应工具。开启 ASR、TTS、OCR 前请配置价格。',
+        pricingTitle: 'DeepSeek 工具价格', pricePerCall: '调用价格（USD/次）',
+        pricePerHour: '音频价格（USD/小时）', pricePerMillionChars: '合成价格（USD/百万计费字符）', pricePerThousandPages: '识别价格（USD/千页）',
+        priceHint: 'Search 和 Fetch 留空时按默认 0.01 USD/次。',
+        rateMode: '计费方式', rateGroup: '跟随分组倍率', rateFixed: '固定价格', rateIndependent: '独立倍率', toolMultiplier: '独立倍率',
+        finalPrice: '当前单位价格预览：{price}',
+        pricingHint: '按各工具标注单位计费。跟随模式采用用户或分组生效倍率；固定价和独立倍率按所选方式计算。工具费用不叠加高峰倍率。',
+        invalidPrice: '请为已开启的工具填写有效单价（0–1000000）', invalidMultiplier: '工具独立倍率必须大于 0',
+        quantity: '计费用量', unitPrice: '计费单位单价', seconds: '秒', characters: '计费字符', pages: '页'
       },
       peakRate: {
         enable: '启用高峰倍率',

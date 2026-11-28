@@ -64,6 +64,12 @@ const (
 	FieldAllowDeepseekSearch = "allow_deepseek_search"
 	// FieldAllowDeepseekFetch holds the string denoting the allow_deepseek_fetch field in the database.
 	FieldAllowDeepseekFetch = "allow_deepseek_fetch"
+	// FieldAllowDeepseekAsr holds the string denoting the allow_deepseek_asr field in the database.
+	FieldAllowDeepseekAsr = "allow_deepseek_asr"
+	// FieldAllowDeepseekTts holds the string denoting the allow_deepseek_tts field in the database.
+	FieldAllowDeepseekTts = "allow_deepseek_tts"
+	// FieldAllowDeepseekOcr holds the string denoting the allow_deepseek_ocr field in the database.
+	FieldAllowDeepseekOcr = "allow_deepseek_ocr"
 	// FieldImageCountBilling holds the string denoting the image_count_billing field in the database.
 	FieldImageCountBilling = "image_count_billing"
 	// FieldImageRateIndependent holds the string denoting the image_rate_independent field in the database.
@@ -267,6 +273,9 @@ var Columns = []string{
 	FieldAllowBatchImageGeneration,
 	FieldAllowDeepseekSearch,
 	FieldAllowDeepseekFetch,
+	FieldAllowDeepseekAsr,
+	FieldAllowDeepseekTts,
+	FieldAllowDeepseekOcr,
 	FieldImageCountBilling,
 	FieldImageRateIndependent,
 	FieldImageRateMultiplier,
@@ -398,6 +407,12 @@ var (
 	DefaultAllowDeepseekSearch bool
 	// DefaultAllowDeepseekFetch holds the default value on creation for the "allow_deepseek_fetch" field.
 	DefaultAllowDeepseekFetch bool
+	// DefaultAllowDeepseekAsr holds the default value on creation for the "allow_deepseek_asr" field.
+	DefaultAllowDeepseekAsr bool
+	// DefaultAllowDeepseekTts holds the default value on creation for the "allow_deepseek_tts" field.
+	DefaultAllowDeepseekTts bool
+	// DefaultAllowDeepseekOcr holds the default value on creation for the "allow_deepseek_ocr" field.
+	DefaultAllowDeepseekOcr bool
 	// DefaultImageCountBilling holds the default value on creation for the "image_count_billing" field.
 	DefaultImageCountBilling bool
 	// DefaultImageRateIndependent holds the default value on creation for the "image_rate_independent" field.
@@ -607,6 +622,21 @@ func ByAllowDeepseekSearch(opts ...sql.OrderTermOption) OrderOption {
 // ByAllowDeepseekFetch orders the results by the allow_deepseek_fetch field.
 func ByAllowDeepseekFetch(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAllowDeepseekFetch, opts...).ToFunc()
+}
+
+// ByAllowDeepseekAsr orders the results by the allow_deepseek_asr field.
+func ByAllowDeepseekAsr(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAllowDeepseekAsr, opts...).ToFunc()
+}
+
+// ByAllowDeepseekTts orders the results by the allow_deepseek_tts field.
+func ByAllowDeepseekTts(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAllowDeepseekTts, opts...).ToFunc()
+}
+
+// ByAllowDeepseekOcr orders the results by the allow_deepseek_ocr field.
+func ByAllowDeepseekOcr(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAllowDeepseekOcr, opts...).ToFunc()
 }
 
 // ByImageCountBilling orders the results by the image_count_billing field.

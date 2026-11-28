@@ -26,6 +26,16 @@ function mountField() {
 }
 
 describe('DeepSeekToolPricingField', () => {
+  it.each([
+    ['asr', 'price_per_hour'], ['tts', 'price_per_million_chars'], ['ocr', 'price_per_thousand_pages'],
+  ] as const)('saves the %s price with its billing unit', async (tool, field) => {
+    const { wrapper, state } = mountField()
+    expect(wrapper.get<HTMLInputElement>(`#test-${tool}-price`).element.required).toBe(false)
+    await wrapper.get(`#test-${tool}-price`).setValue('0.125')
+    expect(state.pricing[tool]?.[field]).toBe(0.125)
+    expect(state.pricing[tool]?.price_per_call).toBeUndefined()
+  })
+
   it.each(['search', 'fetch'] as const)('keeps an unfinished decimal in the %s price', async (tool) => {
     const { wrapper, state } = mountField()
     const input = wrapper.get<HTMLInputElement>(`#test-${tool}-price`)

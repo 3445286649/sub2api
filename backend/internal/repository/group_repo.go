@@ -110,6 +110,9 @@ func createGroupRecord(ctx context.Context, client *dbent.Client, groupIn *servi
 		SetAllowBatchImageGeneration(groupIn.AllowBatchImageGeneration).
 		SetAllowDeepseekSearch(groupIn.AllowDeepSeekSearch).
 		SetAllowDeepseekFetch(groupIn.AllowDeepSeekFetch).
+		SetAllowDeepseekAsr(groupIn.AllowDeepSeekASR).
+		SetAllowDeepseekTts(groupIn.AllowDeepSeekTTS).
+		SetAllowDeepseekOcr(groupIn.AllowDeepSeekOCR).
 		SetImageCountBilling(groupIn.ImageCountBilling).
 		SetImageRateIndependent(groupIn.ImageRateIndependent).
 		SetImageRateMultiplier(groupIn.ImageRateMultiplier).
@@ -310,6 +313,9 @@ func (r *groupRepository) Update(ctx context.Context, groupIn *service.Group) er
 		SetAllowBatchImageGeneration(groupIn.AllowBatchImageGeneration).
 		SetAllowDeepseekSearch(groupIn.AllowDeepSeekSearch).
 		SetAllowDeepseekFetch(groupIn.AllowDeepSeekFetch).
+		SetAllowDeepseekAsr(groupIn.AllowDeepSeekASR).
+		SetAllowDeepseekTts(groupIn.AllowDeepSeekTTS).
+		SetAllowDeepseekOcr(groupIn.AllowDeepSeekOCR).
 		SetImageCountBilling(groupIn.ImageCountBilling).
 		SetImageRateIndependent(groupIn.ImageRateIndependent).
 		SetImageRateMultiplier(groupIn.ImageRateMultiplier).

@@ -292,7 +292,7 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 		result.UpstreamResponseModel,
 		result.UpstreamResponseModelConflict,
 		result.ImageCount > 0 || result.VideoCount > 0 || result.WebSearchCalls > 0 ||
-			result.AudioUsage != nil || result.SearchCount > 0,
+			result.AudioUsage != nil || result.ToolUsage != nil || result.SearchCount > 0,
 	); responseModel != "" && !strings.EqualFold(responseModel, baselineBillingModel) {
 		if identified, responseChannelPriced := s.hasIdentifiedOpenAIResponsePricing(ctx, responseModel, apiKey); identified {
 			responseModels := s.filterCNProviderBillingModelCandidates(ctx, account, apiKey, usageBillingModelCandidates(responseModel))
@@ -419,6 +419,7 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 		UpstreamModelMismatch:    upstreamModelMismatch(sentModel, result.UpstreamResponseModel),
 		ServiceTier:              result.ServiceTier,
 		ServiceTierDetails:       tierDetails,
+		ToolUsage:                result.ToolUsage,
 		ReasoningEffort:          result.ReasoningEffort,
 		RequestedReasoningEffort: coalesceRequestedReasoningEffort(result.RequestedReasoningEffort, result.ReasoningEffort),
 		InboundEndpoint:          optionalTrimmedStringPtr(input.InboundEndpoint),
@@ -471,6 +472,8 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 		}
 	} else if result.ImageCount > 0 && (cost == nil || cost.BillingMode != string(BillingModeToken)) {
 		usageLog.RateMultiplier = imageMultiplier
+	} else if result.ToolUsage != nil {
+		usageLog.RateMultiplier = result.ToolUsage.RateMultiplier
 	} else if result.WebSearchCalls > 0 {
 		_, usageLog.RateMultiplier = webSearchBillingTerms(apiKey, billingModel, baseMultiplier)
 	} else {
@@ -638,6 +641,9 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageCost(
 	pricingAt time.Time,
 ) (*CostBreakdown, error) {
 	billingModel := firstUsageBillingModel(billingModels)
+	if result != nil && result.ToolUsage != nil {
+		return deepSeekMediaCost(apiKey, result.ToolUsage, webSearchMultiplier)
+	}
 	if result != nil && result.WebSearchCalls > 0 {
 		price, rate := webSearchBillingTerms(apiKey, billingModel, webSearchMultiplier)
 		// Codex alpha/search 网页搜索按次计费：上游不返回 usage/token 字段，单价只取

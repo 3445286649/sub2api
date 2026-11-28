@@ -183,6 +183,9 @@ type AdminGroup struct {
 	UsageAccelerationBadge string `json:"usage_acceleration_badge"`
 	AllowDeepSeekSearch    bool   `json:"allow_deepseek_search"`
 	AllowDeepSeekFetch     bool   `json:"allow_deepseek_fetch"`
+	AllowDeepSeekASR       bool   `json:"allow_deepseek_asr"`
+	AllowDeepSeekTTS       bool   `json:"allow_deepseek_tts"`
+	AllowDeepSeekOCR       bool   `json:"allow_deepseek_ocr"`
 
 	// 分组利润控制（五个 token 平台分组可启用；margin/buffer 为小数存储）。
 	// 仅管理员可见：这三个字段与同响应中的 rate_multiplier 相乘即可反推出
@@ -618,12 +621,13 @@ type BatchUpdateRedeemCodesRequest struct {
 
 // UsageLog 是普通用户接口使用的 usage log DTO（不包含管理员字段）。
 type UsageLog struct {
-	ID        int64  `json:"id"`
-	UserID    int64  `json:"user_id"`
-	APIKeyID  int64  `json:"api_key_id"`
-	AccountID int64  `json:"account_id"`
-	RequestID string `json:"request_id"`
-	Model     string `json:"model"`
+	ToolUsage *service.DeepSeekToolUsage `json:"tool_usage,omitempty"`
+	ID        int64                      `json:"id"`
+	UserID    int64                      `json:"user_id"`
+	APIKeyID  int64                      `json:"api_key_id"`
+	AccountID int64                      `json:"account_id"`
+	RequestID string                     `json:"request_id"`
+	Model     string                     `json:"model"`
 	// ServiceTier records the OpenAI service tier used for billing, e.g. "priority" / "flex".
 	ServiceTier            *string                           `json:"service_tier,omitempty"`
 	BillingServiceTier     *string                           `json:"billing_service_tier,omitempty"`

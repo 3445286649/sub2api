@@ -68,6 +68,12 @@ type Group struct {
 	AllowDeepseekSearch bool `json:"allow_deepseek_search,omitempty"`
 	// 是否允许该 DeepSeek 分组使用网页抓取工具
 	AllowDeepseekFetch bool `json:"allow_deepseek_fetch,omitempty"`
+	// AllowDeepseekAsr holds the value of the "allow_deepseek_asr" field.
+	AllowDeepseekAsr bool `json:"allow_deepseek_asr,omitempty"`
+	// AllowDeepseekTts holds the value of the "allow_deepseek_tts" field.
+	AllowDeepseekTts bool `json:"allow_deepseek_tts,omitempty"`
+	// AllowDeepseekOcr holds the value of the "allow_deepseek_ocr" field.
+	AllowDeepseekOcr bool `json:"allow_deepseek_ocr,omitempty"`
 	// 图片生成是否按实际出图张数计费
 	ImageCountBilling bool `json:"image_count_billing,omitempty"`
 	// 图片生成是否使用独立倍率；false 表示共享分组有效倍率
@@ -280,7 +286,7 @@ func (*Group) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case group.FieldI18n, group.FieldVideoModelPrices, group.FieldDeepseekToolPricing, group.FieldModelPricing, group.FieldModelRouting, group.FieldSupportedModelScopes, group.FieldOpenaiModelTiers, group.FieldOpenaiModelTierMultipliers, group.FieldMessagesDispatchModelConfig, group.FieldModelAllowlist, group.FieldImageInputOverrides, group.FieldCodexModelsManifestConfig, group.FieldReasoningEffortMappings:
 			values[i] = new([]byte)
-		case group.FieldPeakRateEnabled, group.FieldIsExclusive, group.FieldAllowImageGeneration, group.FieldAllowBatchImageGeneration, group.FieldAllowDeepseekSearch, group.FieldAllowDeepseekFetch, group.FieldImageCountBilling, group.FieldImageRateIndependent, group.FieldVideoRateIndependent, group.FieldLongContextPricingEnabled, group.FieldClaudeCodeOnly, group.FieldModelRoutingEnabled, group.FieldMcpXMLInject, group.FieldAllowMessagesDispatch, group.FieldAllowLive, group.FieldForceOpenaiFast, group.FieldForceOpenaiUltrafast, group.FieldFreeOpenaiFast, group.FieldRequireOauthOnly, group.FieldRequirePrivacySet, group.FieldProfitControlEnabled:
+		case group.FieldPeakRateEnabled, group.FieldIsExclusive, group.FieldAllowImageGeneration, group.FieldAllowBatchImageGeneration, group.FieldAllowDeepseekSearch, group.FieldAllowDeepseekFetch, group.FieldAllowDeepseekAsr, group.FieldAllowDeepseekTts, group.FieldAllowDeepseekOcr, group.FieldImageCountBilling, group.FieldImageRateIndependent, group.FieldVideoRateIndependent, group.FieldLongContextPricingEnabled, group.FieldClaudeCodeOnly, group.FieldModelRoutingEnabled, group.FieldMcpXMLInject, group.FieldAllowMessagesDispatch, group.FieldAllowLive, group.FieldForceOpenaiFast, group.FieldForceOpenaiUltrafast, group.FieldFreeOpenaiFast, group.FieldRequireOauthOnly, group.FieldRequirePrivacySet, group.FieldProfitControlEnabled:
 			values[i] = new(sql.NullBool)
 		case group.FieldRateMultiplier, group.FieldPeakRateMultiplier, group.FieldDailyLimitUsd, group.FieldWeeklyLimitUsd, group.FieldMonthlyLimitUsd, group.FieldImageRateMultiplier, group.FieldImagePrice1k, group.FieldImagePrice2k, group.FieldImagePrice4k, group.FieldBatchImageDiscountMultiplier, group.FieldBatchImageHoldMultiplier, group.FieldVideoRateMultiplier, group.FieldVideoPrice480p, group.FieldVideoPrice720p, group.FieldVideoPrice1080p, group.FieldWebSearchPricePerCall, group.FieldSearchPricePer1k, group.FieldAudioRealtimePricePerMin, group.FieldAudioTtsPricePerMillionChars, group.FieldAudioSttPricePerHour, group.FieldProfitMinMargin, group.FieldProfitSafetyBuffer:
 			values[i] = new(sql.NullFloat64)
@@ -462,6 +468,24 @@ func (_m *Group) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field allow_deepseek_fetch", values[i])
 			} else if value.Valid {
 				_m.AllowDeepseekFetch = value.Bool
+			}
+		case group.FieldAllowDeepseekAsr:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field allow_deepseek_asr", values[i])
+			} else if value.Valid {
+				_m.AllowDeepseekAsr = value.Bool
+			}
+		case group.FieldAllowDeepseekTts:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field allow_deepseek_tts", values[i])
+			} else if value.Valid {
+				_m.AllowDeepseekTts = value.Bool
+			}
+		case group.FieldAllowDeepseekOcr:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field allow_deepseek_ocr", values[i])
+			} else if value.Valid {
+				_m.AllowDeepseekOcr = value.Bool
 			}
 		case group.FieldImageCountBilling:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -971,6 +995,15 @@ func (_m *Group) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("allow_deepseek_fetch=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AllowDeepseekFetch))
+	builder.WriteString(", ")
+	builder.WriteString("allow_deepseek_asr=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AllowDeepseekAsr))
+	builder.WriteString(", ")
+	builder.WriteString("allow_deepseek_tts=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AllowDeepseekTts))
+	builder.WriteString(", ")
+	builder.WriteString("allow_deepseek_ocr=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AllowDeepseekOcr))
 	builder.WriteString(", ")
 	builder.WriteString("image_count_billing=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ImageCountBilling))

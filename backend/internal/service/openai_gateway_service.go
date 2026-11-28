@@ -312,6 +312,7 @@ type OpenAIForwardResult struct {
 	SearchCount int
 	// AudioUsage carries Voice billing units when present.
 	AudioUsage *AudioUsage
+	ToolUsage  *DeepSeekToolUsage
 
 	wsReplayInput                []json.RawMessage
 	wsReplayInputExists          bool

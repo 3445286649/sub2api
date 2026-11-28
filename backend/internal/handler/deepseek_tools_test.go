@@ -45,7 +45,7 @@ func TestValidateDeepSeekToolRequest(t *testing.T) {
 
 func TestDeepSeekToolRejectsDisabledGroupBeforeForwarding(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	for _, tool := range []service.DeepSeekTool{service.DeepSeekToolSearch, service.DeepSeekToolFetch} {
+	for _, tool := range []service.DeepSeekTool{service.DeepSeekToolSearch, service.DeepSeekToolFetch, service.DeepSeekToolASR, service.DeepSeekToolTTS, service.DeepSeekToolOCR} {
 		t.Run(string(tool), func(t *testing.T) {
 			response := httptest.NewRecorder()
 			c, _ := gin.CreateTestContext(response)

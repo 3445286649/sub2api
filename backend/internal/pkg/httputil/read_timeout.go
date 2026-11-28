@@ -43,10 +43,23 @@ type bodyReadTimeout struct {
 	timeout    time.Duration
 	finished   atomic.Bool
 	failed     atomic.Bool
+	deadline   time.Time
+}
+
+// SetReadLimits applies a protocol's upload deadline before the first body read.
+func (r *bodyReadTimeout) SetReadLimits(deadline time.Time, idle time.Duration) {
+	r.deadline = deadline
+	if idle > 0 && (r.timeout <= 0 || idle < r.timeout) {
+		r.timeout = idle
+	}
 }
 
 func (r *bodyReadTimeout) Read(p []byte) (int, error) {
-	err := r.controller.SetReadDeadline(time.Now().Add(r.timeout))
+	deadline := time.Now().Add(r.timeout)
+	if !r.deadline.IsZero() && r.deadline.Before(deadline) {
+		deadline = r.deadline
+	}
+	err := r.controller.SetReadDeadline(deadline)
 	if err != nil && !errors.Is(err, http.ErrNotSupported) {
 		return 0, err
 	}

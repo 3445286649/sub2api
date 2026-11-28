@@ -350,6 +350,48 @@ func (_c *GroupCreate) SetNillableAllowDeepseekFetch(v *bool) *GroupCreate {
 	return _c
 }
 
+// SetAllowDeepseekAsr sets the "allow_deepseek_asr" field.
+func (_c *GroupCreate) SetAllowDeepseekAsr(v bool) *GroupCreate {
+	_c.mutation.SetAllowDeepseekAsr(v)
+	return _c
+}
+
+// SetNillableAllowDeepseekAsr sets the "allow_deepseek_asr" field if the given value is not nil.
+func (_c *GroupCreate) SetNillableAllowDeepseekAsr(v *bool) *GroupCreate {
+	if v != nil {
+		_c.SetAllowDeepseekAsr(*v)
+	}
+	return _c
+}
+
+// SetAllowDeepseekTts sets the "allow_deepseek_tts" field.
+func (_c *GroupCreate) SetAllowDeepseekTts(v bool) *GroupCreate {
+	_c.mutation.SetAllowDeepseekTts(v)
+	return _c
+}
+
+// SetNillableAllowDeepseekTts sets the "allow_deepseek_tts" field if the given value is not nil.
+func (_c *GroupCreate) SetNillableAllowDeepseekTts(v *bool) *GroupCreate {
+	if v != nil {
+		_c.SetAllowDeepseekTts(*v)
+	}
+	return _c
+}
+
+// SetAllowDeepseekOcr sets the "allow_deepseek_ocr" field.
+func (_c *GroupCreate) SetAllowDeepseekOcr(v bool) *GroupCreate {
+	_c.mutation.SetAllowDeepseekOcr(v)
+	return _c
+}
+
+// SetNillableAllowDeepseekOcr sets the "allow_deepseek_ocr" field if the given value is not nil.
+func (_c *GroupCreate) SetNillableAllowDeepseekOcr(v *bool) *GroupCreate {
+	if v != nil {
+		_c.SetAllowDeepseekOcr(*v)
+	}
+	return _c
+}
+
 // SetImageCountBilling sets the "image_count_billing" field.
 func (_c *GroupCreate) SetImageCountBilling(v bool) *GroupCreate {
 	_c.mutation.SetImageCountBilling(v)
@@ -1207,6 +1249,18 @@ func (_c *GroupCreate) defaults() error {
 		v := group.DefaultAllowDeepseekFetch
 		_c.mutation.SetAllowDeepseekFetch(v)
 	}
+	if _, ok := _c.mutation.AllowDeepseekAsr(); !ok {
+		v := group.DefaultAllowDeepseekAsr
+		_c.mutation.SetAllowDeepseekAsr(v)
+	}
+	if _, ok := _c.mutation.AllowDeepseekTts(); !ok {
+		v := group.DefaultAllowDeepseekTts
+		_c.mutation.SetAllowDeepseekTts(v)
+	}
+	if _, ok := _c.mutation.AllowDeepseekOcr(); !ok {
+		v := group.DefaultAllowDeepseekOcr
+		_c.mutation.SetAllowDeepseekOcr(v)
+	}
 	if _, ok := _c.mutation.ImageCountBilling(); !ok {
 		v := group.DefaultImageCountBilling
 		_c.mutation.SetImageCountBilling(v)
@@ -1440,6 +1494,15 @@ func (_c *GroupCreate) check() error {
 	}
 	if _, ok := _c.mutation.AllowDeepseekFetch(); !ok {
 		return &ValidationError{Name: "allow_deepseek_fetch", err: errors.New(`ent: missing required field "Group.allow_deepseek_fetch"`)}
+	}
+	if _, ok := _c.mutation.AllowDeepseekAsr(); !ok {
+		return &ValidationError{Name: "allow_deepseek_asr", err: errors.New(`ent: missing required field "Group.allow_deepseek_asr"`)}
+	}
+	if _, ok := _c.mutation.AllowDeepseekTts(); !ok {
+		return &ValidationError{Name: "allow_deepseek_tts", err: errors.New(`ent: missing required field "Group.allow_deepseek_tts"`)}
+	}
+	if _, ok := _c.mutation.AllowDeepseekOcr(); !ok {
+		return &ValidationError{Name: "allow_deepseek_ocr", err: errors.New(`ent: missing required field "Group.allow_deepseek_ocr"`)}
 	}
 	if _, ok := _c.mutation.ImageCountBilling(); !ok {
 		return &ValidationError{Name: "image_count_billing", err: errors.New(`ent: missing required field "Group.image_count_billing"`)}
@@ -1708,6 +1771,18 @@ func (_c *GroupCreate) createSpec() (*Group, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.AllowDeepseekFetch(); ok {
 		_spec.SetField(group.FieldAllowDeepseekFetch, field.TypeBool, value)
 		_node.AllowDeepseekFetch = value
+	}
+	if value, ok := _c.mutation.AllowDeepseekAsr(); ok {
+		_spec.SetField(group.FieldAllowDeepseekAsr, field.TypeBool, value)
+		_node.AllowDeepseekAsr = value
+	}
+	if value, ok := _c.mutation.AllowDeepseekTts(); ok {
+		_spec.SetField(group.FieldAllowDeepseekTts, field.TypeBool, value)
+		_node.AllowDeepseekTts = value
+	}
+	if value, ok := _c.mutation.AllowDeepseekOcr(); ok {
+		_spec.SetField(group.FieldAllowDeepseekOcr, field.TypeBool, value)
+		_node.AllowDeepseekOcr = value
 	}
 	if value, ok := _c.mutation.ImageCountBilling(); ok {
 		_spec.SetField(group.FieldImageCountBilling, field.TypeBool, value)
@@ -2400,6 +2475,42 @@ func (u *GroupUpsert) SetAllowDeepseekFetch(v bool) *GroupUpsert {
 // UpdateAllowDeepseekFetch sets the "allow_deepseek_fetch" field to the value that was provided on create.
 func (u *GroupUpsert) UpdateAllowDeepseekFetch() *GroupUpsert {
 	u.SetExcluded(group.FieldAllowDeepseekFetch)
+	return u
+}
+
+// SetAllowDeepseekAsr sets the "allow_deepseek_asr" field.
+func (u *GroupUpsert) SetAllowDeepseekAsr(v bool) *GroupUpsert {
+	u.Set(group.FieldAllowDeepseekAsr, v)
+	return u
+}
+
+// UpdateAllowDeepseekAsr sets the "allow_deepseek_asr" field to the value that was provided on create.
+func (u *GroupUpsert) UpdateAllowDeepseekAsr() *GroupUpsert {
+	u.SetExcluded(group.FieldAllowDeepseekAsr)
+	return u
+}
+
+// SetAllowDeepseekTts sets the "allow_deepseek_tts" field.
+func (u *GroupUpsert) SetAllowDeepseekTts(v bool) *GroupUpsert {
+	u.Set(group.FieldAllowDeepseekTts, v)
+	return u
+}
+
+// UpdateAllowDeepseekTts sets the "allow_deepseek_tts" field to the value that was provided on create.
+func (u *GroupUpsert) UpdateAllowDeepseekTts() *GroupUpsert {
+	u.SetExcluded(group.FieldAllowDeepseekTts)
+	return u
+}
+
+// SetAllowDeepseekOcr sets the "allow_deepseek_ocr" field.
+func (u *GroupUpsert) SetAllowDeepseekOcr(v bool) *GroupUpsert {
+	u.Set(group.FieldAllowDeepseekOcr, v)
+	return u
+}
+
+// UpdateAllowDeepseekOcr sets the "allow_deepseek_ocr" field to the value that was provided on create.
+func (u *GroupUpsert) UpdateAllowDeepseekOcr() *GroupUpsert {
+	u.SetExcluded(group.FieldAllowDeepseekOcr)
 	return u
 }
 
@@ -3685,6 +3796,48 @@ func (u *GroupUpsertOne) SetAllowDeepseekFetch(v bool) *GroupUpsertOne {
 func (u *GroupUpsertOne) UpdateAllowDeepseekFetch() *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
 		s.UpdateAllowDeepseekFetch()
+	})
+}
+
+// SetAllowDeepseekAsr sets the "allow_deepseek_asr" field.
+func (u *GroupUpsertOne) SetAllowDeepseekAsr(v bool) *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetAllowDeepseekAsr(v)
+	})
+}
+
+// UpdateAllowDeepseekAsr sets the "allow_deepseek_asr" field to the value that was provided on create.
+func (u *GroupUpsertOne) UpdateAllowDeepseekAsr() *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateAllowDeepseekAsr()
+	})
+}
+
+// SetAllowDeepseekTts sets the "allow_deepseek_tts" field.
+func (u *GroupUpsertOne) SetAllowDeepseekTts(v bool) *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetAllowDeepseekTts(v)
+	})
+}
+
+// UpdateAllowDeepseekTts sets the "allow_deepseek_tts" field to the value that was provided on create.
+func (u *GroupUpsertOne) UpdateAllowDeepseekTts() *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateAllowDeepseekTts()
+	})
+}
+
+// SetAllowDeepseekOcr sets the "allow_deepseek_ocr" field.
+func (u *GroupUpsertOne) SetAllowDeepseekOcr(v bool) *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetAllowDeepseekOcr(v)
+	})
+}
+
+// UpdateAllowDeepseekOcr sets the "allow_deepseek_ocr" field to the value that was provided on create.
+func (u *GroupUpsertOne) UpdateAllowDeepseekOcr() *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateAllowDeepseekOcr()
 	})
 }
 
@@ -5278,6 +5431,48 @@ func (u *GroupUpsertBulk) SetAllowDeepseekFetch(v bool) *GroupUpsertBulk {
 func (u *GroupUpsertBulk) UpdateAllowDeepseekFetch() *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
 		s.UpdateAllowDeepseekFetch()
+	})
+}
+
+// SetAllowDeepseekAsr sets the "allow_deepseek_asr" field.
+func (u *GroupUpsertBulk) SetAllowDeepseekAsr(v bool) *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetAllowDeepseekAsr(v)
+	})
+}
+
+// UpdateAllowDeepseekAsr sets the "allow_deepseek_asr" field to the value that was provided on create.
+func (u *GroupUpsertBulk) UpdateAllowDeepseekAsr() *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateAllowDeepseekAsr()
+	})
+}
+
+// SetAllowDeepseekTts sets the "allow_deepseek_tts" field.
+func (u *GroupUpsertBulk) SetAllowDeepseekTts(v bool) *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetAllowDeepseekTts(v)
+	})
+}
+
+// UpdateAllowDeepseekTts sets the "allow_deepseek_tts" field to the value that was provided on create.
+func (u *GroupUpsertBulk) UpdateAllowDeepseekTts() *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateAllowDeepseekTts()
+	})
+}
+
+// SetAllowDeepseekOcr sets the "allow_deepseek_ocr" field.
+func (u *GroupUpsertBulk) SetAllowDeepseekOcr(v bool) *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetAllowDeepseekOcr(v)
+	})
+}
+
+// UpdateAllowDeepseekOcr sets the "allow_deepseek_ocr" field to the value that was provided on create.
+func (u *GroupUpsertBulk) UpdateAllowDeepseekOcr() *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateAllowDeepseekOcr()
 	})
 }
 

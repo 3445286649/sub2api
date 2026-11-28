@@ -97,6 +97,22 @@
   border-radius: 8px;
 }
 
+/* 导航增加工具入口后，平板宽度使用主题自带的折叠菜单。 */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .VPNavBar .VPNavBarMenu,
+  .VPNavBar .VPNavBarExtra {
+    display: none;
+  }
+
+  .VPNavBar .VPNavBarHamburger {
+    display: flex;
+  }
+
+  .VPNav .VPNavScreen {
+    display: block;
+  }
+}
+
 /* ---------- 首页入口卡片 ---------- */
 .VPFeature {
   border-radius: 14px;
@@ -127,6 +143,24 @@
 .vp-doc th {
   background-color: var(--vp-c-bg-soft);
   font-weight: 650;
+}
+
+/* 工具表格局部横向滚动，保留字段名与说明的可读宽度。 */
+.deepseek-tools-page .vp-doc table {
+  display: block;
+  overflow-x: auto;
+}
+
+@media (max-width: 959px) {
+  .deepseek-tools-page .vp-doc th,
+  .deepseek-tools-page .vp-doc td {
+    min-width: 88px;
+  }
+
+  .deepseek-tools-page .vp-doc th:last-child,
+  .deepseek-tools-page .vp-doc td:last-child {
+    min-width: 240px;
+  }
 }
 
 /* 代码块：与主站卡片同一档圆角 */

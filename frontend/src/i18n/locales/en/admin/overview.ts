@@ -1179,22 +1179,17 @@ export default {
         finalPricePreview: 'Per-call price after current multiplier: {price}'
       },
       deepSeekTools: {
-        title: 'DeepSeek Web Tools',
-        search: 'Web Search',
-        fetch: 'Web Fetch',
-        hint: 'Available only to API keys in this DeepSeek group. The upstream must support these tool endpoints; non-empty successful results are billed per call.',
-        pricingTitle: 'DeepSeek Search / Fetch Pricing',
-        pricePerCall: 'Price per call (USD)',
-        priceHint: 'Search and Fetch share this price. Leave empty to use the default $0.01 per call.',
-        rateMode: 'Billing mode',
-        rateGroup: 'Use group rate',
-        rateFixed: 'Fixed price',
-        rateIndependent: 'Independent rate',
-        toolMultiplier: 'Independent multiplier',
-        finalPrice: 'Price per call preview: {price}',
-        pricingHint: 'Only successful calls with nonempty results are billed. A user-specific rate may change group mode; fixed and independent modes ignore group and user rates.',
-        invalidPrice: 'Search / Fetch price must be a number greater than or equal to 0',
-        invalidMultiplier: 'Search / Fetch independent multiplier must be greater than 0'
+        title: 'DeepSeek tools', search: 'Web search Search', fetch: 'Web fetch Fetch',
+        asr: 'Speech recognition ASR', tts: 'Speech synthesis TTS', ocr: 'Document recognition OCR',
+        hint: 'Available to API keys in this DeepSeek group. Upstream accounts must support the tools. Configure prices before enabling ASR, TTS or OCR.',
+        pricingTitle: 'DeepSeek tool pricing', pricePerCall: 'Price (USD/call)',
+        pricePerHour: 'Audio price (USD/hour)', pricePerMillionChars: 'Speech price (USD/million billable characters)', pricePerThousandPages: 'Recognition price (USD/thousand pages)',
+        priceHint: 'Search and Fetch default to USD 0.01 per call.',
+        rateMode: 'Billing mode', rateGroup: 'Follow group multiplier', rateFixed: 'Fixed price', rateIndependent: 'Independent multiplier', toolMultiplier: 'Tool multiplier',
+        finalPrice: 'Price preview for the displayed unit: {price}',
+        pricingHint: 'Billed in each tool’s displayed unit. Group mode uses the effective user or group multiplier. Fixed and independent modes use their configured rate. Peak multipliers do not apply.',
+        invalidPrice: 'Enter a valid price for each enabled tool (0–1000000)', invalidMultiplier: 'Tool multiplier must be greater than zero',
+        quantity: 'Billable quantity', unitPrice: 'Price per billing unit', seconds: 'seconds', characters: 'billable characters', pages: 'pages'
       },
       peakRate: {
         enable: 'Enable peak rate multiplier',

@@ -269,6 +269,18 @@ func (_u *UsageLogUpdate) ClearBillingMode() *UsageLogUpdate {
 	return _u
 }
 
+// SetToolUsage sets the "tool_usage" field.
+func (_u *UsageLogUpdate) SetToolUsage(v map[string]interface{}) *UsageLogUpdate {
+	_u.mutation.SetToolUsage(v)
+	return _u
+}
+
+// ClearToolUsage clears the value of the "tool_usage" field.
+func (_u *UsageLogUpdate) ClearToolUsage() *UsageLogUpdate {
+	_u.mutation.ClearToolUsage()
+	return _u
+}
+
 // SetServiceTierDetails sets the "service_tier_details" field.
 func (_u *UsageLogUpdate) SetServiceTierDetails(v map[string]interface{}) *UsageLogUpdate {
 	_u.mutation.SetServiceTierDetails(v)
@@ -1246,6 +1258,12 @@ func (_u *UsageLogUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.BillingModeCleared() {
 		_spec.ClearField(usagelog.FieldBillingMode, field.TypeString)
 	}
+	if value, ok := _u.mutation.ToolUsage(); ok {
+		_spec.SetField(usagelog.FieldToolUsage, field.TypeJSON, value)
+	}
+	if _u.mutation.ToolUsageCleared() {
+		_spec.ClearField(usagelog.FieldToolUsage, field.TypeJSON)
+	}
 	if value, ok := _u.mutation.ServiceTierDetails(); ok {
 		_spec.SetField(usagelog.FieldServiceTierDetails, field.TypeJSON, value)
 	}
@@ -1852,6 +1870,18 @@ func (_u *UsageLogUpdateOne) SetNillableBillingMode(v *string) *UsageLogUpdateOn
 // ClearBillingMode clears the value of the "billing_mode" field.
 func (_u *UsageLogUpdateOne) ClearBillingMode() *UsageLogUpdateOne {
 	_u.mutation.ClearBillingMode()
+	return _u
+}
+
+// SetToolUsage sets the "tool_usage" field.
+func (_u *UsageLogUpdateOne) SetToolUsage(v map[string]interface{}) *UsageLogUpdateOne {
+	_u.mutation.SetToolUsage(v)
+	return _u
+}
+
+// ClearToolUsage clears the value of the "tool_usage" field.
+func (_u *UsageLogUpdateOne) ClearToolUsage() *UsageLogUpdateOne {
+	_u.mutation.ClearToolUsage()
 	return _u
 }
 
@@ -2861,6 +2891,12 @@ func (_u *UsageLogUpdateOne) sqlSave(ctx context.Context) (_node *UsageLog, err 
 	}
 	if _u.mutation.BillingModeCleared() {
 		_spec.ClearField(usagelog.FieldBillingMode, field.TypeString)
+	}
+	if value, ok := _u.mutation.ToolUsage(); ok {
+		_spec.SetField(usagelog.FieldToolUsage, field.TypeJSON, value)
+	}
+	if _u.mutation.ToolUsageCleared() {
+		_spec.ClearField(usagelog.FieldToolUsage, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.ServiceTierDetails(); ok {
 		_spec.SetField(usagelog.FieldServiceTierDetails, field.TypeJSON, value)

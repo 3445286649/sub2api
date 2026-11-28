@@ -20,6 +20,11 @@ hero:
       link: https://codeplan.codes
 
 features:
+  - icon: 🧰
+    title: DeepSeek 工具 API
+    details: 网页搜索、网页抓取、语音识别、语音合成与文档识别，附三种语言的调用示例。
+    link: /deepseek-tools
+    linkText: 查看教程
   - icon: 🎬
     title: 图片与视频 API
     details: 了解视频任务、参考素材与 OpenAI、Gemini、Grok 生图接口。

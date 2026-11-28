@@ -19,7 +19,8 @@ func TestUsageLogRepository_ServiceTierReceiptRoundTrip(t *testing.T) {
 	}} {
 		db, mock := newSQLMock(t)
 		repo := &usageLogRepository{sql: db}
-		log := &service.UsageLog{UserID: 1, APIKeyID: 2, AccountID: 3, Model: "gpt-6-astra", RequestID: "tier-receipt", ServiceTierDetails: receipt, CreatedAt: time.Now().UTC()}
+		toolReceipt := &service.DeepSeekToolUsage{Tool: service.DeepSeekToolOCR, Quantity: 2, Unit: "pages", PricePerUnit: 0.001, RateMultiplier: 0.5}
+		log := &service.UsageLog{UserID: 1, APIKeyID: 2, AccountID: 3, Model: "gpt-6-astra", RequestID: "tier-receipt", ServiceTierDetails: receipt, ToolUsage: toolReceipt, CreatedAt: time.Now().UTC()}
 		prepared := prepareUsageLogInsert(log)
 		args := anySliceToDriverValues(prepared.args)
 		mock.ExpectQuery("INSERT INTO usage_logs").WithArgs(args...).WillReturnRows(sqlmock.NewRows([]string{"id", "created_at"}).AddRow(int64(4), log.CreatedAt))
@@ -32,6 +33,7 @@ func TestUsageLogRepository_ServiceTierReceiptRoundTrip(t *testing.T) {
 		read, err := repo.GetByID(context.Background(), 4)
 		require.NoError(t, err)
 		require.Equal(t, receipt, read.ServiceTierDetails)
+		require.Equal(t, toolReceipt, read.ToolUsage)
 		require.NoError(t, mock.ExpectationsWereMet())
 	}
 }

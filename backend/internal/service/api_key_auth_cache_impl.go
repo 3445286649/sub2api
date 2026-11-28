@@ -14,7 +14,7 @@ import (
 	"github.com/dgraph-io/ristretto"
 )
 
-const apiKeyAuthSnapshotVersion = 32 // v32: local v31 (account restrictions, usage badge) merged with upstream v27 require_privacy_set
+const apiKeyAuthSnapshotVersion = 33 // v33: DeepSeek ASR/TTS/OCR permissions
 
 type apiKeyAuthCacheConfig struct {
 	l1Size        int
@@ -411,6 +411,9 @@ func (s *APIKeyService) snapshotFromAPIKey(ctx context.Context, apiKey *APIKey) 
 			AllowBatchImageGeneration:       apiKey.Group.AllowBatchImageGeneration,
 			AllowDeepSeekSearch:             apiKey.Group.AllowDeepSeekSearch,
 			AllowDeepSeekFetch:              apiKey.Group.AllowDeepSeekFetch,
+			AllowDeepSeekASR:                apiKey.Group.AllowDeepSeekASR,
+			AllowDeepSeekTTS:                apiKey.Group.AllowDeepSeekTTS,
+			AllowDeepSeekOCR:                apiKey.Group.AllowDeepSeekOCR,
 			ImageCountBilling:               apiKey.Group.ImageCountBilling,
 			ImageRateIndependent:            apiKey.Group.ImageRateIndependent,
 			ImageRateMultiplier:             apiKey.Group.ImageRateMultiplier,
@@ -526,6 +529,9 @@ func (s *APIKeyService) snapshotToAPIKey(key string, snapshot *APIKeyAuthSnapsho
 			AllowBatchImageGeneration:       snapshot.Group.AllowBatchImageGeneration,
 			AllowDeepSeekSearch:             snapshot.Group.AllowDeepSeekSearch,
 			AllowDeepSeekFetch:              snapshot.Group.AllowDeepSeekFetch,
+			AllowDeepSeekASR:                snapshot.Group.AllowDeepSeekASR,
+			AllowDeepSeekTTS:                snapshot.Group.AllowDeepSeekTTS,
+			AllowDeepSeekOCR:                snapshot.Group.AllowDeepSeekOCR,
 			ImageCountBilling:               snapshot.Group.ImageCountBilling,
 			ImageRateIndependent:            snapshot.Group.ImageRateIndependent,
 			ImageRateMultiplier:             snapshot.Group.ImageRateMultiplier,

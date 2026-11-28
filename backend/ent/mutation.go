@@ -24283,6 +24283,9 @@ type GroupMutation struct {
 	allow_batch_image_generation            *bool
 	allow_deepseek_search                   *bool
 	allow_deepseek_fetch                    *bool
+	allow_deepseek_asr                      *bool
+	allow_deepseek_tts                      *bool
+	allow_deepseek_ocr                      *bool
 	image_count_billing                     *bool
 	image_rate_independent                  *bool
 	image_rate_multiplier                   *float64
@@ -25544,6 +25547,114 @@ func (m *GroupMutation) OldAllowDeepseekFetch(ctx context.Context) (v bool, err 
 // ResetAllowDeepseekFetch resets all changes to the "allow_deepseek_fetch" field.
 func (m *GroupMutation) ResetAllowDeepseekFetch() {
 	m.allow_deepseek_fetch = nil
+}
+
+// SetAllowDeepseekAsr sets the "allow_deepseek_asr" field.
+func (m *GroupMutation) SetAllowDeepseekAsr(b bool) {
+	m.allow_deepseek_asr = &b
+}
+
+// AllowDeepseekAsr returns the value of the "allow_deepseek_asr" field in the mutation.
+func (m *GroupMutation) AllowDeepseekAsr() (r bool, exists bool) {
+	v := m.allow_deepseek_asr
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAllowDeepseekAsr returns the old "allow_deepseek_asr" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldAllowDeepseekAsr(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAllowDeepseekAsr is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAllowDeepseekAsr requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAllowDeepseekAsr: %w", err)
+	}
+	return oldValue.AllowDeepseekAsr, nil
+}
+
+// ResetAllowDeepseekAsr resets all changes to the "allow_deepseek_asr" field.
+func (m *GroupMutation) ResetAllowDeepseekAsr() {
+	m.allow_deepseek_asr = nil
+}
+
+// SetAllowDeepseekTts sets the "allow_deepseek_tts" field.
+func (m *GroupMutation) SetAllowDeepseekTts(b bool) {
+	m.allow_deepseek_tts = &b
+}
+
+// AllowDeepseekTts returns the value of the "allow_deepseek_tts" field in the mutation.
+func (m *GroupMutation) AllowDeepseekTts() (r bool, exists bool) {
+	v := m.allow_deepseek_tts
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAllowDeepseekTts returns the old "allow_deepseek_tts" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldAllowDeepseekTts(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAllowDeepseekTts is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAllowDeepseekTts requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAllowDeepseekTts: %w", err)
+	}
+	return oldValue.AllowDeepseekTts, nil
+}
+
+// ResetAllowDeepseekTts resets all changes to the "allow_deepseek_tts" field.
+func (m *GroupMutation) ResetAllowDeepseekTts() {
+	m.allow_deepseek_tts = nil
+}
+
+// SetAllowDeepseekOcr sets the "allow_deepseek_ocr" field.
+func (m *GroupMutation) SetAllowDeepseekOcr(b bool) {
+	m.allow_deepseek_ocr = &b
+}
+
+// AllowDeepseekOcr returns the value of the "allow_deepseek_ocr" field in the mutation.
+func (m *GroupMutation) AllowDeepseekOcr() (r bool, exists bool) {
+	v := m.allow_deepseek_ocr
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAllowDeepseekOcr returns the old "allow_deepseek_ocr" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldAllowDeepseekOcr(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAllowDeepseekOcr is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAllowDeepseekOcr requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAllowDeepseekOcr: %w", err)
+	}
+	return oldValue.AllowDeepseekOcr, nil
+}
+
+// ResetAllowDeepseekOcr resets all changes to the "allow_deepseek_ocr" field.
+func (m *GroupMutation) ResetAllowDeepseekOcr() {
+	m.allow_deepseek_ocr = nil
 }
 
 // SetImageCountBilling sets the "image_count_billing" field.
@@ -28476,7 +28587,7 @@ func (m *GroupMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GroupMutation) Fields() []string {
-	fields := make([]string, 0, 76)
+	fields := make([]string, 0, 79)
 	if m.created_at != nil {
 		fields = append(fields, group.FieldCreatedAt)
 	}
@@ -28548,6 +28659,15 @@ func (m *GroupMutation) Fields() []string {
 	}
 	if m.allow_deepseek_fetch != nil {
 		fields = append(fields, group.FieldAllowDeepseekFetch)
+	}
+	if m.allow_deepseek_asr != nil {
+		fields = append(fields, group.FieldAllowDeepseekAsr)
+	}
+	if m.allow_deepseek_tts != nil {
+		fields = append(fields, group.FieldAllowDeepseekTts)
+	}
+	if m.allow_deepseek_ocr != nil {
+		fields = append(fields, group.FieldAllowDeepseekOcr)
 	}
 	if m.image_count_billing != nil {
 		fields = append(fields, group.FieldImageCountBilling)
@@ -28761,6 +28881,12 @@ func (m *GroupMutation) Field(name string) (ent.Value, bool) {
 		return m.AllowDeepseekSearch()
 	case group.FieldAllowDeepseekFetch:
 		return m.AllowDeepseekFetch()
+	case group.FieldAllowDeepseekAsr:
+		return m.AllowDeepseekAsr()
+	case group.FieldAllowDeepseekTts:
+		return m.AllowDeepseekTts()
+	case group.FieldAllowDeepseekOcr:
+		return m.AllowDeepseekOcr()
 	case group.FieldImageCountBilling:
 		return m.ImageCountBilling()
 	case group.FieldImageRateIndependent:
@@ -28922,6 +29048,12 @@ func (m *GroupMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldAllowDeepseekSearch(ctx)
 	case group.FieldAllowDeepseekFetch:
 		return m.OldAllowDeepseekFetch(ctx)
+	case group.FieldAllowDeepseekAsr:
+		return m.OldAllowDeepseekAsr(ctx)
+	case group.FieldAllowDeepseekTts:
+		return m.OldAllowDeepseekTts(ctx)
+	case group.FieldAllowDeepseekOcr:
+		return m.OldAllowDeepseekOcr(ctx)
 	case group.FieldImageCountBilling:
 		return m.OldImageCountBilling(ctx)
 	case group.FieldImageRateIndependent:
@@ -29202,6 +29334,27 @@ func (m *GroupMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetAllowDeepseekFetch(v)
+		return nil
+	case group.FieldAllowDeepseekAsr:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAllowDeepseekAsr(v)
+		return nil
+	case group.FieldAllowDeepseekTts:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAllowDeepseekTts(v)
+		return nil
+	case group.FieldAllowDeepseekOcr:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAllowDeepseekOcr(v)
 		return nil
 	case group.FieldImageCountBilling:
 		v, ok := value.(bool)
@@ -30155,6 +30308,15 @@ func (m *GroupMutation) ResetField(name string) error {
 		return nil
 	case group.FieldAllowDeepseekFetch:
 		m.ResetAllowDeepseekFetch()
+		return nil
+	case group.FieldAllowDeepseekAsr:
+		m.ResetAllowDeepseekAsr()
+		return nil
+	case group.FieldAllowDeepseekTts:
+		m.ResetAllowDeepseekTts()
+		return nil
+	case group.FieldAllowDeepseekOcr:
+		m.ResetAllowDeepseekOcr()
 		return nil
 	case group.FieldImageCountBilling:
 		m.ResetImageCountBilling()
@@ -51466,6 +51628,7 @@ type UsageLogMutation struct {
 	model_mapping_chain          *string
 	billing_tier                 *string
 	billing_mode                 *string
+	tool_usage                   *map[string]interface{}
 	service_tier_details         *map[string]interface{}
 	input_tokens                 *int
 	addinput_tokens              *int
@@ -52228,6 +52391,55 @@ func (m *UsageLogMutation) BillingModeCleared() bool {
 func (m *UsageLogMutation) ResetBillingMode() {
 	m.billing_mode = nil
 	delete(m.clearedFields, usagelog.FieldBillingMode)
+}
+
+// SetToolUsage sets the "tool_usage" field.
+func (m *UsageLogMutation) SetToolUsage(value map[string]interface{}) {
+	m.tool_usage = &value
+}
+
+// ToolUsage returns the value of the "tool_usage" field in the mutation.
+func (m *UsageLogMutation) ToolUsage() (r map[string]interface{}, exists bool) {
+	v := m.tool_usage
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldToolUsage returns the old "tool_usage" field's value of the UsageLog entity.
+// If the UsageLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageLogMutation) OldToolUsage(ctx context.Context) (v map[string]interface{}, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldToolUsage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldToolUsage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldToolUsage: %w", err)
+	}
+	return oldValue.ToolUsage, nil
+}
+
+// ClearToolUsage clears the value of the "tool_usage" field.
+func (m *UsageLogMutation) ClearToolUsage() {
+	m.tool_usage = nil
+	m.clearedFields[usagelog.FieldToolUsage] = struct{}{}
+}
+
+// ToolUsageCleared returns if the "tool_usage" field was cleared in this mutation.
+func (m *UsageLogMutation) ToolUsageCleared() bool {
+	_, ok := m.clearedFields[usagelog.FieldToolUsage]
+	return ok
+}
+
+// ResetToolUsage resets all changes to the "tool_usage" field.
+func (m *UsageLogMutation) ResetToolUsage() {
+	m.tool_usage = nil
+	delete(m.clearedFields, usagelog.FieldToolUsage)
 }
 
 // SetServiceTierDetails sets the "service_tier_details" field.
@@ -54370,7 +54582,7 @@ func (m *UsageLogMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UsageLogMutation) Fields() []string {
-	fields := make([]string, 0, 50)
+	fields := make([]string, 0, 51)
 	if m.user != nil {
 		fields = append(fields, usagelog.FieldUserID)
 	}
@@ -54409,6 +54621,9 @@ func (m *UsageLogMutation) Fields() []string {
 	}
 	if m.billing_mode != nil {
 		fields = append(fields, usagelog.FieldBillingMode)
+	}
+	if m.tool_usage != nil {
+		fields = append(fields, usagelog.FieldToolUsage)
 	}
 	if m.service_tier_details != nil {
 		fields = append(fields, usagelog.FieldServiceTierDetails)
@@ -54555,6 +54770,8 @@ func (m *UsageLogMutation) Field(name string) (ent.Value, bool) {
 		return m.BillingTier()
 	case usagelog.FieldBillingMode:
 		return m.BillingMode()
+	case usagelog.FieldToolUsage:
+		return m.ToolUsage()
 	case usagelog.FieldServiceTierDetails:
 		return m.ServiceTierDetails()
 	case usagelog.FieldGroupID:
@@ -54664,6 +54881,8 @@ func (m *UsageLogMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldBillingTier(ctx)
 	case usagelog.FieldBillingMode:
 		return m.OldBillingMode(ctx)
+	case usagelog.FieldToolUsage:
+		return m.OldToolUsage(ctx)
 	case usagelog.FieldServiceTierDetails:
 		return m.OldServiceTierDetails(ctx)
 	case usagelog.FieldGroupID:
@@ -54837,6 +55056,13 @@ func (m *UsageLogMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetBillingMode(v)
+		return nil
+	case usagelog.FieldToolUsage:
+		v, ok := value.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetToolUsage(v)
 		return nil
 	case usagelog.FieldServiceTierDetails:
 		v, ok := value.(map[string]interface{})
@@ -55430,6 +55656,9 @@ func (m *UsageLogMutation) ClearedFields() []string {
 	if m.FieldCleared(usagelog.FieldBillingMode) {
 		fields = append(fields, usagelog.FieldBillingMode)
 	}
+	if m.FieldCleared(usagelog.FieldToolUsage) {
+		fields = append(fields, usagelog.FieldToolUsage)
+	}
 	if m.FieldCleared(usagelog.FieldServiceTierDetails) {
 		fields = append(fields, usagelog.FieldServiceTierDetails)
 	}
@@ -55512,6 +55741,9 @@ func (m *UsageLogMutation) ClearField(name string) error {
 		return nil
 	case usagelog.FieldBillingMode:
 		m.ClearBillingMode()
+		return nil
+	case usagelog.FieldToolUsage:
+		m.ClearToolUsage()
 		return nil
 	case usagelog.FieldServiceTierDetails:
 		m.ClearServiceTierDetails()
@@ -55604,6 +55836,9 @@ func (m *UsageLogMutation) ResetField(name string) error {
 		return nil
 	case usagelog.FieldBillingMode:
 		m.ResetBillingMode()
+		return nil
+	case usagelog.FieldToolUsage:
+		m.ResetToolUsage()
 		return nil
 	case usagelog.FieldServiceTierDetails:
 		m.ResetServiceTierDetails()

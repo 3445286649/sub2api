@@ -659,11 +659,24 @@ export interface PaginationConfig {
  */
 export type GroupPlatform = AccountPlatform | 'composite'
 
-export type DeepSeekToolPricing = Record<'search' | 'fetch', {
+export type DeepSeekTool = 'search' | 'fetch' | 'asr' | 'tts' | 'ocr'
+export interface DeepSeekToolPrice {
   mode: 'group' | 'fixed' | 'independent'
-  price_per_call: number | null
+  price_per_call?: number | null
+  price_per_hour?: number | null
+  price_per_million_chars?: number | null
+  price_per_thousand_pages?: number | null
   rate_multiplier?: number | null
-}>
+}
+export type DeepSeekToolPricing = Record<'search' | 'fetch', DeepSeekToolPrice> & Partial<Record<'asr' | 'tts' | 'ocr', DeepSeekToolPrice>>
+export interface DeepSeekToolUsage {
+  tool: 'asr' | 'tts' | 'ocr'
+  quantity: number
+  unit: 'seconds' | 'characters' | 'pages'
+  price_per_unit: number
+  rate_multiplier: number
+  duration_ms?: number
+}
 
 export type VideoModelPrices = Record<string, Record<string, number>>
 
@@ -771,6 +784,9 @@ export interface AdminGroup extends Group {
   free_openai_fast: boolean
   allow_deepseek_search?: boolean
   allow_deepseek_fetch?: boolean
+  allow_deepseek_asr?: boolean
+  allow_deepseek_tts?: boolean
+  allow_deepseek_ocr?: boolean
   model_pricing: import('@/api/admin/channels').ChannelModelPricing[]
   // 分组利润控制（openai/anthropic/gemini/grok/antigravity 分组可启用；margin/buffer 为小数存储）。
   // 仅管理员可见：与 rate_multiplier 相乘即可反推上游成本上限，不得下放到 Group。
@@ -955,6 +971,9 @@ export interface CreateGroupRequest {
   allow_batch_image_generation?: boolean
   allow_deepseek_search?: boolean
   allow_deepseek_fetch?: boolean
+  allow_deepseek_asr?: boolean
+  allow_deepseek_tts?: boolean
+  allow_deepseek_ocr?: boolean
   image_count_billing?: boolean
   image_rate_independent?: boolean
   image_rate_multiplier?: number
@@ -1031,6 +1050,9 @@ export interface UpdateGroupRequest {
   allow_batch_image_generation?: boolean
   allow_deepseek_search?: boolean
   allow_deepseek_fetch?: boolean
+  allow_deepseek_asr?: boolean
+  allow_deepseek_tts?: boolean
+  allow_deepseek_ocr?: boolean
   image_count_billing?: boolean
   image_rate_independent?: boolean
   image_rate_multiplier?: number
@@ -2069,6 +2091,7 @@ export type ImageSizeSource = 'output' | 'input' | 'default' | 'legacy'
 export type ImageSizeBreakdown = Record<string, number>
 
 export interface UsageLog {
+  tool_usage?: DeepSeekToolUsage | null
   id: number
   user_id: number
   api_key_id: number

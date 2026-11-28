@@ -697,6 +697,9 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 		AllowBatchImageGeneration:       allowBatchImageGeneration,
 		AllowDeepSeekSearch:             input.AllowDeepSeekSearch && platform == PlatformDeepseek,
 		AllowDeepSeekFetch:              input.AllowDeepSeekFetch && platform == PlatformDeepseek,
+		AllowDeepSeekASR:                input.AllowDeepSeekASR && platform == PlatformDeepseek,
+		AllowDeepSeekTTS:                input.AllowDeepSeekTTS && platform == PlatformDeepseek,
+		AllowDeepSeekOCR:                input.AllowDeepSeekOCR && platform == PlatformDeepseek,
 		ImageCountBilling:               imageCountBilling,
 		ImageRateIndependent:            input.ImageRateIndependent,
 		ImageRateMultiplier:             imageRateMultiplier,
@@ -758,6 +761,9 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 		group.AllowLive = false
 	}
 	sanitizeGroupReasoningEffortPolicy(group)
+	if err := ValidateDeepSeekMediaPricing(group); err != nil {
+		return nil, infraerrors.BadRequest("INVALID_DEEPSEEK_TOOL_PRICING", err.Error())
+	}
 	if err := s.groupRepo.Create(ctx, group); err != nil {
 		return nil, err
 	}
@@ -962,6 +968,15 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 	}
 	if input.AllowDeepSeekFetch != nil {
 		group.AllowDeepSeekFetch = *input.AllowDeepSeekFetch
+	}
+	if input.AllowDeepSeekASR != nil {
+		group.AllowDeepSeekASR = *input.AllowDeepSeekASR
+	}
+	if input.AllowDeepSeekTTS != nil {
+		group.AllowDeepSeekTTS = *input.AllowDeepSeekTTS
+	}
+	if input.AllowDeepSeekOCR != nil {
+		group.AllowDeepSeekOCR = *input.AllowDeepSeekOCR
 	}
 	if !group.AllowImageGeneration || group.Platform != PlatformGemini {
 		group.AllowBatchImageGeneration = false
@@ -1244,6 +1259,9 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 	if group.Platform != PlatformDeepseek {
 		group.AllowDeepSeekSearch = false
 		group.AllowDeepSeekFetch = false
+		group.AllowDeepSeekASR = false
+		group.AllowDeepSeekTTS = false
+		group.AllowDeepSeekOCR = false
 	}
 	sanitizeGroupReasoningEffortPolicy(group)
 	// 固定账号 manifest 配置：按最终平台归一化（切出 openai 平台时静默归零，
@@ -1258,6 +1276,9 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 
 	if group.Platform == PlatformVedio && group.SubscriptionType != SubscriptionTypeStandard {
 		return nil, infraerrors.BadRequest("VEDIO_BALANCE_REQUIRED", "Video groups require balance billing")
+	}
+	if err := ValidateDeepSeekMediaPricing(group); err != nil {
+		return nil, infraerrors.BadRequest("INVALID_DEEPSEEK_TOOL_PRICING", err.Error())
 	}
 	if err := s.groupRepo.Update(ctx, group); err != nil {
 		return nil, err

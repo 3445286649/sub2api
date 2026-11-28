@@ -249,6 +249,9 @@ type CreateGroupInput struct {
 	AllowBatchImageGeneration    bool
 	AllowDeepSeekSearch          bool
 	AllowDeepSeekFetch           bool
+	AllowDeepSeekASR             bool
+	AllowDeepSeekTTS             bool
+	AllowDeepSeekOCR             bool
 	ImageCountBilling            bool
 	ImageRateIndependent         bool
 	ImageRateMultiplier          *float64
@@ -340,6 +343,9 @@ type UpdateGroupInput struct {
 	AllowBatchImageGeneration    *bool
 	AllowDeepSeekSearch          *bool
 	AllowDeepSeekFetch           *bool
+	AllowDeepSeekASR             *bool
+	AllowDeepSeekTTS             *bool
+	AllowDeepSeekOCR             *bool
 	ImageCountBilling            *bool
 	ImageRateIndependent         *bool
 	ImageRateMultiplier          *float64

@@ -12,6 +12,35 @@ import (
 	"time"
 )
 
+func TestBodyReadLimitsUseProtocolDeadline(t *testing.T) {
+	deadline := time.Now().Add(-time.Second)
+	readDone := make(chan error, 1)
+	server := httptest.NewServer(WithBodyReadTimeout(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Body.(*bodyReadTimeout).SetReadLimits(deadline, 30*time.Second)
+		_, err := io.ReadAll(r.Body)
+		readDone <- err
+	}), 120*time.Second))
+	defer server.Close()
+	conn, err := net.Dial("tcp", server.Listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	_, err = io.WriteString(conn, "POST / HTTP/1.1\r\nHost: test\r\nContent-Length: 100\r\n\r\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-readDone:
+		var timedOut net.Error
+		if !errors.As(err, &timedOut) || !timedOut.Timeout() {
+			t.Fatalf("expected protocol deadline timeout, got %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("protocol upload deadline was not enforced")
+	}
+}
+
 func TestBodyReadTimeoutReleasesStalledUpload(t *testing.T) {
 	readDone := make(chan error, 1)
 	srv := httptest.NewServer(WithBodyReadTimeout(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

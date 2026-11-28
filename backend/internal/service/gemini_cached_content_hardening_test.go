@@ -345,6 +345,7 @@ func TestGeminiForwardNative_BoundCacheUpstreamGatewayErrorsRetryablePerPoolMode
 }
 
 type fixedChargeCacheStub struct {
+	reservationTTLs []time.Duration
 	billingCacheWorkerStub
 	balance float64
 	sub     *SubscriptionCacheData
@@ -386,7 +387,8 @@ func (s *fixedChargeCacheStub) reserve(key, requestID string, amount float64) fl
 	return sum
 }
 
-func (s *fixedChargeCacheStub) ReserveInflightBalance(_ context.Context, userID int64, requestID string, amount, balance float64, _ time.Duration) (bool, float64, error) {
+func (s *fixedChargeCacheStub) ReserveInflightBalance(_ context.Context, userID int64, requestID string, amount, balance float64, ttl time.Duration) (bool, float64, error) {
+	s.reservationTTLs = append(s.reservationTTLs, ttl)
 	key := fmt.Sprintf("user:%d", userID)
 	others := s.reserve(key, requestID, amount)
 	if len(s.reserved[key]) > 1 && balance-others < amount {
@@ -401,7 +403,8 @@ func (s *fixedChargeCacheStub) ReleaseInflightBalance(_ context.Context, userID 
 	return nil
 }
 
-func (s *fixedChargeCacheStub) ReserveInflightScope(_ context.Context, scope, requestID string, amount float64, _ time.Duration) (float64, error) {
+func (s *fixedChargeCacheStub) ReserveInflightScope(_ context.Context, scope, requestID string, amount float64, ttl time.Duration) (float64, error) {
+	s.reservationTTLs = append(s.reservationTTLs, ttl)
 	return s.reserve(scope, requestID, amount), nil
 }
 
@@ -526,4 +529,23 @@ func TestReserveFixedCharge(t *testing.T) {
 		t.Cleanup(svc.Stop)
 		require.NoError(t, reserve(svc, nil, nil, nil, 1000))
 	})
+}
+
+func TestDeepSeekMediaReservationCoversLongSynthesisDeadline(t *testing.T) {
+	cfg := &config.Config{}
+	cfg.Billing.InflightReservation.Enabled = true
+	cfg.Billing.InflightReservation.TTLSeconds = 10
+	cache := &fixedChargeCacheStub{balance: 100}
+	service := NewBillingCacheService(cache, nil, nil, nil, nil, nil, cfg, nil)
+	defer service.Stop()
+	ctx, cancel := context.WithTimeout(context.Background(), 31*time.Minute)
+	defer cancel()
+	reservation, err := service.ReserveFixedCharge(ctx, &User{ID: 1}, &APIKey{ID: 2, Quota: 100}, nil, nil, 1)
+	require.NoError(t, err)
+	require.NotNil(t, reservation)
+	defer reservation.HandlerDone()
+	require.Len(t, cache.reservationTTLs, 2)
+	for _, ttl := range cache.reservationTTLs {
+		require.Greater(t, ttl, 31*time.Minute)
+	}
 }
