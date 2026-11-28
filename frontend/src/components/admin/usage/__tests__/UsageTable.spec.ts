@@ -341,7 +341,7 @@ describe('admin UsageTable tooltip', () => {
 
     const cacheRate = wrapper.get('[data-testid="cache-hit-rate-inline"]')
     expect(cacheRate.text()).toContain('Cache hit rate')
-    expect(cacheRate.text()).toContain('60.00%')
+    expect(cacheRate.text()).toContain('60.0%')
   })
 
   it('keeps the request type badge and adds a separate badge only for native compaction rows', () => {

@@ -168,7 +168,7 @@
                 </div>
               </div>
               <div
-                v-if="row.cache_read_tokens > 0 || row.cache_creation_tokens > 0 || cacheHitRate(row) !== null"
+                v-if="row.cache_read_tokens > 0 || row.cache_creation_tokens > 0 || formatCacheHitRate(row) !== null"
                 class="flex flex-wrap items-center gap-2"
               >
                 <div v-if="row.cache_read_tokens > 0" class="inline-flex items-center gap-1">
@@ -183,14 +183,14 @@
                   <span v-if="row.cache_ttl_overridden" :title="t('usage.cacheTtlOverriddenHint')" class="inline-flex items-center rounded px-1 py-px text-[10px] font-medium leading-tight bg-rose-100 text-rose-600 ring-1 ring-inset ring-rose-200 dark:bg-rose-500/20 dark:text-rose-400 dark:ring-rose-500/30 cursor-help">R</span>
                 </div>
                 <span
-                  v-if="cacheHitRate(row) !== null"
+                  v-if="formatCacheHitRate(row) !== null"
                   data-testid="cache-hit-rate-inline"
                   class="inline-flex items-center gap-1 whitespace-nowrap text-[11px] text-gray-500 dark:text-gray-400"
                   :class="row.cache_read_tokens > 0 || row.cache_creation_tokens > 0 ? 'border-l border-gray-200 pl-2 dark:border-dark-600' : ''"
                   :title="t('usage.cacheHitRateHint')"
                 >
                   <span>{{ t('usage.cacheHitRate') }}</span>
-                  <span class="font-semibold tabular-nums text-sky-600 dark:text-sky-400">{{ formatCacheHitRate(row) }}</span>
+                  <span class="font-semibold tabular-nums text-sky-600 dark:text-sky-400">{{ formatCacheHitRate(row) }}%</span>
                 </span>
               </div>
               <div v-if="hasImageInputTokens(row)" class="flex items-center gap-2">
@@ -663,22 +663,6 @@ function accountBilled(row: { total_cost?: number | null; account_stats_cost?: n
   const result = base * (row.account_rate_multiplier ?? 1)
   return Number.isNaN(result) ? 0 : result
 }
-
-type CacheRateRow = Pick<AdminUsageLog, 'input_tokens' | 'cache_creation_tokens' | 'cache_read_tokens'>
-
-function cacheHitRate(row: Partial<CacheRateRow>): number | null {
-  const inputTokens = Math.max(0, Number(row.input_tokens) || 0)
-  const cacheCreationTokens = Math.max(0, Number(row.cache_creation_tokens) || 0)
-  const cacheReadTokens = Math.max(0, Number(row.cache_read_tokens) || 0)
-  const totalPromptTokens = inputTokens + cacheCreationTokens + cacheReadTokens
-  return totalPromptTokens > 0 ? cacheReadTokens / totalPromptTokens : null
-}
-
-function formatCacheHitRate(row: Partial<CacheRateRow>): string {
-  const rate = cacheHitRate(row)
-  return rate == null ? '-' : `${(rate * 100).toFixed(2)}%`
-}
-
 
 import DataTable from '@/components/common/DataTable.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
