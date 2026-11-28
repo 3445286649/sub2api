@@ -13,7 +13,7 @@ import (
 )
 
 func TestUsageBadgeOnly_StandardRequestAndFrozenReceipt(t *testing.T) {
-	for _, badge := range []string{"fast", "ultrafast", "free_fast", "free_ultrafast", "billed_fast", "billed_ultrafast"} {
+	for _, badge := range []string{"fast", "ultrafast", "free_fast", "billed_fast", "billed_ultrafast"} {
 		for _, requested := range []string{"", "priority", "fast", "ultrafast", "auto", "flex"} {
 			for _, action := range []string{BetaPolicyActionPass, BetaPolicyActionFilter, OpenAIFastPolicyActionForcePriority} {
 				t.Run(fmt.Sprintf("%s/%s/%s", badge, requested, action), func(t *testing.T) {
@@ -79,7 +79,7 @@ func TestUsageBadge_AdminValidation(t *testing.T) {
 	_, err := svc.CreateGroup(context.Background(), &CreateGroupInput{Name: "bad", Platform: PlatformOpenAI, UsageAccelerationBadge: "invalid"})
 	require.Error(t, err)
 	require.Nil(t, repo.created)
-	for _, badge := range []string{"", "fast", "ultrafast", "free_fast", "free_ultrafast", "billed_fast", "billed_ultrafast"} {
+	for _, badge := range []string{"", "fast", "ultrafast", "free_fast", "billed_fast", "billed_ultrafast"} {
 		created, err := svc.CreateGroup(context.Background(), &CreateGroupInput{Name: "valid", Platform: PlatformOpenAI, UsageAccelerationBadge: badge, RateMultiplier: 1})
 		require.NoError(t, err)
 		require.Equal(t, badge, created.UsageAccelerationBadge)

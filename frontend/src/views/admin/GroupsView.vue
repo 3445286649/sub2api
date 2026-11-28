@@ -1656,9 +1656,6 @@
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
             {{ t("admin.groups.openaiFast.ultrafastHint") }}
           </p>
-          <p v-if="createForm.force_openai_ultrafast && !createHasUltrafastModel" class="mt-1 text-xs text-amber-600 dark:text-amber-400">
-            {{ t("admin.groups.openaiFast.ultrafastNoModelsHint") }}
-          </p>
           <div class="flex items-center justify-between gap-4 mt-4">
             <label class="text-sm text-gray-600 dark:text-gray-400">
               {{ t("admin.groups.openaiFast.free") }}
@@ -1679,7 +1676,6 @@
               <option value="fast">Fast（⚡）</option>
               <option value="ultrafast">Ultrafast（⚡⚡）</option>
               <option value="free_fast">{{ t("admin.groups.openaiFast.badgeFree") }}</option>
-              <option value="free_ultrafast">{{ t("admin.groups.openaiFast.badgeFreeUltrafast") }}</option>
               <option value="billed_fast">{{ t("admin.groups.openaiFast.badgeBilledFast") }}</option>
               <option value="billed_ultrafast">{{ t("admin.groups.openaiFast.badgeBilledUltrafast") }}</option>
             </select>
@@ -3430,9 +3426,6 @@
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
             {{ t("admin.groups.openaiFast.ultrafastHint") }}
           </p>
-          <p v-if="editForm.force_openai_ultrafast && !editHasUltrafastModel" class="mt-1 text-xs text-amber-600 dark:text-amber-400">
-            {{ t("admin.groups.openaiFast.ultrafastNoModelsHint") }}
-          </p>
           <div class="flex items-center justify-between gap-4 mt-4">
             <label class="text-sm text-gray-600 dark:text-gray-400">
               {{ t("admin.groups.openaiFast.free") }}
@@ -3453,7 +3446,6 @@
               <option value="fast">Fast（⚡）</option>
               <option value="ultrafast">Ultrafast（⚡⚡）</option>
               <option value="free_fast">{{ t("admin.groups.openaiFast.badgeFree") }}</option>
-              <option value="free_ultrafast">{{ t("admin.groups.openaiFast.badgeFreeUltrafast") }}</option>
               <option value="billed_fast">{{ t("admin.groups.openaiFast.badgeBilledFast") }}</option>
               <option value="billed_ultrafast">{{ t("admin.groups.openaiFast.badgeBilledUltrafast") }}</option>
             </select>
@@ -5152,8 +5144,6 @@ const createTierModelInput = ref("");
 const editTierModelInput = ref("");
 const createTierModelInputError = ref(false);
 const editTierModelInputError = ref(false);
-const createHasUltrafastModel = computed(() => Object.values(createForm.openai_model_tiers).includes("ultrafast"));
-const editHasUltrafastModel = computed(() => Object.values(editForm.openai_model_tiers).includes("ultrafast"));
 let tierModelsRequestID = 0;
 const addOpenAITierModel = (mode: "create" | "edit") => {
   const inputRef = mode === "create" ? createTierModelInput : editTierModelInput;

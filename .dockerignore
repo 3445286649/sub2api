@@ -30,7 +30,6 @@ Thumbs.db
 # Build artifacts
 dist/
 build/
-output/
 release-images/
 outputs/
 

@@ -33,7 +33,6 @@ export function getUsageAccelerationDisplayLabel(
     fast: 'usage.displayBadgeFast',
     ultrafast: 'usage.displayBadgeUltrafast',
     free_fast: 'usage.displayBadgeFreeFast',
-    free_ultrafast: 'usage.displayBadgeFreeUltrafast',
     billed_fast: 'usage.displayBadgeBilledFast',
     billed_ultrafast: 'usage.displayBadgeBilledUltrafast',
   }
