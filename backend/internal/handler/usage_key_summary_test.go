@@ -36,7 +36,7 @@ func summaryRouter(repo *keySummaryRepoStub, authenticated bool) *gin.Engine {
 	if authenticated {
 		r.Use(func(c *gin.Context) { c.Set(string(middleware2.ContextKeyUser), middleware2.AuthSubject{UserID: 42}) })
 	}
-	h := NewUsageHandler(service.NewUsageService(repo, nil, nil, nil), nil, nil, nil)
+	h := NewUsageHandler(service.NewUsageService(repo, nil, nil, nil), nil, nil, nil, nil)
 	r.GET("/summary", h.APIKeySummary)
 	return r
 }
@@ -95,7 +95,7 @@ func TestUserUsageExactRangeOverridesDates(t *testing.T) {
 
 func TestUserUsageDeletedKeyRemainsOwnerScoped(t *testing.T) {
 	repo := &keySummaryRepoStub{}
-	h := NewUsageHandler(service.NewUsageService(repo, nil, nil, nil), service.NewAPIKeyService(&dailyUsageAPIKeyRepoStub{keys: map[int64]*service.APIKey{}}, nil, nil, nil, nil, nil, nil), nil, nil)
+	h := NewUsageHandler(service.NewUsageService(repo, nil, nil, nil), service.NewAPIKeyService(&dailyUsageAPIKeyRepoStub{keys: map[int64]*service.APIKey{}}, nil, nil, nil, nil, nil, nil), nil, nil, nil)
 	for _, id := range []string{"7", "8"} {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Set(string(middleware2.ContextKeyUser), middleware2.AuthSubject{UserID: 42})

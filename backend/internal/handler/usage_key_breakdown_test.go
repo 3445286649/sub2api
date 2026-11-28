@@ -38,7 +38,7 @@ func breakdownRouter(repo *keyBreakdownRepoStub, authenticated bool) *gin.Engine
 	if authenticated {
 		r.Use(func(c *gin.Context) { c.Set(string(middleware2.ContextKeyUser), middleware2.AuthSubject{UserID: 42}) })
 	}
-	h := NewUsageHandler(service.NewUsageService(repo, nil, nil, nil), nil, nil, nil)
+	h := NewUsageHandler(service.NewUsageService(repo, nil, nil, nil), nil, nil, nil, nil)
 	r.GET("/api-keys/:id/breakdown", h.APIKeyBreakdown)
 	return r
 }
