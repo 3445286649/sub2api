@@ -44,8 +44,8 @@ func TestGeminiCachedContentUsageRequestIDs(t *testing.T) {
 	require.Equal(t, "gcache:create:"+publicID, create)
 	require.True(t, strings.HasPrefix(patch, "gcache:patch:"+publicID+":"))
 	require.NotEqual(t, patch, GeminiCachedContentPatchUsageRequestID(publicID), "每次延长各自唯一")
-	require.LessOrEqual(t, len(create), 64, "usage_logs.request_id 列长 64")
-	require.LessOrEqual(t, len(patch), 64, "usage_logs.request_id 列长 64")
+	require.LessOrEqual(t, len(create), 64, "保持已有缓存请求 ID 格式")
+	require.LessOrEqual(t, len(patch), 64, "保持已有缓存请求 ID 格式")
 
 	ctx := context.WithValue(context.Background(), ctxkey.ClientRequestID, "client-shared-id")
 	require.Equal(t, create, resolveUsageBillingRequestID(ctx, create), "缓存费用行不被客户端请求 id 覆盖")

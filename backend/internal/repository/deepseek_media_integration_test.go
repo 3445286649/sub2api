@@ -4,6 +4,7 @@ package repository
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -34,12 +35,14 @@ func TestDeepSeekMediaGroupAndUsageRoundTrip(t *testing.T) {
 	account := mustCreateAccount(t, client, &service.Account{Name: "deepseek-tools"})
 	usageRepo := newUsageLogRepositoryWithSQL(client, tx)
 	for _, tool := range []service.DeepSeekTool{service.DeepSeekToolASR, service.DeepSeekToolTTS, service.DeepSeekToolOCR} {
-		row := &service.UsageLog{UserID: user.ID, APIKeyID: key.ID, AccountID: account.ID, GroupID: &group.ID, RequestID: uuid.NewString(), Model: "deepseek-tool-" + string(tool), CreatedAt: time.Now().UTC(), ToolUsage: &service.DeepSeekToolUsage{Tool: tool, Quantity: 2, Unit: "pages", PricePerUnit: 0.001, RateMultiplier: 2}}
+		requestID := "deepseek_tool:" + string(tool) + ":" + strings.Repeat("a", 47)
+		row := &service.UsageLog{UserID: user.ID, APIKeyID: key.ID, AccountID: account.ID, GroupID: &group.ID, RequestID: requestID, Model: "deepseek-tool-" + string(tool), CreatedAt: time.Now().UTC(), ToolUsage: &service.DeepSeekToolUsage{Tool: tool, Quantity: 2, Unit: "pages", PricePerUnit: 0.001, RateMultiplier: 2}}
 		inserted, err := usageRepo.createSingle(ctx, tx, row)
 		require.NoError(t, err)
 		require.True(t, inserted)
 		stored, err := usageRepo.GetByID(ctx, row.ID)
 		require.NoError(t, err)
+		require.Equal(t, requestID, stored.RequestID)
 		require.Equal(t, row.ToolUsage, stored.ToolUsage)
 	}
 	group.AllowDeepSeekOCR = false

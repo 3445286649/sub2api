@@ -215,7 +215,7 @@ func (c *GrokRejectionCommand) EventKey() string {
 }
 func GrokRejectionUsageRequestID(source, id string) string {
 	h := sha256.Sum256([]byte("grok-rejection\x00" + source + "\x00" + id))
-	// usage_logs.request_id is VARCHAR(64); the ledger keeps the original ID.
+	// Use a stable digest for the usage row; the ledger keeps the original ID.
 	return hex.EncodeToString(h[:])
 }
 
