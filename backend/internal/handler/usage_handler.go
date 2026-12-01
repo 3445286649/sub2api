@@ -140,7 +140,7 @@ func (h *UsageHandler) parseUserUsageFilters(c *gin.Context, requireRange bool) 
 			response.ErrorFrom(c, err)
 			return nil, false
 		}
-		if apiKey.UserID != subject.UserID {
+		if apiKey.TeamID != nil || apiKey.UserID != subject.UserID {
 			response.Forbidden(c, "Not authorized to access this API key's usage records")
 			return nil, false
 		}
@@ -451,7 +451,7 @@ func (h *UsageHandler) GetByID(c *gin.Context) {
 	}
 
 	// 验证所有权
-	if record.UserID != subject.UserID {
+	if record.TeamID != nil || record.UserID != subject.UserID {
 		response.Forbidden(c, "Not authorized to access this record")
 		return
 	}
@@ -761,7 +761,7 @@ func (h *UsageHandler) GetMyAPIKeyDailyUsage(c *gin.Context) {
 		response.ErrorFrom(c, err)
 		return
 	}
-	if apiKey.UserID != subject.UserID {
+	if apiKey.TeamID != nil || apiKey.UserID != subject.UserID {
 		response.Forbidden(c, "Not authorized to access this API key's usage")
 		return
 	}

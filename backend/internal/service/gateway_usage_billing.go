@@ -145,6 +145,10 @@ func (p *postUsageBillingParams) shouldUpdateAccountQuota() bool {
 // billing repo is unavailable (nil). Production uses applyUsageBilling → repo.Apply
 // for atomic billing. This path only runs in tests or degraded mode.
 func postUsageBilling(ctx context.Context, p *postUsageBillingParams, deps *billingDeps) {
+	if p != nil && p.APIKey != nil && p.APIKey.TeamID != nil {
+		TeamRequestFromContext(ctx).MarkFailed()
+		return
+	}
 	billingCtx, cancel := detachedBillingContext(ctx)
 	defer cancel()
 
@@ -195,7 +199,7 @@ func postUsageBilling(ctx context.Context, p *postUsageBillingParams, deps *bill
 	//   - flusher_enabled=false（降级）:保留原有同步直写 DB
 	//   - flusher_enabled=true:跳过直写 DB，由 flusher 异步批量刷（markDirty 在 IncrementUserPlatformQuotaUsage 内部完成）
 	//   - 失败仅记 ALERT log + counter，不阻断主扣费流程
-	if !p.IsSubscriptionBill && p.Platform != "" && cost.ActualCost > 0 && p.User != nil && deps.userPlatformQuotaRepo != nil {
+	if (p.APIKey == nil || p.APIKey.TeamID == nil) && !p.IsSubscriptionBill && p.Platform != "" && cost.ActualCost > 0 && p.User != nil && deps.userPlatformQuotaRepo != nil {
 		if deps.billingCacheService.HasUserPlatformQuotaLimit(billingCtx, p.User.ID, p.Platform) {
 			deps.billingCacheService.IncrementUserPlatformQuotaUsage(p.User.ID, p.Platform, cost.ActualCost)
 			if deps.cfg == nil || !deps.cfg.Database.UserPlatformQuotaFlusherEnabled {
@@ -293,6 +297,7 @@ func buildUsageBillingCommand(requestID string, usageLog *UsageLog, p *postUsage
 	}
 
 	cmd := &UsageBillingCommand{
+		TeamID:             p.APIKey.TeamID,
 		RequestID:          requestID,
 		APIKeyID:           p.APIKey.ID,
 		UserID:             p.User.ID,
@@ -301,6 +306,12 @@ func buildUsageBillingCommand(requestID string, usageLog *UsageLog, p *postUsage
 		RequestPayloadHash: strings.TrimSpace(p.RequestPayloadHash),
 	}
 	if usageLog != nil {
+		usageLog.TeamID = p.APIKey.TeamID
+		if p.APIKey.TeamID != nil {
+			cmd.TeamUsageBucketDate = usageLog.CreatedAt.UTC().Format("2006-01-02")
+			cmd.TeamUsageTotalCost = p.Cost.TotalCost
+			cmd.TeamUsageActualCost = p.Cost.ActualCost
+		}
 		cmd.Model = usageLog.Model
 		cmd.BillingType = usageLog.BillingType
 		cmd.InputTokens = usageLog.InputTokens
@@ -361,6 +372,10 @@ func applyUsageBilling(ctx context.Context, requestID string, usageLog *UsageLog
 
 	cmd := buildUsageBillingCommand(requestID, usageLog, p)
 	if cmd == nil || cmd.RequestID == "" || repo == nil {
+		if p.APIKey != nil && p.APIKey.TeamID != nil {
+			TeamRequestFromContext(ctx).MarkFailed()
+			return false, ErrBillingServiceUnavailable
+		}
 		if p.SimpleModeKeyRateLimitOnly {
 			return false, ErrSimpleModeKeyRateLimitBillingUnavailable
 		}
@@ -374,6 +389,7 @@ func applyUsageBilling(ctx context.Context, requestID string, usageLog *UsageLog
 	result, err := repo.Apply(applyCtx, cmd)
 	cancelApply()
 	if err != nil {
+		TeamRequestFromContext(ctx).MarkFailed()
 		return false, err
 	}
 
@@ -433,7 +449,7 @@ func finalizePostUsageBilling(ctx context.Context, p *postUsageBillingParams, de
 	// charge. Without the batch flusher, persist inline with the usage task (in a
 	// worker or its synchronous overflow caller), without spawning detached work.
 	// Synchronous overflow remains backpressure, not a global DB concurrency cap.
-	if !p.IsSubscriptionBill && p.Platform != "" && p.Cost.ActualCost > 0 && p.User != nil && deps.userPlatformQuotaRepo != nil && deps.billingCacheService != nil {
+	if (p.APIKey == nil || p.APIKey.TeamID == nil) && !p.IsSubscriptionBill && p.Platform != "" && p.Cost.ActualCost > 0 && p.User != nil && deps.userPlatformQuotaRepo != nil && deps.billingCacheService != nil {
 		if deps.billingCacheService.HasUserPlatformQuotaLimit(ctx, p.User.ID, p.Platform) {
 			deps.billingCacheService.IncrementUserPlatformQuotaUsage(p.User.ID, p.Platform, p.Cost.ActualCost)
 			if deps.cfg == nil || !deps.cfg.Database.UserPlatformQuotaFlusherEnabled {
@@ -442,7 +458,7 @@ func finalizePostUsageBilling(ctx context.Context, p *postUsageBillingParams, de
 		}
 	}
 
-	if deps.balanceNotifyService != nil {
+	if deps.balanceNotifyService != nil && (p.APIKey == nil || p.APIKey.TeamID == nil) {
 		deps.balanceNotifyService.submitUsageNotifications(p, deps, result)
 	}
 }
@@ -470,6 +486,9 @@ func persistPostUsagePlatformQuota(ctx context.Context, repo UserPlatformQuotaRe
 }
 
 func syncBalanceCacheAfterDeduction(ctx context.Context, p *postUsageBillingParams, deps *billingDeps, result *UsageBillingApplyResult) {
+	if p != nil && p.APIKey != nil && p.APIKey.TeamID != nil {
+		return
+	}
 	if p == nil || p.Cost == nil || p.User == nil || deps == nil || deps.billingCacheService == nil {
 		return
 	}
@@ -896,6 +915,9 @@ func (s *GatewayService) recordUsageCore(ctx context.Context, input *recordUsage
 	}, s.billingDeps(), s.usageBillingRepo)
 
 	if billingErr != nil {
+		if apiKey.TeamID != nil {
+			return billingErr
+		}
 		usageLog.ActualCost = 0
 		writeUsageLogBestEffort(ctx, s.usageLogRepo, usageLog, "service.gateway")
 		return billingErr
@@ -914,7 +936,7 @@ func (s *GatewayService) recordUsageMultipliers(ctx context.Context, apiKey *API
 	}
 	if apiKey.GroupID != nil && apiKey.Group != nil {
 		multiplier = apiKey.Group.RateMultiplier
-		if user != nil {
+		if user != nil && apiKey.TeamID == nil {
 			multiplier = s.ResolveUserGroupRateMultiplier(ctx, user.ID, *apiKey.GroupID, multiplier)
 		}
 	}

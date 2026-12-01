@@ -133,6 +133,7 @@ deploy/docker-compose.override.yml
 .gocache/
 vite.config.js
 docs/*
+!docs/team-collaboration.md
 !docs/gateway-fiat.md
 !docs/loucer-platform.md
 !docs/agent-resource-safety.md

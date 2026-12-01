@@ -142,13 +142,50 @@ func (h *OpenAIGatewayHandler) GrokRealtime(c *gin.Context) {
 	defer func() { _ = conn.CloseNow() }()
 
 	started := time.Now()
-	audioObserved, proxyErr := h.gatewayService.ProxyGrokRealtimeConn(c.Request.Context(), c, conn, upstream)
+	proxyCtx, cancelProxy := context.WithCancel(c.Request.Context())
+	defer cancelProxy()
+	if apiKey.TeamID != nil {
+		go func() {
+			ticker := time.NewTicker(10 * time.Second)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-proxyCtx.Done():
+					return
+				case <-ticker.C:
+					fresh, err := h.apiKeyService.GetByKey(proxyCtx, apiKey.Key)
+					if err != nil || fresh == nil || !fresh.IsActive() || fresh.IsExpired() || fresh.IsQuotaExhausted() {
+						cancelProxy()
+						return
+					}
+					if err = h.billingCacheService.CheckBillingEligibility(proxyCtx, fresh.User, fresh, fresh.Group, nil, service.PlatformGrok); err != nil {
+						cancelProxy()
+						return
+					}
+					amount, priced := h.gatewayService.EstimateInflightReservation(proxyCtx, fresh, service.InflightEstimateRequest{Model: model, Kind: service.InflightEstimateAudio, AudioMode: "realtime", AudioUnits: time.Since(started).Minutes() + 1})
+					if !priced {
+						cancelProxy()
+						return
+					}
+					if err = service.TeamRequestFromContext(proxyCtx).Reserve(proxyCtx, amount); err != nil {
+						cancelProxy()
+						return
+					}
+				}
+			}
+		}()
+	}
+	audioObserved, proxyErr := h.gatewayService.ProxyGrokRealtimeConn(proxyCtx, c, conn, upstream)
 	elapsed := time.Since(started)
 	if proxyErr != nil {
 		reqLog.Info("grok_realtime.proxy_failed", zap.Error(proxyErr))
 		if !isExpectedGrokRealtimeClose(proxyErr) {
 			_ = conn.Close(coderws.StatusInternalError, "upstream realtime websocket failed")
-			return
+			if apiKey.TeamID == nil {
+				return
+			}
+			// Preserve uncertain work for reconciliation, but bill observed audio.
+			service.TeamRequestFromContext(c.Request.Context()).MarkFailed()
 		}
 	}
 	if result := grokRealtimeBillingResult(model, elapsed, audioObserved); result != nil {

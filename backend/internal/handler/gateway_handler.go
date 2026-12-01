@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
 	"math"
 	"net/http"
 	"strconv"
@@ -1872,6 +1873,16 @@ func (h *GatewayHandler) usageQuotaLimited(c *gin.Context, ctx context.Context, 
 
 // usageUnrestricted 处理 unrestricted 模式的响应（向后兼容）
 func (h *GatewayHandler) usageUnrestricted(c *gin.Context, ctx context.Context, apiKey *service.APIKey, subject middleware2.AuthSubject, usageData gin.H, dailyUsage any, modelStats any) {
+	if apiKey.TeamID != nil {
+		balance, err := h.apiKeyService.GetTeamWalletForKey(ctx, apiKey)
+		if err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"object": "usage", "type": "team", "team_id": apiKey.TeamID, "balance": balance, "remaining": balance, "usage": usageData, "daily_usage": dailyUsage, "model_stats": modelStats})
+		return
+	}
+
 	// 订阅模式
 	if apiKey.Group != nil && apiKey.Group.IsSubscriptionType() {
 		resp := gin.H{

@@ -259,7 +259,7 @@ func usageRecordContext(parent context.Context, base context.Context) context.Co
 	if requestID, _ := parent.Value(ctxkey.RequestID).(string); strings.TrimSpace(requestID) != "" {
 		base = context.WithValue(base, ctxkey.RequestID, strings.TrimSpace(requestID))
 	}
-	return base
+	return service.CopyTeamRequestContext(parent, base)
 }
 
 // wrapUsageRecordTaskContext 包装计费任务：复制请求级 context 值，并接管请求的在途余额预留引用。
@@ -271,13 +271,22 @@ func wrapUsageRecordTaskContext(parent context.Context, task service.UsageRecord
 	}
 	done := func() {}
 	if parent != nil {
-		done = service.InflightReservationFromContext(parent).Acquire()
+		releaseInflight := service.InflightReservationFromContext(parent).Acquire()
+		releaseTeam := service.TeamRequestFromContext(parent).Acquire()
+		done = func() { releaseInflight(); releaseTeam() }
 	}
 	requestContext := usageRecordContext(parent, context.Background())
 	return func(ctx context.Context) {
-		defer done()
+		completed := false
+		defer func() {
+			if !completed {
+				service.TeamRequestFromContext(parent).MarkFailed()
+			}
+			done()
+		}()
 		task(usageRecordContext(requestContext, ctx))
-	}, done
+		completed = true
+	}, func() { service.TeamRequestFromContext(parent).MarkFailed(); done() }
 }
 
 func openAICompatibleRequestPlatform(ctx context.Context, apiKey *service.APIKey) string {
@@ -3144,6 +3153,31 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 			ReasoningEffortMappings:     reasoningEffortMappings,
 			TurnStarted:                 recordTurnStart,
 			BeforeRequest: func(turn int, payload []byte, originalModel string) error {
+				if apiKey.TeamID != nil {
+					fresh, err := h.apiKeyService.GetByKey(ctx, apiKey.Key)
+					if err != nil || fresh == nil || !fresh.IsActive() || fresh.IsExpired() || fresh.IsQuotaExhausted() {
+						return service.NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "team key is no longer available", err)
+					}
+					if err = h.billingCacheService.CheckBillingEligibility(ctx, fresh.User, fresh, fresh.Group, nil, requestPlatform); err != nil {
+						return service.NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "team billing check failed", err)
+					}
+					if turn > 1 {
+						model := strings.TrimSpace(originalModel)
+						if model == "" {
+							model = reqModel
+						}
+						estimate, priced := h.gatewayService.EstimateInflightReservation(ctx, fresh, tokenInflightEstimate(model, payload))
+						if !priced {
+							return service.NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "team request price unavailable", nil)
+						}
+						if err := service.TeamRequestFromContext(ctx).ReserveAdditional(ctx, estimate); err != nil {
+							return service.NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "team reservation rejected", err)
+						}
+					} else if err := service.TeamRequestFromContext(ctx).Reserve(ctx, 0); err != nil {
+						return service.NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "team reservation rejected", err)
+					}
+				}
+
 				c.Set(securityAuditWSTurnContextKey, turn)
 				service.BeginOpsStreamTurn(c, turn)
 				setCyberTurnBody(turn, payload)

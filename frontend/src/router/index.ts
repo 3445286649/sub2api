@@ -19,6 +19,11 @@ import { resolveRechargeStorefrontChannels } from '@/utils/rechargeStorefront'
  * Route definitions with lazy loading
  */
 const routes: RouteRecordRaw[] = [
+ {path:'/teams',name:'Teams',component:()=>import('@/views/user/TeamsView.vue'),meta:{requiresAuth:true,title:'团队协作'}},
+ {path:'/teams/invite/:token',name:'TeamInvite',component:()=>import('@/views/user/TeamInviteAcceptView.vue'),meta:{requiresAuth:false,title:'加入团队'}},
+ {path:'/teams/:id',name:'TeamWorkspace',component:()=>import('@/views/user/TeamsView.vue'),meta:{requiresAuth:true,title:'团队工作区'}},
+ {path:'/admin/teams',name:'AdminTeams',component:()=>import('@/views/admin/TeamsView.vue'),meta:{requiresAuth:true,requiresAdmin:true,title:'团队管理'}},
+
   // ==================== Setup Routes ====================
   {
     path: '/setup',

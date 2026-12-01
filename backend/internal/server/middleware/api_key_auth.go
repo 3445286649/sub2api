@@ -174,6 +174,10 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 		if !selectedOK {
 			return
 		}
+		if !prepareTeamRequest(c, apiKeyService, apiKey, cfg) {
+			return
+		}
+		defer finishTeamRequest(c)
 		billingInfoRequest := c.Request.URL.Path == "/v1/sub2api/billing"
 		if !(billingInfoRequest && len(apiKey.ConfiguredGroupIDs()) > 1) && !isOpenAIVideoTaskRead(c.Request.Method, c.Request.URL.Path) && !isVedioTaskRead(c.Request.Method, c.Request.URL.Path) && !isVedioMaterialControl(c.Request.Method, c.Request.URL.Path) {
 			if abortIfAPIKeyGroupUnavailable(c, apiKey) {
@@ -285,7 +289,7 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 				}
 			} else {
 				// 非订阅模式 或 订阅模式但 subscriptionService 未注入：回退到余额检查
-				if apiKeyBalanceBelowAuthThreshold(apiKey.User.Balance, cfg) {
+				if apiKey.TeamID == nil && apiKeyBalanceBelowAuthThreshold(apiKey.User.Balance, cfg) {
 					AbortWithError(c, 403, "INSUFFICIENT_BALANCE", userFacingInsufficientBalanceMessage)
 					return
 				}

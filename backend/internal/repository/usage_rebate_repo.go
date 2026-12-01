@@ -264,7 +264,7 @@ WITH totals AS (
     FROM usage_logs ul
     JOIN users u ON u.id=ul.user_id
     WHERE ul.created_at >= $1 AND ul.created_at < $2
-      AND ul.billing_type=0 AND ul.actual_cost > 0
+      AND ul.billing_type=0 AND ul.actual_cost > 0 AND ul.team_id IS NULL
       AND COALESCE(ul.billing_mode, '') <> 'grok_rejection'
     GROUP BY ul.user_id
 ), ranked AS (
@@ -404,7 +404,7 @@ WITH ranked AS (
     FROM usage_logs ul
     JOIN users u ON u.id=ul.user_id
     WHERE ul.created_at >= $1 AND ul.created_at < $2
-      AND ul.billing_type=0 AND ul.actual_cost > 0
+      AND ul.billing_type=0 AND ul.actual_cost > 0 AND ul.team_id IS NULL
       AND COALESCE(ul.billing_mode, '') <> 'grok_rejection'
     GROUP BY ul.user_id, u.username
 )

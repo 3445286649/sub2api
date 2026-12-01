@@ -71,6 +71,17 @@ func reserveInflightBalanceCtx(
 	subscription *service.UserSubscription,
 	req service.InflightEstimateRequest,
 ) (context.Context, func(), error) {
+	if apiKey != nil && apiKey.TeamID != nil {
+		if estimator == nil {
+			return ctx, inflightNoop, service.ErrBillingServiceUnavailable
+		}
+		estimate, priced := estimator.EstimateInflightReservation(ctx, apiKey, req)
+		if !priced || estimate < 0 {
+			return ctx, inflightNoop, service.ErrBillingServiceUnavailable
+		}
+		err := service.TeamRequestFromContext(ctx).Reserve(ctx, estimate)
+		return ctx, inflightNoop, err
+	}
 	// Tool quantities are exact or protocol-bounded. Cover the whole amount
 	// and the key/subscription limits before submitting paid upstream work.
 	if req.ToolUsage != nil && billing != nil && estimator != nil && apiKey != nil && apiKey.User != nil {

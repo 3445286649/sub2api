@@ -84,7 +84,8 @@ func APIKeyFromService(k *service.APIKey) *APIKey {
 	out := &APIKey{
 		ID:                 k.ID,
 		UserID:             k.UserID,
-		Key:                k.Key,
+		TeamID:             k.TeamID,
+		Key:                visibleAPIKey(k),
 		Name:               k.Name,
 		GroupID:            k.GroupID,
 		GroupIDs:           k.ConfiguredGroupIDs(),
@@ -804,6 +805,7 @@ func UsageLogFromService(l *service.UsageLog) *UsageLog {
 		return nil
 	}
 	u := usageLogFromServiceUser(l)
+	u.TeamID = l.TeamID
 	return &u
 }
 
@@ -1036,4 +1038,11 @@ func PromoCodeUsageFromService(u *service.PromoCodeUsage) *PromoCodeUsage {
 		UsedAt:      u.UsedAt,
 		User:        UserFromServiceShallow(u.User),
 	}
+}
+
+func visibleAPIKey(k *service.APIKey) string {
+	if k.TeamID != nil {
+		return ""
+	}
+	return k.Key
 }

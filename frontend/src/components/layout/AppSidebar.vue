@@ -288,6 +288,7 @@
 </template>
 
 <script setup lang="ts">
+import { teamsAPI } from '@/api/teams'
 import { computed, h, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -861,6 +862,7 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
     { path: '/redeem', label: t('nav.redeem'), icon: GiftIcon, hideInSimpleMode: true },
     { path: '/support', label: t('nav.support'), icon: BellIcon, hideInSimpleMode: true, featureFlag: flagSupportTickets, badge: supportUnreadCount.value },
     { path: '/acquisition', label: t('nav.acquisition'), icon: GiftIcon, hideInSimpleMode: true, featureFlag: flagAcquisition },
+    {path:'/teams',label:'团队协作',icon:UsersIcon,hideInSimpleMode:true,featureFlag:()=>teamsEnabled.value},
     { path: '/affiliate', label: t('nav.affiliate'), icon: UsersIcon, hideInSimpleMode: true, featureFlag: flagAffiliate },
     { path: '/profile', label: t('nav.profile'), icon: UserIcon },
     { path: '/settings/mcp', label: t('mcp.title'), icon: MCPIcon, featureFlag: flagMCP },
@@ -883,6 +885,8 @@ function finalizeNav(items: NavItem[]): NavItem[] {
 }
 
 // User navigation items (for regular users)
+const teamsEnabled = ref(false)
+watch(() => route.path, () => { void teamsAPI.enabled().then(value => { teamsEnabled.value = value }).catch(() => { teamsEnabled.value = false }) }, { immediate: true })
 const userNavItems = computed((): NavItem[] => finalizeNav(buildSelfNavItems(true)))
 
 // Personal navigation items (for admin's "My Account" section, without Dashboard).
@@ -985,6 +989,7 @@ const adminNavItems = computed((): NavItem[] => {
     const filtered = visible.filter(item => !item.hideInSimpleMode)
     filtered.push({ path: '/keys', label: t('nav.apiKeys'), icon: KeyIcon })
     if (flagMCP()) filtered.push({ path: '/settings/mcp', label: t('mcp.title'), icon: MCPIcon })
+    filtered.push({path:'/admin/teams',label:'团队管理',icon:UsersIcon})
     filtered.push({ path: '/admin/settings', label: t('nav.settings'), icon: CogIcon })
     for (const cm of customMenuItemsForAdmin.value) {
       filtered.push({ path: `/custom/${cm.id}`, label: cm.label, icon: null, iconSvg: cm.icon_svg, externalUrl: customMenuExternalUrl(cm), openMode: cm.open_mode })
@@ -992,6 +997,7 @@ const adminNavItems = computed((): NavItem[] => {
     return filtered
   }
 
+  visible.push({path:'/admin/teams',label:'团队管理',icon:UsersIcon})
   visible.push({ path: '/admin/settings', label: t('nav.settings'), icon: CogIcon })
   for (const cm of customMenuItemsForAdmin.value) {
     visible.push({ path: `/custom/${cm.id}`, label: cm.label, icon: null, iconSvg: cm.icon_svg, externalUrl: customMenuExternalUrl(cm), openMode: cm.open_mode })

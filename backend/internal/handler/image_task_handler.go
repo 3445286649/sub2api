@@ -130,7 +130,8 @@ func (h *AsyncImageHandler) Submit(c *gin.Context) {
 		"poll_url":   pollURL,
 	})
 
-	go h.run(task.ID, platform, taskCtx, recorder, cancel)
+	releaseTeam := service.TeamRequestFromContext(c.Request.Context()).Acquire()
+	go func() { defer releaseTeam(); h.run(task.ID, platform, taskCtx, recorder, cancel) }()
 }
 
 func (h *AsyncImageHandler) checkSecurityAuditBeforeSubmit(c *gin.Context, apiKey *service.APIKey, platform string, body []byte) bool {
@@ -232,12 +233,16 @@ func (h *AsyncImageHandler) run(taskID, platform string, taskCtx *gin.Context, r
 	defer cancel()
 	defer func() {
 		if recovered := recover(); recovered != nil {
+			service.TeamRequestFromContext(taskCtx.Request.Context()).MarkFailed()
 			logger.L().Error("image_task.execution_panicked", zap.String("task_id", taskID), zap.Any("panic", recovered))
 			h.failTask(taskID, http.StatusInternalServerError, imageTaskErrorPayload("api_error", "image generation task panicked"))
 		}
 	}()
 
 	h.execute(platform, taskCtx)
+	if recorder.Code >= 500 || taskCtx.Request.Context().Err() != nil {
+		service.TeamRequestFromContext(taskCtx.Request.Context()).MarkFailed()
+	}
 	body := bytes.TrimSpace(recorder.Body.Bytes())
 	if err := taskCtx.Request.Context().Err(); err != nil && len(body) == 0 {
 		h.failTask(taskID, http.StatusGatewayTimeout, imageTaskErrorPayload("timeout_error", "image generation task timed out"))

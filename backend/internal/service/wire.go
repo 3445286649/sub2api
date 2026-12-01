@@ -860,6 +860,8 @@ func ProvideBillingCacheService(
 // ProvideAPIKeyService wires APIKeyService and connects rate-limit cache invalidation.
 func ProvideAPIKeyService(
 	apiKeyRepo APIKeyRepository,
+	teamRepo TeamRepository,
+	settings *SettingService,
 	userRepo UserRepository,
 	groupRepo GroupRepository,
 	userSubRepo UserSubscriptionRepository,
@@ -871,6 +873,7 @@ func ProvideAPIKeyService(
 	accountRestrictionRepo UserAccountRestrictionRepository,
 ) *APIKeyService {
 	svc := NewAPIKeyService(apiKeyRepo, userRepo, groupRepo, userSubRepo, userGroupRateRepo, cache, cfg)
+	svc.SetTeamDependencies(teamRepo, settings)
 	svc.accountRestrictionRepo = accountRestrictionRepo
 	svc.SetRateLimitCacheInvalidator(billingCacheService)
 	svc.SetConcurrencyService(concurrencyService)
@@ -961,6 +964,7 @@ func ProvideUsageRebateService(repo UsageRebateRepository, settingService *Setti
 
 // ProviderSet is the Wire provider set for all services
 var ProviderSet = wire.NewSet(
+	NewTeamService,
 	ProvideVedioService,
 	// Core services
 	ProvideAuthService,

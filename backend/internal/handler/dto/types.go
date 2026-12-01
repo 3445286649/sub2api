@@ -54,6 +54,7 @@ type AdminUser struct {
 }
 
 type APIKey struct {
+	TeamID      *int64     `json:"team_id,omitempty"`
 	ID          int64      `json:"id"`
 	UserID      int64      `json:"user_id"`
 	Key         string     `json:"key"`
@@ -623,6 +624,7 @@ type BatchUpdateRedeemCodesRequest struct {
 
 // UsageLog 是普通用户接口使用的 usage log DTO（不包含管理员字段）。
 type UsageLog struct {
+	TeamID    *int64                     `json:"team_id,omitempty"`
 	ToolUsage *service.DeepSeekToolUsage `json:"tool_usage,omitempty"`
 	ID        int64                      `json:"id"`
 	UserID    int64                      `json:"user_id"`

@@ -242,7 +242,7 @@ func (r *usageLogRepository) GetUserUsageTrendByUserID(ctx context.Context, user
 			COALESCE(SUM(total_cost), 0) as cost,
 			COALESCE(SUM(actual_cost), 0) as actual_cost
 		FROM usage_logs
-		WHERE user_id = $1 AND created_at >= $2 AND created_at < $3
+		WHERE team_id IS NULL AND user_id = $1 AND created_at >= $2 AND created_at < $3
 		GROUP BY date
 		ORDER BY date ASC
 	`, dateFormat)
@@ -308,6 +308,9 @@ func (r *usageLogRepository) getUsageTrendWithFilters(ctx context.Context, start
 
 	args := []any{startTime, endTime}
 	if userID > 0 {
+		if apiKeyID == 0 {
+			query += " AND team_id IS NULL"
+		}
 		query += fmt.Sprintf(" AND user_id = $%d", len(args)+1)
 		args = append(args, userID)
 	}
@@ -469,7 +472,7 @@ func (r *usageLogRepository) getModelStatsWithFiltersBySource(ctx context.Contex
 
 	args := []any{startTime, endTime}
 	if userID > 0 {
-		query += fmt.Sprintf(" AND user_id = $%d", len(args)+1)
+		query += fmt.Sprintf(" AND team_id IS NULL AND user_id = $%d", len(args)+1)
 		args = append(args, userID)
 	}
 	if apiKeyID > 0 {
@@ -546,7 +549,7 @@ func (r *usageLogRepository) getGroupStatsWithFilters(ctx context.Context, start
 
 	args := []any{startTime, endTime}
 	if userID > 0 {
-		query += fmt.Sprintf(" AND ul.user_id = $%d", len(args)+1)
+		query += fmt.Sprintf(" AND ul.team_id IS NULL AND ul.user_id = $%d", len(args)+1)
 		args = append(args, userID)
 	}
 	if apiKeyID > 0 {
@@ -645,7 +648,7 @@ func (r *usageLogRepository) GetUserBreakdownStats(ctx context.Context, startTim
 		args = append(args, dim.Endpoint)
 	}
 	if dim.UserID > 0 {
-		query += fmt.Sprintf(" AND ul.user_id = $%d", len(args)+1)
+		query += fmt.Sprintf(" AND ul.team_id IS NULL AND ul.user_id = $%d", len(args)+1)
 		args = append(args, dim.UserID)
 	}
 	if dim.APIKeyID > 0 {

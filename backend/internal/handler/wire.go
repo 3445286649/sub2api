@@ -263,6 +263,7 @@ func ProvideAdminSettingHandler(settingService *service.SettingService, emailSer
 
 // ProvideHandlers creates the Handlers struct
 func ProvideHandlers(
+	teamHandler *TeamHandler,
 	vedioHandler *VedioHandler,
 	authHandler *AuthHandler,
 	userHandler *UserHandler,
@@ -298,6 +299,7 @@ func ProvideHandlers(
 	_ *service.OpenAIQuotaAutoResetService,
 ) *Handlers {
 	return &Handlers{
+		Team:             teamHandler,
 		Vedio:            vedioHandler,
 		Auth:             authHandler,
 		User:             userHandler,
@@ -333,6 +335,7 @@ func ProvideHandlers(
 
 // ProviderSet is the Wire provider set for all handlers
 var ProviderSet = wire.NewSet(
+	NewTeamHandler,
 	NewVedioHandler,
 	// Top-level handlers
 	NewAuthHandler,

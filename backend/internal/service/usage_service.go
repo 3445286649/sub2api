@@ -86,6 +86,19 @@ func (s *UsageService) Create(ctx context.Context, req CreateUsageLogRequest) (*
 		txCtx = dbent.NewTxContext(ctx, tx)
 	}
 
+	// This legacy helper has no durable team settlement semantics. Team ingress
+	// uses UsageBillingRepository instead and must never debit personal funds here.
+	keyClient := s.entClient
+	if tx != nil {
+		keyClient = tx.Client()
+	}
+	key, keyErr := keyClient.APIKey.Get(txCtx, req.APIKeyID)
+	if keyErr != nil {
+		return nil, fmt.Errorf("get billing key: %w", keyErr)
+	}
+	if key.TeamID != nil {
+		return nil, ErrTeamForbidden
+	}
 	// 验证用户存在
 	_, err = s.userRepo.GetByID(txCtx, req.UserID)
 	if err != nil {

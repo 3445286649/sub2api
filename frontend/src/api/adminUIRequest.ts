@@ -50,6 +50,7 @@ export function isUserTimingAPIPath(requestURL: string): boolean {
     return true
   }
   if (path === '/user' || path.startsWith('/user/')) return true
+  if (path === '/teams' || path.startsWith('/teams/')) return true
   if (path === '/keys' || path.startsWith('/keys/')) return true
   if (path === '/groups/available' || path === '/groups/rates') return true
   if (path === '/channels/available') return true

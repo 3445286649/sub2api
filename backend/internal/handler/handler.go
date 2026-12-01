@@ -55,6 +55,7 @@ type AdminHandlers struct {
 
 // Handlers contains all HTTP handlers
 type Handlers struct {
+	Team             *TeamHandler
 	Vedio            *VedioHandler
 	Auth             *AuthHandler
 	User             *UserHandler

@@ -23,6 +23,7 @@ var ErrVedioQuoteChanged = errors.New("media quote changed")
 
 // VedioTask is private persistence state. HTTP handlers only serialize Public().
 type VedioTask struct {
+	TeamID                      *int64
 	ID                          string
 	UserID                      int64
 	APIKeyID                    int64
@@ -248,7 +249,10 @@ func (s *VedioService) Quote(ctx context.Context, key *APIKey, body []byte, kind
 	if p == nil || p.channelPricing == nil || len(p.channelPricing.MediaPrices) == 0 {
 		return r, m, VedioQuote{}, fmt.Errorf("this model has no configured media price")
 	}
-	rate := s.gateway.ResolveUserGroupRateMultiplier(ctx, key.UserID, key.Group.ID, key.Group.RateMultiplier)
+	rate := key.Group.RateMultiplier
+	if key.TeamID == nil {
+		rate = s.gateway.ResolveUserGroupRateMultiplier(ctx, key.UserID, key.Group.ID, rate)
+	}
 	if m.Kind == "image" && key.Group.ImageRateIndependent {
 		rate = key.Group.ImageRateMultiplier
 	}
@@ -314,7 +318,7 @@ func (s *VedioService) Submit(ctx context.Context, key *APIKey, body []byte, kin
 			upstream = m.Upstream
 		}
 		r.Body["model"], _ = json.Marshal(upstream)
-		t := &VedioTask{ID: "vedio_" + uuid.NewString(), UserID: key.UserID, APIKeyID: key.ID, GroupID: key.Group.ID, AccountID: a.ID, IdempotencyKey: idempotency, RequestHash: HashUsageRequestPayload(body), State: "created", Model: r.Model, Kind: m.Kind, Body: r.Body, Quote: q, Duration: r.Duration, Resolution: r.Resolution, Created: time.Now().UTC()}
+		t := &VedioTask{TeamID: key.TeamID, ID: "vedio_" + uuid.NewString(), UserID: key.UserID, APIKeyID: key.ID, GroupID: key.Group.ID, AccountID: a.ID, IdempotencyKey: idempotency, RequestHash: HashUsageRequestPayload(body), State: "created", Model: r.Model, Kind: m.Kind, Body: r.Body, Quote: q, Duration: r.Duration, Resolution: r.Resolution, Created: time.Now().UTC()}
 		t.MaterialIDs = r.materialIDs
 		t.Outputs = 1
 		if m.Kind == "audio" {
@@ -360,7 +364,7 @@ func (s *VedioService) hold(t *VedioTask, operation string) *BatchImageBalanceHo
 	if operation == "capture" {
 		id = BatchImageCaptureRequestID(t.ID)
 	}
-	return &BatchImageBalanceHoldCommand{RequestID: id, APIKeyID: t.APIKeyID, UserID: t.UserID, BatchID: t.ID, HoldAmount: t.Quote.Amount, ActualAmount: t.ActualCost, RequestPayloadHash: t.RequestHash}
+	return &BatchImageBalanceHoldCommand{TeamID: t.TeamID, RequestID: id, APIKeyID: t.APIKeyID, UserID: t.UserID, BatchID: t.ID, HoldAmount: t.Quote.Amount, ActualAmount: t.ActualCost, RequestPayloadHash: t.RequestHash}
 }
 
 func (s *VedioService) process(ctx context.Context, t *VedioTask) {
@@ -771,7 +775,7 @@ func (s *VedioService) settle(ctx context.Context, t *VedioTask, a *Account) {
 		_ = s.store.Save(ctx, t, time.Minute)
 		return
 	}
-	cmd := &UsageBillingCommand{RequestID: "vedio-usage:" + t.ID, APIKeyID: t.APIKeyID, UserID: t.UserID, AccountID: a.ID, AccountType: a.Type, Model: t.Model, MediaType: t.Kind, APIKeyQuotaCost: amount, APIKeyRateLimitCost: amount, AccountQuotaCost: amount, RequestPayloadHash: t.RequestHash}
+	cmd := &UsageBillingCommand{TeamID: t.TeamID, TeamUsageBucketDate: time.Now().UTC().Format("2006-01-02"), TeamUsageTotalCost: amount, TeamUsageActualCost: amount, RequestID: "vedio-usage:" + t.ID, APIKeyID: t.APIKeyID, UserID: t.UserID, AccountID: a.ID, AccountType: a.Type, Model: t.Model, MediaType: t.Kind, APIKeyQuotaCost: amount, APIKeyRateLimitCost: amount, AccountQuotaCost: amount, RequestPayloadHash: t.RequestHash}
 	if _, err = s.billing.Apply(ctx, cmd); err != nil {
 		_ = s.store.Save(ctx, t, time.Minute)
 		return
@@ -786,7 +790,7 @@ func (s *VedioService) settle(ctx context.Context, t *VedioTask, a *Account) {
 	if t.Quote.Tariff.Unit == "token" {
 		mode = string(BillingModeToken)
 	}
-	log := &UsageLog{UserID: t.UserID, APIKeyID: t.APIKeyID, AccountID: t.AccountID, GroupID: &t.GroupID, RequestID: cmd.RequestID, Model: t.Model, ActualCost: amount, TotalCost: amount, RateMultiplier: t.Quote.Multiplier, BillingMode: &mode, BillingType: BillingTypeBalance, MediaType: &t.Kind, CreatedAt: time.Now()}
+	log := &UsageLog{TeamID: t.TeamID, UserID: t.UserID, APIKeyID: t.APIKeyID, AccountID: t.AccountID, GroupID: &t.GroupID, RequestID: cmd.RequestID, Model: t.Model, ActualCost: amount, TotalCost: amount, RateMultiplier: t.Quote.Multiplier, BillingMode: &mode, BillingType: BillingTypeBalance, MediaType: &t.Kind, CreatedAt: time.Now()}
 	log.InputTokens = input
 	log.OutputTokens = output
 	log.AccountStatsCost = statsCost

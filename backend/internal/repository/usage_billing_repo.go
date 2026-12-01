@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
+	"math"
 	"strings"
 
 	dbent "github.com/Wei-Shaw/sub2api/ent"
@@ -27,6 +29,13 @@ func (r *usageBillingRepository) Apply(ctx context.Context, cmd *service.UsageBi
 		return nil, errors.New("usage billing repository db is nil")
 	}
 
+	if cmd.TeamID != nil {
+		for _, amount := range []float64{cmd.BalanceCost, cmd.SubscriptionCost, cmd.APIKeyQuotaCost, cmd.APIKeyRateLimitCost, cmd.AccountQuotaCost, cmd.TeamUsageTotalCost, cmd.TeamUsageActualCost} {
+			if amount < 0 || math.IsNaN(amount) || math.IsInf(amount, 0) {
+				return nil, service.ErrTeamInvalidAmount
+			}
+		}
+	}
 	cmd.Normalize()
 	if cmd.RequestID == "" {
 		return nil, service.ErrUsageBillingRequestIDRequired
@@ -42,6 +51,9 @@ func (r *usageBillingRepository) Apply(ctx context.Context, cmd *service.UsageBi
 		}
 	}()
 
+	if err := setTeamBillingScope(ctx, tx, cmd.TeamID, cmd.UserID); err != nil {
+		return nil, err
+	}
 	applied, err := r.claimUsageBillingKey(ctx, tx, cmd)
 	if err != nil {
 		return nil, err
@@ -147,6 +159,18 @@ func (r *usageBillingRepository) applyBatchImageBalanceHold(
 		}
 	}()
 
+	var teamID sql.NullInt64
+	if err := tx.QueryRowContext(ctx, `SELECT team_id FROM api_keys WHERE id=$1`, cmd.APIKeyID).Scan(&teamID); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
+	if teamID.Valid {
+		cmd.TeamID = &teamID.Int64
+	} else {
+		cmd.TeamID = nil
+	}
+	if err := setTeamBillingScope(ctx, tx, cmd.TeamID, cmd.UserID); err != nil {
+		return nil, err
+	}
 	applied, err := r.claimUsageBillingRequest(ctx, tx, cmd.RequestID, cmd.APIKeyID, cmd.RequestFingerprint)
 	if err != nil {
 		return nil, err
@@ -172,13 +196,31 @@ func (r *usageBillingRepository) applyBatchImageBalanceHold(
 }
 
 func (r *usageBillingRepository) applyUsageBillingEffects(ctx context.Context, tx *sql.Tx, cmd *service.UsageBillingCommand, result *service.UsageBillingApplyResult) error {
+	if cmd.TeamID != nil && (cmd.SubscriptionCost > 0 || cmd.SubscriptionID != nil) {
+		return service.ErrTeamForbidden
+	}
 	if cmd.SubscriptionCost > 0 && cmd.SubscriptionID != nil {
 		if err := incrementUsageBillingSubscription(ctx, tx, *cmd.SubscriptionID, cmd.SubscriptionCost); err != nil {
 			return err
 		}
 	}
 
-	if cmd.BalanceCost > 0 {
+	if cmd.TeamID != nil {
+		if cmd.SubscriptionCost > 0 || cmd.SubscriptionID != nil {
+			return service.ErrTeamForbidden
+		}
+		if cmd.BalanceCost > 0 {
+			balance, sufficient, _, _, err := deductTeamUsageBillingBalance(ctx, tx, *cmd.TeamID, cmd.UserID, cmd.BalanceCost, true)
+			if err != nil {
+				return err
+			}
+			result.NewBalance = &balance
+			result.BalanceOverdrafted = !sufficient
+		}
+		if err := upsertTeamUsageDailyTx(ctx, tx, cmd); err != nil {
+			return err
+		}
+	} else if cmd.BalanceCost > 0 {
 		newBalance, sufficient, err := deductUsageBillingBalance(ctx, tx, cmd.UserID, cmd.BalanceCost)
 		if err != nil {
 			return err
@@ -275,6 +317,10 @@ func deductUsageBillingBalance(ctx context.Context, tx *sql.Tx, userID int64, am
 }
 
 func reserveUsageBillingBatchImageBalance(ctx context.Context, tx *sql.Tx, cmd *service.BatchImageBalanceHoldCommand) (*service.BatchImageBalanceHoldResult, error) {
+	if cmd.TeamID != nil {
+		return teamBatchBalance(ctx, tx, cmd, "reserve")
+	}
+
 	if cmd.HoldAmount <= 0 {
 		return &service.BatchImageBalanceHoldResult{}, nil
 	}
@@ -302,6 +348,10 @@ func reserveUsageBillingBatchImageBalance(ctx context.Context, tx *sql.Tx, cmd *
 }
 
 func captureUsageBillingBatchImageBalance(ctx context.Context, tx *sql.Tx, cmd *service.BatchImageBalanceHoldCommand) (*service.BatchImageBalanceHoldResult, error) {
+	if cmd.TeamID != nil {
+		return teamBatchBalance(ctx, tx, cmd, "capture")
+	}
+
 	if cmd.HoldAmount <= 0 && cmd.ActualAmount <= 0 {
 		return &service.BatchImageBalanceHoldResult{}, nil
 	}
@@ -334,6 +384,10 @@ func captureUsageBillingBatchImageBalance(ctx context.Context, tx *sql.Tx, cmd *
 }
 
 func releaseUsageBillingBatchImageBalance(ctx context.Context, tx *sql.Tx, cmd *service.BatchImageBalanceHoldCommand) (*service.BatchImageBalanceHoldResult, error) {
+	if cmd.TeamID != nil {
+		return teamBatchBalance(ctx, tx, cmd, "release")
+	}
+
 	if cmd.HoldAmount <= 0 {
 		return &service.BatchImageBalanceHoldResult{}, nil
 	}
@@ -641,4 +695,13 @@ func execAccountQuotaIncrement(ctx context.Context, tx *sql.Tx, query string, ac
 		return nil, err
 	}
 	return state, nil
+}
+
+// A transaction-local scope lets the database reject pre-team worker binaries.
+func setTeamBillingScope(ctx context.Context, tx *sql.Tx, teamID *int64, userID int64) error {
+	if teamID == nil {
+		return nil
+	}
+	_, err := tx.ExecContext(ctx, `SELECT set_config('sub2api.team_billing_scope',$1,true)`, fmt.Sprintf("%d:%d", *teamID, userID))
+	return err
 }

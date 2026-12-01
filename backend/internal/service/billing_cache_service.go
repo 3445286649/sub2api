@@ -742,6 +742,26 @@ func (s *BillingCacheService) IncrementUserPlatformQuotaUsage(userID int64, plat
 // 订阅模式：检查缓存用量未超过限额（Group限额从参数传入）
 // platform 为请求的目标平台（如 "anthropic"），传空串 "" 时跳过 user × platform quota 检查。
 func (s *BillingCacheService) CheckBillingEligibility(ctx context.Context, user *User, apiKey *APIKey, group *Group, subscription *UserSubscription, platform string) error {
+	if apiKey != nil && apiKey.TeamID != nil {
+		if group == nil || group.IsSubscriptionType() {
+			return ErrTeamForbidden
+		}
+		if TeamRequestFromContext(ctx) == nil {
+			return ErrBillingServiceUnavailable
+		}
+		if apiKey.HasRateLimits() {
+			if s.apiKeyRateLimitLoader == nil {
+				return ErrBillingServiceUnavailable
+			}
+			data, err := s.apiKeyRateLimitLoader.GetRateLimitData(ctx, apiKey.ID)
+			if err != nil {
+				return ErrBillingServiceUnavailable
+			}
+			return s.evaluateRateLimits(ctx, apiKey, data.Usage5h, data.Usage1d, data.Usage7d, data.Window5hStart, data.Window1dStart, data.Window7dStart, 0)
+		}
+		return nil
+	}
+
 	// 简易模式默认跳过所有计费检查. An explicit key-window opt-in keeps
 	// balance/subscription/platform checks bypassed while enforcing the three
 	// API-key monetary windows from the database source of truth.
@@ -798,6 +818,9 @@ func (s *BillingCacheService) CheckBillingEligibility(ctx context.Context, user 
 // 返回的句柄可能为 nil（未登记任何预留）；调用方须在 handler 结束时调用 HandlerDone，预留在计费任务落库后释放。
 // 须在 CheckBillingEligibility 通过后调用；简易模式不校验。
 func (s *BillingCacheService) ReserveFixedCharge(ctx context.Context, user *User, apiKey *APIKey, group *Group, subscription *UserSubscription, amount float64) (*InflightReservation, error) {
+	if apiKey != nil && apiKey.TeamID != nil {
+		return nil, TeamRequestFromContext(ctx).Reserve(ctx, amount)
+	}
 	if user == nil || amount <= 0 || math.IsNaN(amount) || math.IsInf(amount, 0) {
 		return nil, nil
 	}

@@ -44,6 +44,12 @@ type usageBillingRequestKey struct {
 // 命令校验失败（混合用户、重复请求键、缺 request_id、非有限金额）时直接返回 error。
 // 返回 error 时没有任何命令生效；提交请求发出后连接中断时提交结果未知，与 Apply 相同。
 func (r *usageBillingRepository) ApplyBatch(ctx context.Context, cmds []*service.UsageBillingCommand) (_ []service.UsageBillingBatchOutcome, err error) {
+	for _, cmd := range cmds {
+		if cmd != nil && cmd.TeamID != nil {
+			return nil, errors.New("team commands require individual atomic billing")
+		}
+	}
+
 	if len(cmds) == 0 {
 		return nil, nil
 	}

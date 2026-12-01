@@ -33,7 +33,7 @@ func (r *usageLogRepository) GetUserAPIKeySummary(ctx context.Context, q usagest
 		COALESCE(SUM(input_tokens::bigint + output_tokens + cache_creation_tokens + cache_read_tokens),0) AS total_tokens,
 		COALESCE(SUM(actual_cost),0) AS actual_cost,
 		COALESCE(SUM(actual_cost) FILTER (WHERE billing_type = 1),0) AS subscription_cost
-		FROM usage_logs WHERE user_id = $1 AND created_at >= $2 AND created_at < $3
+		FROM usage_logs WHERE team_id IS NULL AND user_id = $1 AND created_at >= $2 AND created_at < $3
 		AND ($4::bigint = 0 OR group_id = $4) AND ($5::bigint = 0 OR api_key_id = $5)
 		GROUP BY api_key_id
 	), key_rows AS (
@@ -44,7 +44,7 @@ func (r *usageLogRepository) GetUserAPIKeySummary(ctx context.Context, q usagest
 		COALESCE(u.cache_read_tokens,0) AS cache_read_tokens, COALESCE(u.total_tokens,0) AS total_tokens,
 		COALESCE(u.actual_cost,0) AS actual_cost, COALESCE(u.subscription_cost,0) AS subscription_cost
 		FROM api_keys k LEFT JOIN usage u ON u.api_key_id = k.id LEFT JOIN groups g ON g.id = k.group_id
-		WHERE k.user_id = $1 AND (k.deleted_at IS NULL OR u.requests > 0)
+		WHERE k.team_id IS NULL AND k.user_id = $1 AND (k.deleted_at IS NULL OR u.requests > 0)
 		AND ($5::bigint = 0 OR k.id = $5)
 		AND ($4::bigint = 0 OR u.requests > 0 OR k.group_id = $4)
 		AND ($6 = '' OR POSITION(LOWER($6) IN LOWER(k.name)) > 0)

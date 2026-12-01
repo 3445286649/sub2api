@@ -29,6 +29,7 @@ func TestUsageLogRepository_ServiceTierReceiptRoundTrip(t *testing.T) {
 		require.True(t, inserted)
 		columns := strings.Split(usageLogSelectColumns, ", ")
 		values := append([]driver.Value{int64(4)}, args...)
+		values = append(values, nil) // team_id is attributed by the INSERT trigger
 		mock.ExpectQuery("SELECT .* FROM usage_logs WHERE id = \\$1").WithArgs(int64(4)).WillReturnRows(sqlmock.NewRows(columns).AddRow(values...))
 		read, err := repo.GetByID(context.Background(), 4)
 		require.NoError(t, err)

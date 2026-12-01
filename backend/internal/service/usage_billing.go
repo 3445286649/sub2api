@@ -17,6 +17,11 @@ var ErrUsageBillingRequestConflict = errors.New("usage billing request fingerpri
 
 // UsageBillingCommand describes one billable request that must be applied at most once.
 type UsageBillingCommand struct {
+	TeamID              *int64
+	TeamUsageBucketDate string
+	TeamUsageTotalCost  float64
+	TeamUsageActualCost float64
+
 	RequestID          string
 	APIKeyID           int64
 	RequestFingerprint string
@@ -134,6 +139,9 @@ func buildUsageBillingFingerprint(c *UsageBillingCommand) string {
 		c.APIKeyRateLimitCost,
 		c.AccountQuotaCost,
 	)
+	if c.TeamID != nil {
+		raw += fmt.Sprintf("|team:%d", *c.TeamID)
+	}
 	if payloadHash := strings.TrimSpace(c.RequestPayloadHash); payloadHash != "" {
 		raw += "|" + payloadHash
 	}
@@ -179,6 +187,7 @@ type UsageBillingApplyResult struct {
 
 // BatchImageBalanceHoldCommand describes an idempotent balance hold operation.
 type BatchImageBalanceHoldCommand struct {
+	TeamID             *int64
 	RequestID          string
 	APIKeyID           int64
 	RequestFingerprint string
