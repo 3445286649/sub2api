@@ -265,6 +265,7 @@ import { useStepUp } from "@/composables/useStepUp";
 import { useAppStore } from "@/stores/app";
 import { apiClient } from "@/api/client";
 import type { Team, TeamMember, TeamLedger, TeamUsage } from "@/api/teams";
+import { formatTeamMoney as money } from "@/utils/teamMoney";
 type AdminTeam = Team & {
   owner_username?: string;
   owner_email?: string;
@@ -313,7 +314,6 @@ const actionTitle = computed(
       }) as Record<string, string>
     )[action.value] || "",
 );
-const money = (v?: number) => `$${Number(v || 0).toFixed(4)}`;
 const message = (err: unknown) =>
   (err as { message?: string })?.message || "操作失败";
 async function load() {

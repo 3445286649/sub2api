@@ -21,6 +21,14 @@ beforeEach(()=>{
 })
 const button=(w:ReturnType<typeof mount>,label:string)=>w.findAll('button').find(b=>b.text()===label)!
 describe('team workspace',()=>{
+ it('shows small charges in both totals and request records',async()=>{
+  api.usage.mockResolvedValue({requests:1,actual_cost:0.00000756,members:[]})
+  api.records.mockResolvedValue({items:[{id:2,user_id:2,model:'small-charge',actual_cost:0.00000756,input_tokens:15,output_tokens:1,created_at:'2026-12-01T00:00:00Z'}],total:1})
+  const w=mount(TeamsView,{global:{stubs:{RouterLink:true}}});await flushPromises()
+  expect(w.text()).toContain('$0.00000756')
+  await button(w,'消费统计').trigger('click');await flushPromises()
+  expect(w.text()).toContain('small-charge');expect(w.text()).toContain('$0.00000756')
+ })
  it('hides privileged wallet and invitation actions from members',async()=>{
   api.get.mockResolvedValue(detail('member'));const w=mount(TeamsView,{global:{stubs:{RouterLink:true}}});await flushPromises()
   expect(button(w,'钱包')).toBeUndefined();expect(button(w,'邀请')).toBeUndefined();expect(button(w,'邀请成员')).toBeUndefined()

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"strings"
 )
 
@@ -79,14 +80,20 @@ func (s *APIKeyService) getTeamKeyForAuth(ctx context.Context, key string) (*API
 	}
 	team, err := s.teamRepo.GetTeamByID(ctx, *apiKey.TeamID)
 	if err != nil {
+		if errors.Is(err, ErrTeamNotFound) {
+			return nil, ErrAPIKeyNotFound
+		}
 		return nil, err
 	}
 	member, err := s.teamRepo.GetMember(ctx, team.ID, apiKey.UserID)
 	if err != nil {
+		if errors.Is(err, ErrTeamNotMember) {
+			return nil, ErrAPIKeyNotFound
+		}
 		return nil, err
 	}
 	if team.Status != TeamStatusActive || member.Status != TeamMemberStatusActive {
-		return nil, ErrTeamForbidden
+		return nil, ErrAPIKeyNotFound
 	}
 	apiKey.Key = key
 	s.compileAPIKeyIPRules(apiKey)

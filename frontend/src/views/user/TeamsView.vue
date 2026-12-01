@@ -724,6 +724,7 @@ import {
   type TeamRole,
 } from "@/api/teams";
 import type { Group } from "@/types";
+import { formatTeamMoney as money } from "@/utils/teamMoney";
 const route = useRoute(),
   router = useRouter(),
   app = useAppStore(),
@@ -830,7 +831,6 @@ const ledgerAction = (value: string) =>
       hold_release: "异常请求核对",
     }) as Record<string, string>
   )[value] || value;
-const money = (value?: number) => `$${Number(value || 0).toFixed(4)}`;
 const quota = (value?: number) => (value ? money(value) : "不限额");
 const roleName = (role: TeamRole) =>
   ({ owner: "所有者", admin: "管理员", member: "成员" })[role];
