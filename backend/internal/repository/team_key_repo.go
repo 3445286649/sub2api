@@ -21,8 +21,13 @@ func (r *teamRepository) ListTeamKeys(ctx context.Context, teamID, userID int64)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := tx.QueryContext(ctx, `SELECT id,user_id,name,group_id,status,quota,quota_used,created_at FROM api_keys
- WHERE team_id=$1 AND deleted_at IS NULL AND ($3 OR user_id=$2) ORDER BY id DESC`, teamID, userID, role != service.TeamRoleMember)
+	rows, err := tx.QueryContext(ctx, `SELECT k.id,k.user_id,COALESCE(u.username,''),k.name,k.group_id,COALESCE(g.name,''),k.status,k.quota,k.quota_used,
+ COALESCE(s.key_hint,''),s.api_key_id IS NOT NULL,k.last_used_at,k.created_at
+ FROM api_keys k
+ LEFT JOIN users u ON u.id=k.user_id
+ LEFT JOIN groups g ON g.id=k.group_id
+ LEFT JOIN team_api_key_secrets s ON s.api_key_id=k.id
+ WHERE k.team_id=$1 AND k.deleted_at IS NULL AND ($3 OR k.user_id=$2) ORDER BY k.id DESC`, teamID, userID, role != service.TeamRoleMember)
 	if err != nil {
 		return nil, err
 	}
@@ -30,7 +35,7 @@ func (r *teamRepository) ListTeamKeys(ctx context.Context, teamID, userID int64)
 	items := []service.TeamKeyView{}
 	for rows.Next() {
 		var k service.TeamKeyView
-		if err := rows.Scan(&k.ID, &k.UserID, &k.Name, &k.GroupID, &k.Status, &k.Quota, &k.QuotaUsed, &k.CreatedAt); err != nil {
+		if err := rows.Scan(&k.ID, &k.UserID, &k.Username, &k.Name, &k.GroupID, &k.GroupName, &k.Status, &k.Quota, &k.QuotaUsed, &k.KeyHint, &k.Revealable, &k.LastUsedAt, &k.CreatedAt); err != nil {
 			return nil, err
 		}
 		items = append(items, k)
@@ -66,6 +71,9 @@ func (r *teamRepository) MutateTeamKey(ctx context.Context, teamID, actorID, key
 	}
 	if req == nil {
 		_, err = tx.ExecContext(ctx, `UPDATE api_keys SET status='disabled',deleted_at=NOW(),updated_at=NOW() WHERE id=$1`, keyID)
+		if err == nil {
+			_, err = tx.ExecContext(ctx, `DELETE FROM team_api_key_secrets WHERE api_key_id=$1`, keyID)
+		}
 	} else {
 		if teamStatus != service.TeamStatusActive {
 			return service.ErrTeamDisabled

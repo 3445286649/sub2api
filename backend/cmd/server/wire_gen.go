@@ -69,12 +69,12 @@ func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
 	userAccountRestrictionRepository := repository.NewUserAccountRestrictionRepository(db)
 	apiKeyService := service.ProvideAPIKeyService(apiKeyRepository, teamRepository, settingService, userRepository, groupRepository, userSubscriptionRepository, userGroupRateRepository, apiKeyCache, configConfig, billingCacheService, concurrencyService, userAccountRestrictionRepository)
 	apiKeyAuthCacheInvalidator := service.ProvideAPIKeyAuthCacheInvalidator(apiKeyService)
-	teamService := service.NewTeamService(teamRepository, billingCacheService, apiKeyAuthCacheInvalidator, settingService)
-	userService := service.NewUserService(userRepository, settingRepository, apiKeyAuthCacheInvalidator, billingCache)
 	secretEncryptor, err := repository.NewAESEncryptor(configConfig)
 	if err != nil {
 		return nil, err
 	}
+	teamService := service.ProvideTeamService(teamRepository, billingCacheService, apiKeyAuthCacheInvalidator, settingService, secretEncryptor)
+	userService := service.NewUserService(userRepository, settingRepository, apiKeyAuthCacheInvalidator, billingCache)
 	totpCache := repository.NewTotpCache(redisClient)
 	emailCache := repository.NewEmailCache(redisClient)
 	emailService := service.NewEmailService(settingRepository, emailCache)

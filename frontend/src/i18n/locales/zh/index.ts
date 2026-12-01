@@ -1,5 +1,6 @@
 import adminAccessKeys from './adminAccessKeys'
 import mcp from './mcp'
+import teams from './teams'
 import landing from './landing'
 import headerButtons from './headerButtons'
 import common from './common'
@@ -20,6 +21,7 @@ const upstream = {
   ...headerButtons,
   adminAccessKeys,
   mcp,
+  teams,
   ...landing,
   ...common,
   ...dashboard,

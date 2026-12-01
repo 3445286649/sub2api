@@ -857,6 +857,19 @@ func ProvideBillingCacheService(
 	return NewBillingCacheService(cache, userRepo, subRepo, apiKeyRepo, rpmCache, rateRepo, cfg, userPlatformQuotaRepo)
 }
 
+// ProvideTeamService wires TeamService with the encryptor used for viewable team keys.
+func ProvideTeamService(
+	teamRepo TeamRepository,
+	billingCache *BillingCacheService,
+	authCache APIKeyAuthCacheInvalidator,
+	settingService *SettingService,
+	encryptor SecretEncryptor,
+) *TeamService {
+	svc := NewTeamService(teamRepo, billingCache, authCache, settingService)
+	svc.SetKeyEncryptor(encryptor)
+	return svc
+}
+
 // ProvideAPIKeyService wires APIKeyService and connects rate-limit cache invalidation.
 func ProvideAPIKeyService(
 	apiKeyRepo APIKeyRepository,
@@ -964,7 +977,7 @@ func ProvideUsageRebateService(repo UsageRebateRepository, settingService *Setti
 
 // ProviderSet is the Wire provider set for all services
 var ProviderSet = wire.NewSet(
-	NewTeamService,
+	ProvideTeamService,
 	ProvideVedioService,
 	// Core services
 	ProvideAuthService,

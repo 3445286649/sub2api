@@ -102,5 +102,7 @@ func RegisterTeamRoutes(
 	teams.POST("/:id/api-keys", heavyLimit, h.Team.CreateKey)
 	teams.PATCH("/:id/api-keys/:key_id", h.Team.UpdateKey)
 	teams.DELETE("/:id/api-keys/:key_id", h.Team.DeleteKey)
+	teams.POST("/:id/api-keys/:key_id/reveal", keyVerifyLimit, h.Team.RevealKey)
+	teams.POST("/:id/api-keys/:key_id/rotate", keyVerifyLimit, h.Team.RotateKey)
 
 }

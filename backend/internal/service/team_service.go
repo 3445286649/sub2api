@@ -29,6 +29,7 @@ type TeamService struct {
 	authCache      APIKeyAuthCacheInvalidator
 	settingService *SettingService
 	hooks          TeamPlatformHooks
+	keyEncryptor   SecretEncryptor
 }
 
 func NewTeamService(

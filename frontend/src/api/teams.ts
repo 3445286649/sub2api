@@ -45,11 +45,22 @@ export interface TeamInvitation {
 export interface TeamKey {
   id: number;
   user_id: number;
+  username?: string;
   name: string;
   group_id: number;
+  group_name?: string;
   status: string;
   quota: number;
   quota_used: number;
+  key_hint?: string;
+  revealable?: boolean;
+  last_used_at?: string | null;
+  created_at?: string;
+}
+export interface TeamKeySecret {
+  id: number;
+  key: string;
+  revealable?: boolean;
 }
 export interface TeamUsageRecord {
   id: number;
@@ -132,6 +143,20 @@ export const teamsAPI = {
       await apiClient.get<{ items: TeamUsageRecord[]; total: number }>(
         `/teams/${id}/usage`,
         { params: { page, page_size: 20 } },
+      )
+    ).data;
+  },
+  async revealKey(teamId: number, keyId: number) {
+    return (
+      await apiClient.post<TeamKeySecret>(
+        `/teams/${teamId}/api-keys/${keyId}/reveal`,
+      )
+    ).data;
+  },
+  async rotateKey(teamId: number, keyId: number) {
+    return (
+      await apiClient.post<TeamKeySecret>(
+        `/teams/${teamId}/api-keys/${keyId}/rotate`,
       )
     ).data;
   },

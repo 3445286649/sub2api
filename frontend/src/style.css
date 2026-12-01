@@ -456,6 +456,24 @@
     @apply bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400;
   }
 
+  /* ============ 团队协作 ============ */
+  .team-icon-btn {
+    @apply inline-flex h-8 w-8 items-center justify-center rounded-lg;
+    @apply text-gray-500 dark:text-dark-400;
+    @apply transition-colors duration-150;
+    @apply hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-dark-700 dark:hover:text-white;
+    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50;
+    @apply disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .team-icon-btn-danger {
+    @apply hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10 dark:hover:text-red-400;
+  }
+
+  .team-money-prefix {
+    @apply pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400 dark:text-dark-400;
+  }
+
   /* ============ 下拉菜单 ============ */
   .dropdown {
     @apply absolute z-50;

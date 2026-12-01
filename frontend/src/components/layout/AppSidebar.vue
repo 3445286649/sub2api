@@ -862,7 +862,7 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
     { path: '/redeem', label: t('nav.redeem'), icon: GiftIcon, hideInSimpleMode: true },
     { path: '/support', label: t('nav.support'), icon: BellIcon, hideInSimpleMode: true, featureFlag: flagSupportTickets, badge: supportUnreadCount.value },
     { path: '/acquisition', label: t('nav.acquisition'), icon: GiftIcon, hideInSimpleMode: true, featureFlag: flagAcquisition },
-    {path:'/teams',label:'团队协作',icon:UsersIcon,hideInSimpleMode:true,featureFlag:()=>teamsEnabled.value},
+    {path:'/teams',label:t('teams.nav'),icon:UsersIcon,hideInSimpleMode:true,featureFlag:()=>teamsEnabled.value},
     { path: '/affiliate', label: t('nav.affiliate'), icon: UsersIcon, hideInSimpleMode: true, featureFlag: flagAffiliate },
     { path: '/profile', label: t('nav.profile'), icon: UserIcon },
     { path: '/settings/mcp', label: t('mcp.title'), icon: MCPIcon, featureFlag: flagMCP },
@@ -989,7 +989,7 @@ const adminNavItems = computed((): NavItem[] => {
     const filtered = visible.filter(item => !item.hideInSimpleMode)
     filtered.push({ path: '/keys', label: t('nav.apiKeys'), icon: KeyIcon })
     if (flagMCP()) filtered.push({ path: '/settings/mcp', label: t('mcp.title'), icon: MCPIcon })
-    filtered.push({path:'/admin/teams',label:'团队管理',icon:UsersIcon})
+    filtered.push({path:'/admin/teams',label:t('teams.adminNav'),icon:UsersIcon})
     filtered.push({ path: '/admin/settings', label: t('nav.settings'), icon: CogIcon })
     for (const cm of customMenuItemsForAdmin.value) {
       filtered.push({ path: `/custom/${cm.id}`, label: cm.label, icon: null, iconSvg: cm.icon_svg, externalUrl: customMenuExternalUrl(cm), openMode: cm.open_mode })
@@ -997,7 +997,7 @@ const adminNavItems = computed((): NavItem[] => {
     return filtered
   }
 
-  visible.push({path:'/admin/teams',label:'团队管理',icon:UsersIcon})
+  visible.push({path:'/admin/teams',label:t('teams.adminNav'),icon:UsersIcon})
   visible.push({ path: '/admin/settings', label: t('nav.settings'), icon: CogIcon })
   for (const cm of customMenuItemsForAdmin.value) {
     visible.push({ path: `/custom/${cm.id}`, label: cm.label, icon: null, iconSvg: cm.icon_svg, externalUrl: customMenuExternalUrl(cm), openMode: cm.open_mode })
