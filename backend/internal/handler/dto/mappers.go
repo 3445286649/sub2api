@@ -735,6 +735,8 @@ func usageLogFromServiceUser(l *service.UsageLog) UsageLog {
 	}
 	return UsageLog{
 		ID:                        l.ID,
+		TeamID:                    l.TeamID,
+		TeamName:                  l.TeamName,
 		UserID:                    l.UserID,
 		APIKeyID:                  l.APIKeyID,
 		AccountID:                 l.AccountID,
@@ -805,8 +807,6 @@ func UsageLogFromService(l *service.UsageLog) *UsageLog {
 		return nil
 	}
 	u := usageLogFromServiceUser(l)
-	u.TeamID = l.TeamID
-	u.TeamName = l.TeamName
 	return &u
 }
 
