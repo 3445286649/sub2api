@@ -18,7 +18,7 @@ func (r *usageLogRepository) keyUsageCompareAndTrend(ctx context.Context, userID
 			err := scanSingleRow(ctx, r.sql, `SELECT COUNT(*),
 				COALESCE(SUM(input_tokens::bigint + output_tokens + cache_creation_tokens + cache_read_tokens),0),
 				COALESCE(SUM(actual_cost),0)
-				FROM usage_logs WHERE team_id IS NULL AND user_id = $1 AND api_key_id = ANY($2)
+				FROM usage_logs WHERE user_id = $1 AND api_key_id = ANY($2)
 				AND created_at >= $3 AND created_at < $4 AND ($5::bigint = 0 OR group_id = $5)`,
 				[]any{userID, pq.Array(keyIDs), *opts.PrevStartTime, *opts.PrevEndTime, groupID},
 				&previous.Requests, &previous.TotalTokens, &previous.ActualCost)
@@ -48,7 +48,7 @@ func (r *usageLogRepository) keyUsageCompareAndTrend(ctx context.Context, userID
 		COALESCE(SUM(ul.actual_cost),0)
 		FROM unnest($3::timestamptz[], $4::timestamptz[]) WITH ORDINALITY AS b(s, e, i)
 		JOIN usage_logs ul ON ul.created_at >= b.s AND ul.created_at < b.e
-		WHERE ul.team_id IS NULL AND ul.user_id = $1 AND ul.api_key_id = ANY($2) AND ($5::bigint = 0 OR ul.group_id = $5)
+		WHERE ul.user_id = $1 AND ul.api_key_id = ANY($2) AND ($5::bigint = 0 OR ul.group_id = $5)
 		GROUP BY b.i`, userID, pq.Array(keyIDs), pq.Array(startText), pq.Array(endText), groupID)
 	if err != nil {
 		return nil, nil, err

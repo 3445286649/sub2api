@@ -178,6 +178,7 @@
 </template>
 
 <script setup lang="ts">
+import { resolvePostAuthRedirect } from '@/utils/teamInviteResume'
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -742,7 +743,7 @@ async function handleVerify(): Promise<void> {
     appStore.showSuccess(t('auth.accountCreatedSuccess', { siteName: siteName.value }))
 
     // Redirect to dashboard
-    await router.push(pendingRedirect.value || '/dashboard')
+    await router.push(resolvePostAuthRedirect(pendingRedirect.value || router.currentRoute.value.query.redirect))
   } catch (error: unknown) {
     errorMessage.value = buildRegistrationErrorMessage(error, t('auth.verifyFailed'))
 
@@ -762,7 +763,7 @@ function handleBack(): void {
   sessionStorage.removeItem('register_data')
 
   // Go back to registration
-  router.push('/register')
+  router.push({ path: '/register', query: router.currentRoute.value.query })
 }
 
 function buildEmailSuffixNotAllowedMessage(): string {

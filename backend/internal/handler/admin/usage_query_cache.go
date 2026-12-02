@@ -11,6 +11,8 @@ import (
 var usageStatsCache = newSnapshotCache(30 * time.Second)
 
 type usageStatsCacheKeyData struct {
+	Payer                 string `json:"payer"`
+	TeamID                *int64 `json:"team_id"`
 	StartTime             string `json:"start_time"`
 	EndTime               string `json:"end_time"`
 	UserID                int64  `json:"user_id"`
@@ -36,6 +38,7 @@ func usageStatsCacheKey(filters usagestats.UsageLogFilters) string {
 		end = filters.EndTime.UTC().Format(time.RFC3339)
 	}
 	return mustMarshalDashboardCacheKey(usageStatsCacheKeyData{
+		Payer: filters.Payer, TeamID: filters.TeamID,
 		StartTime:             start,
 		EndTime:               end,
 		UserID:                filters.UserID,

@@ -296,6 +296,8 @@ const buildPayload = (): CreateUsageCleanupTaskRequest | null => {
   }
 
   const payload: CreateUsageCleanupTaskRequest = {
+    payer: localFilters.value.payer,
+    team_id: localFilters.value.team_id,
     start_date: localStartDate.value,
     end_date: localEndDate.value,
     timezone: getUserTimezone()

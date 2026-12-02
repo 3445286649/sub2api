@@ -325,6 +325,9 @@ func batchImageError(c *gin.Context, err error) {
 		code = "BATCH_IMAGE_NOT_FOUND"
 		message = "batch image job not found"
 	}
+	if teamStatus, teamCode, teamMessage, ok := service.TeamErrorDetails(err, c.GetHeader("Accept-Language")); ok {
+		status, code, message = teamStatus, teamCode, teamMessage
+	}
 	c.JSON(status, gin.H{
 		"error": gin.H{
 			"type":    "invalid_request_error",

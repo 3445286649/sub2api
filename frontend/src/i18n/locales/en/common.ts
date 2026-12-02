@@ -168,6 +168,7 @@ export default {
 
   // Navigation
   nav: {
+    sections: { workspace: 'Workspace', tools: 'AI Tools', billing: 'Billing & Credits', account: 'Account & Support', more: 'More' },
     dashboard: 'Dashboard',
     announcements: 'Announcements',
     apiKeys: 'API Keys',

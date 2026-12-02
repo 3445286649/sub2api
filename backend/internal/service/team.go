@@ -48,6 +48,11 @@ const (
 )
 
 var (
+	ErrTeamMemberQuotaExceeded   = infraerrors.Forbidden("TEAM_MEMBER_QUOTA_EXCEEDED", "team member quota exhausted")
+	ErrTeamDailyBudgetExceeded   = infraerrors.Forbidden("TEAM_DAILY_BUDGET_EXCEEDED", "team 24-hour budget exhausted")
+	ErrTeamMonthlyBudgetExceeded = infraerrors.Forbidden("TEAM_MONTHLY_BUDGET_EXCEEDED", "team 30-day budget exhausted")
+	ErrTeamServiceUnavailable    = infraerrors.New(503, "TEAM_SERVICE_UNAVAILABLE", "team billing temporarily unavailable")
+	ErrTeamKeyDisabled           = infraerrors.New(401, "API_KEY_DISABLED", "API key is disabled")
 	ErrTeamsDisabled             = infraerrors.Forbidden("TEAMS_DISABLED", "teams feature is currently disabled")
 	ErrTeamNotFound              = infraerrors.NotFound("TEAM_NOT_FOUND", "team not found")
 	ErrTeamDisabled              = infraerrors.Forbidden("TEAM_DISABLED", "team is disabled")
@@ -162,24 +167,28 @@ type TeamMember struct {
 }
 
 type TeamInvitation struct {
-	ID            int64      `json:"id"`
-	TeamID        int64      `json:"team_id"`
-	TeamName      string     `json:"team_name,omitempty"`
-	InviterUserID int64      `json:"inviter_user_id"`
-	InviterName   string     `json:"inviter_name,omitempty"`
-	InviteeUserID *int64     `json:"invitee_user_id,omitempty"`
-	InviteeEmail  string     `json:"invitee_email,omitempty"`
-	InviteType    string     `json:"invite_type"`
-	Role          string     `json:"role"`
-	TokenPrefix   string     `json:"token_prefix"`
-	MaxUses       int        `json:"max_uses"`
-	UsedCount     int        `json:"used_count"`
-	Status        string     `json:"status"`
-	ExpiresAt     time.Time  `json:"expires_at"`
-	AcceptedBy    *int64     `json:"accepted_by,omitempty"`
-	AcceptedAt    *time.Time `json:"accepted_at,omitempty"`
-	CreatedAt     time.Time  `json:"created_at"`
-	UpdatedAt     time.Time  `json:"updated_at"`
+	EmailAvailable     bool       `json:"email_available"`
+	EmailStatus        string     `json:"email_status"`
+	EmailSentAt        *time.Time `json:"email_sent_at,omitempty"`
+	EmailLastAttemptAt *time.Time `json:"email_last_attempt_at,omitempty"`
+	ID                 int64      `json:"id"`
+	TeamID             int64      `json:"team_id"`
+	TeamName           string     `json:"team_name,omitempty"`
+	InviterUserID      int64      `json:"inviter_user_id"`
+	InviterName        string     `json:"inviter_name,omitempty"`
+	InviteeUserID      *int64     `json:"invitee_user_id,omitempty"`
+	InviteeEmail       string     `json:"invitee_email,omitempty"`
+	InviteType         string     `json:"invite_type"`
+	Role               string     `json:"role"`
+	TokenPrefix        string     `json:"token_prefix"`
+	MaxUses            int        `json:"max_uses"`
+	UsedCount          int        `json:"used_count"`
+	Status             string     `json:"status"`
+	ExpiresAt          time.Time  `json:"expires_at"`
+	AcceptedBy         *int64     `json:"accepted_by,omitempty"`
+	AcceptedAt         *time.Time `json:"accepted_at,omitempty"`
+	CreatedAt          time.Time  `json:"created_at"`
+	UpdatedAt          time.Time  `json:"updated_at"`
 }
 
 type TeamInvitationCreated struct {

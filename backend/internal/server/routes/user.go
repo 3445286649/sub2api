@@ -144,6 +144,7 @@ func RegisterUserRoutes(
 			usage.GET("/errors/:id", h.Usage.GetErrorDetail)
 			usage.GET("/:id", h.Usage.GetByID)
 			usage.GET("/stats", h.Usage.Stats)
+			usage.GET("/options", h.Usage.Options)
 			usage.GET("/api-keys-summary", h.Usage.APIKeySummary)
 			usage.GET("/api-keys/:id/breakdown", h.Usage.APIKeyBreakdown)
 			// User dashboard endpoints

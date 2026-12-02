@@ -8,8 +8,9 @@ import TeamsView from '../TeamsView.vue'
 
 const route = reactive({ params: { id: '1' }, query: {} as Record<string, string> })
 const api = vi.hoisted(() => ({ enabled:vi.fn(),get:vi.fn(),members:vi.fn(),keys:vi.fn(),usage:vi.fn(),records:vi.fn(),mutate:vi.fn(),list:vi.fn(),mine:vi.fn(),ledger:vi.fn(),invitations:vi.fn(),revealKey:vi.fn(),rotateKey:vi.fn() }))
+const navigation = vi.hoisted(() => ({push:vi.fn(),replace:vi.fn()}))
 const clipboard = vi.hoisted(() => ({ copyToClipboard: vi.fn().mockResolvedValue(true) }))
-vi.mock('vue-router', () => ({useRoute:()=>route,useRouter:()=>({push:vi.fn(),replace:vi.fn()})}))
+vi.mock('vue-router', () => ({useRoute:()=>route,useRouter:()=>navigation}))
 vi.mock('@/api/teams', () => ({teamsAPI:api}))
 vi.mock('@/api/groups', () => ({userGroupsAPI:{getAvailable:vi.fn().mockResolvedValue([])}}))
 vi.mock('@/stores/app', () => ({useAppStore:()=>({showError:vi.fn(),showSuccess:vi.fn()})}))
@@ -32,13 +33,13 @@ beforeEach(()=>{
 const button=(w:ReturnType<typeof mount>,label:string)=>w.findAll('button').find(b=>b.text()===label)!
 const byLabel=(w:ReturnType<typeof mount>,label:string)=>w.findAll(`button[aria-label="${label}"]`)
 describe('team workspace',()=>{
- it('shows small charges in both totals and request records',async()=>{
-  api.usage.mockResolvedValue({requests:1,actual_cost:0.00000756,members:[]})
+ it('shows small charges in totals and member summary',async()=>{
+  api.usage.mockResolvedValue({requests:1,actual_cost:0.00000756,members:[{user_id:2,username:'small-member',requests:1,actual_cost:0.00000756}]})
   api.records.mockResolvedValue({items:[{id:2,user_id:2,model:'small-charge',actual_cost:0.00000756,input_tokens:15,output_tokens:1,created_at:'2026-12-01T00:00:00Z'}],total:1})
   const w=mountView();await flushPromises()
   expect(w.text()).toContain('$0.00000756')
   await button(w,'消费统计').trigger('click');await flushPromises()
-  expect(w.text()).toContain('small-charge');expect(w.text()).toContain('$0.00000756')
+  expect(w.text()).toContain('small-member');expect(w.text()).toContain('$0.00000756')
  })
  it('hides privileged wallet and invitation actions from members',async()=>{
   api.get.mockResolvedValue(detail('member'));const w=mountView();await flushPromises()
@@ -49,10 +50,12 @@ describe('team workspace',()=>{
   api.enabled.mockResolvedValue(false);const w=mountView();await flushPromises()
   expect(w.text()).toContain('团队协作暂未开放');expect(api.get).not.toHaveBeenCalled()
  })
- it('shows request records returned by the scoped endpoint',async()=>{
-  api.records.mockResolvedValue({items:[{id:2,user_id:2,model:'scoped-model',actual_cost:1.25,input_tokens:5,output_tokens:10,created_at:'2026-12-01T00:00:00Z'}],total:1})
+ it('navigates to unified records without loading an inline request list',async()=>{
+  api.usage.mockResolvedValue({requests:1,actual_cost:1.25,members:[{user_id:2,username:'member',requests:1,actual_cost:1.25}]})
   const w=mountView();await flushPromises();await button(w,'消费统计').trigger('click');await flushPromises()
-  expect(w.text()).toContain('scoped-model');expect(w.text()).toContain('$1.2500');expect(api.records).toHaveBeenCalledWith(1,1)
+  expect(w.text()).toContain('成员用量汇总');expect(api.records).not.toHaveBeenCalled()
+  await button(w,'查看使用记录').trigger('click')
+  expect(navigation.push).toHaveBeenCalledWith(expect.objectContaining({path:'/usage',query:expect.objectContaining({team_id:1,view:'team'})}))
  })
  it('ignores a previous team response after switching teams',async()=>{
   let finish!:(v:ReturnType<typeof detail>)=>void

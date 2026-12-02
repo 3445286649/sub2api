@@ -91,6 +91,13 @@ describe('API Client', () => {
       expect(config.params).toHaveProperty('timezone')
     })
 
+    it('保留团队报表显式指定的 UTC 时区', async () => {
+      const adapter = vi.fn().mockResolvedValue({ status: 200, data: { code: 0, data: {} }, headers: {}, config: {}, statusText: 'OK' })
+      apiClient.defaults.adapter = adapter
+      await apiClient.get('/usage', { params: { timezone: 'UTC' } })
+      expect(adapter.mock.calls[0][0].params.timezone).toBe('UTC')
+    })
+
     it('POST 请求不附加 timezone 参数', async () => {
       const adapter = vi.fn().mockResolvedValue({
         status: 200,

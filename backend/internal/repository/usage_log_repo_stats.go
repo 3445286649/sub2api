@@ -734,11 +734,10 @@ func (r *usageLogRepository) GetStatsWithFilters(ctx context.Context, filters Us
 	conditions := make([]string, 0, 9)
 	args := make([]any, 0, 9)
 
-	if filters.TeamID != nil {
-		conditions = append(conditions, fmt.Sprintf("team_id=$%d", len(args)+1))
-		args = append(args, *filters.TeamID)
-	} else if filters.PersonalOnly || filters.UserID > 0 {
-		conditions = append(conditions, "team_id IS NULL")
+	payerClause, payerArgs := appendUsagePayerFilter("", args, filters, "")
+	args = payerArgs
+	if payerClause != "" {
+		conditions = append(conditions, strings.TrimPrefix(payerClause, " AND "))
 	}
 
 	if filters.UserID > 0 {
@@ -780,6 +779,7 @@ func (r *usageLogRepository) GetStatsWithFilters(ctx context.Context, filters Us
 	query := fmt.Sprintf(`
 		WITH scoped AS (
 			SELECT
+                team_id,
 				COALESCE(NULLIF(TRIM(inbound_endpoint), ''), 'unknown') AS inbound_endpoint,
 				COALESCE(NULLIF(TRIM(upstream_endpoint), ''), 'unknown') AS upstream_endpoint,
 				input_tokens,
@@ -806,7 +806,9 @@ func (r *usageLogRepository) GetStatsWithFilters(ctx context.Context, filters Us
 			COALESCE(SUM(total_cost), 0) AS cost,
 			COALESCE(SUM(actual_cost), 0) AS actual_cost,
 			COALESCE(SUM(account_cost), 0) AS account_cost,
-			COALESCE(AVG(duration_ms), 0) AS avg_duration_ms
+			COALESCE(AVG(duration_ms), 0) AS avg_duration_ms,
+            COALESCE(SUM(actual_cost) FILTER (WHERE team_id IS NULL),0) AS personal_cost,
+            COALESCE(SUM(actual_cost) FILTER (WHERE team_id IS NOT NULL),0) AS team_cost
 		FROM scoped
 		GROUP BY GROUPING SETS (
 			(),
@@ -826,10 +828,10 @@ func (r *usageLogRepository) GetStatsWithFilters(ctx context.Context, filters Us
 
 	for rows.Next() {
 		var (
-			inboundGrouped, upstreamGrouped                                      int
-			inboundEndpoint, upstreamEndpoint                                    sql.NullString
-			requests, inputTokens, outputTokens, cacheCreationTokens, cacheReads int64
-			cost, actualCost, accountCost, averageDurationMs                     float64
+			inboundGrouped, upstreamGrouped                                          int
+			inboundEndpoint, upstreamEndpoint                                        sql.NullString
+			requests, inputTokens, outputTokens, cacheCreationTokens, cacheReads     int64
+			cost, actualCost, accountCost, averageDurationMs, personalCost, teamCost float64
 		)
 		if err := rows.Scan(
 			&inboundGrouped,
@@ -845,6 +847,7 @@ func (r *usageLogRepository) GetStatsWithFilters(ctx context.Context, filters Us
 			&actualCost,
 			&accountCost,
 			&averageDurationMs,
+			&personalCost, &teamCost,
 		); err != nil {
 			return nil, err
 		}
@@ -853,6 +856,8 @@ func (r *usageLogRepository) GetStatsWithFilters(ctx context.Context, filters Us
 
 		switch {
 		case inboundGrouped == 1 && upstreamGrouped == 1:
+			stats.PersonalCost = personalCost
+			stats.TeamCost = teamCost
 			stats.TotalRequests = requests
 			stats.TotalInputTokens = inputTokens
 			stats.TotalOutputTokens = outputTokens

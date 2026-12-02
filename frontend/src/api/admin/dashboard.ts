@@ -3,6 +3,7 @@
  * Provides system-wide statistics and metrics
  */
 
+import { getUsageCharts } from '../usageReporting'
 import { apiClient } from '../client'
 import type {
   DashboardStats,
@@ -165,6 +166,8 @@ export async function getGroupStats(params?: GroupStatsParams): Promise<GroupSta
 }
 
 export interface UserBreakdownParams {
+ payer?: 'all' | 'personal' | 'team'
+ team_id?: number
   start_date?: string
   end_date?: string
   group_id?: number
@@ -192,6 +195,10 @@ export interface UserBreakdownResponse {
 }
 
 export async function getUserBreakdown(params: UserBreakdownParams): Promise<UserBreakdownResponse> {
+  if (params.payer) {
+    const data = await getUsageCharts({ ...params, part: 'users' })
+    return { users: data.users, start_date: params.start_date || '', end_date: params.end_date || '' }
+  }
   const { data } = await apiClient.get<UserBreakdownResponse>('/admin/dashboard/user-breakdown', {
     params
   })

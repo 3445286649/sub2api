@@ -2,6 +2,8 @@ package repository
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 	"math"
 )
@@ -14,17 +16,23 @@ func (r *teamRepository) BeginTeamRequest(ctx context.Context, teamID, userID, k
 	defer tx.Rollback()
 	var available float64
 	if err = tx.QueryRowContext(ctx, `SELECT balance FROM teams WHERE id=$1 AND status='active' AND deleted_at IS NULL FOR UPDATE`, teamID).Scan(&available); err != nil {
-		return service.ErrTeamDisabled
+		if errors.Is(err, sql.ErrNoRows) {
+			return service.ErrTeamDisabled
+		}
+		return err
 	}
 	if available <= 0 && !readOnly {
 		return service.ErrTeamInsufficientBalance
 	}
 	var allowed bool
 	if err = tx.QueryRowContext(ctx, `SELECT (quota_limit=0 OR quota_used<quota_limit) FROM team_members WHERE team_id=$1 AND user_id=$2 AND status='active' AND deleted_at IS NULL FOR UPDATE`, teamID, userID).Scan(&allowed); err != nil {
-		return service.ErrTeamNotMember
+		if errors.Is(err, sql.ErrNoRows) {
+			return service.ErrTeamNotMember
+		}
+		return err
 	}
 	if !allowed && !readOnly {
-		return service.ErrTeamForbidden
+		return service.ErrTeamMemberQuotaExceeded
 	}
 	_, err = tx.ExecContext(ctx, `INSERT INTO team_request_holds(id,team_id,user_id,api_key_id,request_id)VALUES($1,$2,$3,$4,$5)`, id, teamID, userID, keyID, requestID)
 	if err != nil {
@@ -59,6 +67,9 @@ func (r *teamRepository) ReserveTeamRequest(ctx context.Context, id string, amou
 	}
 	var available float64
 	if err = tx.QueryRowContext(ctx, `SELECT balance FROM teams WHERE id=$1 AND status='active' AND deleted_at IS NULL FOR UPDATE`, teamID).Scan(&available); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return service.ErrTeamDisabled
+		}
 		return err
 	}
 	var pending float64
@@ -68,22 +79,29 @@ func (r *teamRepository) ReserveTeamRequest(ctx context.Context, id string, amou
 	if amount > available-pending {
 		return service.ErrTeamInsufficientBalance
 	}
-	var budgetOK bool
+	var dailyOK, monthlyOK bool
 	if err = tx.QueryRowContext(ctx, `SELECT
  (daily_limit_usd IS NULL OR daily_limit_usd=0 OR (CASE WHEN daily_window_start>NOW()-INTERVAL '24 hours' THEN daily_usage_usd ELSE 0 END)+$2+$3+COALESCE((SELECT SUM(amount)FROM team_batch_holds WHERE team_id=$1 AND state='reserved'),0)<=daily_limit_usd)
- AND (monthly_limit_usd IS NULL OR monthly_limit_usd=0 OR (CASE WHEN monthly_window_start>NOW()-INTERVAL '30 days' THEN monthly_usage_usd ELSE 0 END)+$2+$3+COALESCE((SELECT SUM(amount)FROM team_batch_holds WHERE team_id=$1 AND state='reserved'),0)<=monthly_limit_usd)
- FROM teams WHERE id=$1`, teamID, amount, pending).Scan(&budgetOK); err != nil {
+ , (monthly_limit_usd IS NULL OR monthly_limit_usd=0 OR (CASE WHEN monthly_window_start>NOW()-INTERVAL '30 days' THEN monthly_usage_usd ELSE 0 END)+$2+$3+COALESCE((SELECT SUM(amount)FROM team_batch_holds WHERE team_id=$1 AND state='reserved'),0)<=monthly_limit_usd)
+ FROM teams WHERE id=$1`, teamID, amount, pending).Scan(&dailyOK, &monthlyOK); err != nil {
+		return err
+	}
+	if !dailyOK {
+		return service.ErrTeamDailyBudgetExceeded
+	}
+	if !monthlyOK {
+		return service.ErrTeamMonthlyBudgetExceeded
+	}
+	var budgetOK bool
+	if err = tx.QueryRowContext(ctx, `SELECT quota_limit=0 OR quota_used+$3+COALESCE((SELECT SUM(amount) FROM team_request_holds WHERE team_id=$1 AND user_id=$2 AND id<>$4 AND released_at IS NULL),0)+COALESCE((SELECT SUM(amount)FROM team_batch_holds WHERE team_id=$1 AND user_id=$2 AND state='reserved'),0)<=quota_limit
+ FROM team_members WHERE team_id=$1 AND user_id=$2 AND status='active' AND deleted_at IS NULL FOR UPDATE`, teamID, userID, amount, id).Scan(&budgetOK); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return service.ErrTeamNotMember
+		}
 		return err
 	}
 	if !budgetOK {
-		return service.ErrTeamForbidden
-	}
-	if err = tx.QueryRowContext(ctx, `SELECT quota_limit=0 OR quota_used+$3+COALESCE((SELECT SUM(amount) FROM team_request_holds WHERE team_id=$1 AND user_id=$2 AND id<>$4 AND released_at IS NULL),0)+COALESCE((SELECT SUM(amount)FROM team_batch_holds WHERE team_id=$1 AND user_id=$2 AND state='reserved'),0)<=quota_limit
- FROM team_members WHERE team_id=$1 AND user_id=$2 AND status='active' AND deleted_at IS NULL FOR UPDATE`, teamID, userID, amount, id).Scan(&budgetOK); err != nil {
-		return service.ErrTeamNotMember
-	}
-	if !budgetOK {
-		return service.ErrTeamForbidden
+		return service.ErrTeamMemberQuotaExceeded
 	}
 	var keyID int64
 	if err = tx.QueryRowContext(ctx, `SELECT api_key_id FROM team_request_holds WHERE id=$1`, id).Scan(&keyID); err != nil {

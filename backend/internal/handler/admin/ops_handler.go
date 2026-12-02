@@ -2,6 +2,7 @@ package admin
 
 import (
 	"fmt"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/usagestats"
 	"net/http"
 	"strconv"
 	"strings"
@@ -103,7 +104,11 @@ func (h *OpsHandler) GetErrorLogs(c *gin.Context) {
 		return
 	}
 
-	filter := &service.OpsErrorLogFilter{Page: page, PageSize: pageSize}
+	payerFilter := usagestats.UsageLogFilters{}
+	if !applyUsagePayer(c, &payerFilter) {
+		return
+	}
+	filter := &service.OpsErrorLogFilter{Page: page, PageSize: pageSize, Payer: payerFilter.Payer, TeamID: payerFilter.TeamID}
 
 	if !startTime.IsZero() {
 		filter.StartTime = &startTime
@@ -233,7 +238,11 @@ func (h *OpsHandler) ListRequestErrors(c *gin.Context) {
 		return
 	}
 
-	filter := &service.OpsErrorLogFilter{Page: page, PageSize: pageSize}
+	payerFilter := usagestats.UsageLogFilters{}
+	if !applyUsagePayer(c, &payerFilter) {
+		return
+	}
+	filter := &service.OpsErrorLogFilter{Page: page, PageSize: pageSize, Payer: payerFilter.Payer, TeamID: payerFilter.TeamID}
 	if !startTime.IsZero() {
 		filter.StartTime = &startTime
 	}
@@ -378,7 +387,11 @@ func (h *OpsHandler) ListRequestErrorUpstreamErrors(c *gin.Context) {
 		return
 	}
 
-	filter := &service.OpsErrorLogFilter{Page: page, PageSize: pageSize}
+	payerFilter := usagestats.UsageLogFilters{}
+	if !applyUsagePayer(c, &payerFilter) {
+		return
+	}
+	filter := &service.OpsErrorLogFilter{Page: page, PageSize: pageSize, Payer: payerFilter.Payer, TeamID: payerFilter.TeamID}
 	if !startTime.IsZero() {
 		filter.StartTime = &startTime
 	}
@@ -461,7 +474,11 @@ func (h *OpsHandler) ListUpstreamErrors(c *gin.Context) {
 		return
 	}
 
-	filter := &service.OpsErrorLogFilter{Page: page, PageSize: pageSize}
+	payerFilter := usagestats.UsageLogFilters{}
+	if !applyUsagePayer(c, &payerFilter) {
+		return
+	}
+	filter := &service.OpsErrorLogFilter{Page: page, PageSize: pageSize, Payer: payerFilter.Payer, TeamID: payerFilter.TeamID}
 	if !startTime.IsZero() {
 		filter.StartTime = &startTime
 	}

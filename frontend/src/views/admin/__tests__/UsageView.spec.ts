@@ -52,6 +52,8 @@ const formatLocalDate = (date: Date): string => {
   return `${year}-${month}-${day}`
 }
 
+vi.mock('@/api/usageReporting', () => ({ getUsageOptions: vi.fn().mockResolvedValue({keys:[],teams:[],members:[]}), getUsageCharts: (params: {part?:string}) => params.part === 'models' ? getModelStats(params) : getSnapshotV2(params) }))
+
 vi.mock('@/api/admin', () => ({
   adminAPI: {
     usage: {
@@ -842,16 +844,16 @@ describe('admin UsageView model audit export', () => {
 		)
 
 		const headers = aoaToSheet.mock.calls[0][0][0]
-		expect(headers.slice(1, 3)).toEqual(['User', 'Username'])
-		expect(headers.slice(5, 9)).toEqual([
+		expect(headers.slice(3, 5)).toEqual(['User', 'Username'])
+		expect(headers.slice(7, 11)).toEqual([
 			'Requested model',
 			'Sent upstream model',
 			'Upstream response model',
 			'Upstream model mismatch',
 		])
 		const row = sheetAddAoa.mock.calls[0][1][0]
-		expect(row.slice(1, 3)).toEqual(['alice@test.com', 'Alice'])
-		expect(row.slice(5, 9)).toEqual(['gpt-5.6-sol', 'gpt-5.5', 'gpt-5.4', 'Yes'])
+		expect(row.slice(3, 5)).toEqual(['alice@test.com', 'Alice'])
+		expect(row.slice(7, 11)).toEqual(['gpt-5.6-sol', 'gpt-5.5', 'gpt-5.4', 'Yes'])
 		const tokenSpeedIndex = headers.indexOf('Token speed (Token/s)')
 		expect(tokenSpeedIndex).toBeGreaterThan(-1)
 		expect(row[tokenSpeedIndex]).toBe(100)

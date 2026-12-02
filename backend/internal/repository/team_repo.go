@@ -1570,6 +1570,9 @@ func (r *teamRepository) CreateInvitationAtomic(ctx context.Context, input servi
 				return nil, fmt.Errorf("load invitee user: %w", err)
 			}
 
+			if inviteeEmail != "" && !strings.EqualFold(inviteeEmail, uEmail) {
+				return nil, service.ErrTeamInvalidInput
+			}
 			resolvedInviteeID = sql.NullInt64{Int64: *input.InviteeUserID, Valid: true}
 			if inviteeEmail == "" {
 				inviteeEmail = uEmail
@@ -1656,7 +1659,7 @@ func (r *teamRepository) ListTeamInvitations(
 		`SELECT i.id, i.team_id, t.name, i.inviter_user_id, COALESCE(u.username, ''),
 		        i.invitee_user_id, i.invitee_email, i.invite_type, i.role, i.token_prefix,
 		        i.max_uses, i.used_count, i.status, i.expires_at, i.accepted_by, i.accepted_at,
-		        i.created_at, i.updated_at
+		        i.created_at, i.updated_at, i.token_ciphertext IS NOT NULL, i.email_status, i.email_sent_at, i.email_last_attempt_at
 		   FROM team_invitations i
 		   INNER JOIN teams t ON t.id = i.team_id
 		   LEFT JOIN users u ON u.id = i.inviter_user_id
@@ -1679,7 +1682,7 @@ func (r *teamRepository) ListTeamInvitations(
 			&inv.ID, &inv.TeamID, &inv.TeamName, &inviterUID, &inv.InviterName,
 			&inviteeUID, &inv.InviteeEmail, &inv.InviteType, &inv.Role, &inv.TokenPrefix,
 			&inv.MaxUses, &inv.UsedCount, &inv.Status, &inv.ExpiresAt, &acceptedBy, &acceptedAt,
-			&inv.CreatedAt, &inv.UpdatedAt,
+			&inv.CreatedAt, &inv.UpdatedAt, &inv.EmailAvailable, &inv.EmailStatus, &inv.EmailSentAt, &inv.EmailLastAttemptAt,
 		); err != nil {
 			return nil, nil, fmt.Errorf("scan team invitation: %w", err)
 		}

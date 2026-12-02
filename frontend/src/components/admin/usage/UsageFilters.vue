@@ -4,6 +4,7 @@
     <div class="flex flex-wrap items-end justify-between gap-4">
       <!-- Left: filters (allowed to wrap to multiple rows) -->
       <div class="flex flex-1 flex-wrap items-end gap-4">
+        <UsagePayerFilter v-model="filters" :teams="payerTeams" @change="emitChange" />
         <!-- User Search -->
         <div ref="userSearchRef" class="usage-filter-dropdown relative w-full sm:w-auto sm:min-w-[240px]">
           <label class="input-label">{{ t('admin.usage.userFilter') }}</label>
@@ -199,6 +200,8 @@
 </template>
 
 <script setup lang="ts">
+import UsagePayerFilter from './UsagePayerFilter.vue'
+import { getUsageOptions, type UsageChoice } from '@/api/usageReporting'
 import { ref, onMounted, onUnmounted, toRef, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
@@ -239,6 +242,10 @@ const emit = defineEmits([
 ])
 
 const { t } = useI18n()
+const payerTeams = ref<UsageChoice[]>([])
+watch(() => props.modelValue.user_id, async () => {
+ try { payerTeams.value = (await getUsageOptions({ user_id: props.modelValue.user_id }, true)).teams } catch { payerTeams.value = [] }
+}, { immediate: true })
 const filters = toRef(props, 'modelValue')
 
 const userSearchRef = ref<HTMLElement | null>(null)
@@ -364,11 +371,15 @@ const debounceUserSearch = () => {
   }, 300)
 }
 
+const searchUsageKeys = async (userId?: number, search = '') => {
+  const result = await getUsageOptions({ ...filters.value, user_id: userId, search }, true)
+  return result.keys.map(k => ({ id: k.id, user_id: k.user_id || 0, name: k.team_id ? `${k.name} · ${k.team_name || '#' + k.team_id}` : k.name }))
+}
 const debounceApiKeySearch = () => {
   if (apiKeySearchTimeout) clearTimeout(apiKeySearchTimeout)
   apiKeySearchTimeout = setTimeout(async () => {
     try {
-      apiKeyResults.value = await adminAPI.usage.searchApiKeys(
+      apiKeyResults.value = await searchUsageKeys(
         filters.value.user_id,
         apiKeyKeyword.value || ''
       )
@@ -387,7 +398,7 @@ const selectUser = async (u: SimpleUser) => {
 
   // Auto-load API keys for this user
   try {
-    apiKeyResults.value = await adminAPI.usage.searchApiKeys(u.id, '')
+    apiKeyResults.value = await searchUsageKeys(u.id, '')
   } catch {
     apiKeyResults.value = []
   }

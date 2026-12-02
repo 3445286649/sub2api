@@ -864,9 +864,11 @@ func ProvideTeamService(
 	authCache APIKeyAuthCacheInvalidator,
 	settingService *SettingService,
 	encryptor SecretEncryptor,
+	mailer *NotificationEmailService,
 ) *TeamService {
 	svc := NewTeamService(teamRepo, billingCache, authCache, settingService)
 	svc.SetKeyEncryptor(encryptor)
+	svc.invitationMailer = mailer
 	return svc
 }
 

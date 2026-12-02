@@ -52,6 +52,7 @@ type UsageHandler struct {
 	opsService     *service.OpsService
 	settingService *service.SettingService
 	channelService *service.ChannelService
+	teamService    *service.TeamService
 }
 
 // NewUsageHandler creates a new UsageHandler
@@ -97,6 +98,9 @@ func (h *UsageHandler) userUsageLogs(c *gin.Context, records []service.UsageLog)
 	out := make([]dto.UsageLog, 0, len(records))
 	for i := range records {
 		item := dto.UsageLogFromService(&records[i]).Localized(acceptLanguage)
+		if records[i].TeamID != nil {
+			redactTeamUsageAssociations(item)
+		}
 		if records[i].ChannelID != nil && exposed[*records[i].ChannelID] {
 			item.ApplyResponseModel(&records[i])
 		}
@@ -112,6 +116,10 @@ func (h *UsageHandler) parseUserUsageFilters(c *gin.Context, requireRange bool) 
 		return nil, false
 	}
 
+	scope, ok := h.resolveUsageScope(c, subject.UserID)
+	if !ok {
+		return nil, false
+	}
 	var apiKeyID int64
 	if apiKeyIDStr := strings.TrimSpace(c.Query("api_key_id")); apiKeyIDStr != "" {
 		id, err := strconv.ParseInt(apiKeyIDStr, 10, 64)
@@ -124,6 +132,18 @@ func (h *UsageHandler) parseUserUsageFilters(c *gin.Context, requireRange bool) 
 			return nil, false
 		}
 		apiKey, err := h.apiKeyService.GetByID(c.Request.Context(), id)
+		// Resolve a deleted key without dropping its team attribution; the same
+		// reporting-scope check below applies to current and historical keys.
+		if errors.Is(err, service.ErrAPIKeyNotFound) && h.usageService != nil {
+			historical, lookupErr := h.usageService.HistoricalReportingKey(c.Request.Context(), id)
+			if lookupErr == nil {
+				apiKey = historical
+				err = nil
+			} else if !errors.Is(lookupErr, service.ErrAPIKeyNotFound) {
+				response.ErrorFrom(c, lookupErr)
+				return nil, false
+			}
+		}
 		// Deleted keys remain queryable by their owner for historical usage.
 		if errors.Is(err, service.ErrAPIKeyNotFound) && id > 0 && h.usageService != nil {
 			owned, lookupErr := h.usageService.OwnsHistoricalAPIKey(c.Request.Context(), subject.UserID, id)
@@ -140,7 +160,7 @@ func (h *UsageHandler) parseUserUsageFilters(c *gin.Context, requireRange bool) 
 			response.ErrorFrom(c, err)
 			return nil, false
 		}
-		if apiKey.TeamID != nil || apiKey.UserID != subject.UserID {
+		if !scope.AllowsKey(apiKey) {
 			response.Forbidden(c, "Not authorized to access this API key's usage records")
 			return nil, false
 		}
@@ -265,7 +285,9 @@ func (h *UsageHandler) parseUserUsageFilters(c *gin.Context, requireRange bool) 
 
 	return &userUsageFilters{
 		Filters: usagestats.UsageLogFilters{
-			UserID:             subject.UserID,
+			UserID:             scope.UserID,
+			Payer:              scope.Payer,
+			TeamID:             scope.TeamID,
 			APIKeyID:           apiKeyID,
 			GroupID:            groupID,
 			Model:              strings.TrimSpace(c.Query("model")),
@@ -339,7 +361,11 @@ func (h *UsageHandler) ListErrors(c *gin.Context) {
 		pageSize = 100
 	}
 
-	filter := &service.OpsErrorLogFilter{Page: page, PageSize: pageSize}
+	scope, ok := h.resolveUsageScope(c, subject.UserID)
+	if !ok {
+		return
+	}
+	filter := &service.OpsErrorLogFilter{Page: page, PageSize: pageSize, Payer: scope.Payer, TeamID: scope.TeamID}
 
 	// Date range (half-open [start, end)), reuse usage-list semantics.
 	userTZ := c.Query("timezone")
@@ -392,7 +418,7 @@ func (h *UsageHandler) ListErrors(c *gin.Context) {
 	// 排序对齐用量明细:列白名单与方向归一在 repo 层,非法值回退 created_at DESC。
 	filter.SetSort(c.Query("sort_by"), c.Query("sort_order"))
 
-	result, err := h.opsService.ListUserErrorRequests(c.Request.Context(), subject.UserID, filter)
+	result, err := h.opsService.ListUserErrorRequests(c.Request.Context(), scope.UserID, filter)
 	if err != nil {
 		response.ErrorFrom(c, err)
 		return
@@ -421,7 +447,25 @@ func (h *UsageHandler) GetErrorDetail(c *gin.Context) {
 		response.BadRequest(c, "Invalid id")
 		return
 	}
-	detail, err := h.opsService.GetUserErrorRequestDetail(c.Request.Context(), subject.UserID, id)
+	scope, ok := h.resolveUsageScope(c, subject.UserID)
+	if !ok {
+		return
+	}
+	targetUser := subject.UserID
+	if c.Query("view") == "team" && scope.TeamID != nil {
+		raw, err := h.opsService.GetErrorLogByID(c.Request.Context(), id)
+		if err != nil || raw == nil || raw.APIKeyID == nil || raw.UserID == nil {
+			response.NotFound(c, "Error record not found")
+			return
+		}
+		key, err := h.usageService.HistoricalReportingKey(c.Request.Context(), *raw.APIKeyID)
+		if err != nil || !scope.AllowsKey(key) {
+			response.NotFound(c, "Error record not found")
+			return
+		}
+		targetUser = *raw.UserID
+	}
+	detail, err := h.opsService.GetUserErrorRequestDetail(c.Request.Context(), targetUser, id)
 	if err != nil {
 		response.ErrorFrom(c, err)
 		return
@@ -451,7 +495,7 @@ func (h *UsageHandler) GetByID(c *gin.Context) {
 	}
 
 	// 验证所有权
-	if record.TeamID != nil || record.UserID != subject.UserID {
+	if record.UserID != subject.UserID {
 		response.Forbidden(c, "Not authorized to access this record")
 		return
 	}

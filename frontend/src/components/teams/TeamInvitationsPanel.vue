@@ -19,6 +19,8 @@
           {{ row.invite_type === 'link' ? t('teams.invitations.link') : t('teams.invitations.direct') }}
         </span>
       </template>
+      <template #cell-recipient="{ row }"><span class="text-sm">{{ row.invitee_email || '—' }}</span></template>
+      <template #cell-email="{ row }"><TeamInvitationEmailButton v-if="row.invite_type === 'direct'" :team-id="teamId" :invitation="row" compact /></template>
       <template #cell-role="{ row }">
         <span class="badge" :class="roleBadgeClass[row.role as TeamRole]">{{ t(`teams.roles.${row.role}`) }}</span>
       </template>
@@ -55,6 +57,7 @@
 </template>
 
 <script setup lang="ts">
+import TeamInvitationEmailButton from './TeamInvitationEmailButton.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DataTable from '@/components/common/DataTable.vue'
@@ -65,12 +68,14 @@ import { formatDateTime } from '@/utils/format'
 import TeamProgress from './TeamProgress.vue'
 import { roleBadgeClass, statusBadgeClass } from './teamUi'
 
-defineProps<{ invitations: TeamInvitation[] }>()
+defineProps<{ invitations: TeamInvitation[]; teamId: number }>()
 const emit = defineEmits<{ create: []; revoke: [TeamInvitation] }>()
 const { t, te } = useI18n()
 
 const columns = computed<Column[]>(() => [
   { key: 'invite_type', label: t('teams.invitations.type') },
+  { key: 'recipient', label: t('teams.dialog.email') },
+  { key: 'email', label: t('teams.email.delivery') },
   { key: 'role', label: t('teams.invitations.role') },
   { key: 'uses', label: t('teams.invitations.uses') },
   { key: 'expires_at', label: t('teams.invitations.expires') },

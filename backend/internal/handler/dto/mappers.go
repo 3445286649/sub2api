@@ -806,6 +806,7 @@ func UsageLogFromService(l *service.UsageLog) *UsageLog {
 	}
 	u := usageLogFromServiceUser(l)
 	u.TeamID = l.TeamID
+	u.TeamName = l.TeamName
 	return &u
 }
 
@@ -897,6 +898,7 @@ func UsageCleanupTaskFromService(task *service.UsageCleanupTask) *UsageCleanupTa
 		ID:     task.ID,
 		Status: task.Status,
 		Filters: UsageCleanupFilters{
+			Payer: task.Filters.Payer, TeamID: task.Filters.TeamID,
 			StartTime:   task.Filters.StartTime,
 			EndTime:     task.Filters.EndTime,
 			UserID:      task.Filters.UserID,

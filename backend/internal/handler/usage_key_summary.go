@@ -27,7 +27,12 @@ func (h *UsageHandler) APIKeySummary(c *gin.Context) {
 	if !ok {
 		return
 	}
+	scope, ok := h.resolveUsageScope(c, subject.UserID)
+	if !ok {
+		return
+	}
 	q := usagestats.APIKeySummaryQuery{
+		Payer: scope.Payer, TeamID: scope.TeamID,
 		UserID: subject.UserID, StartTime: start, EndTime: end, APIKeyUsageTrendOptions: trend,
 		Search:    strings.TrimSpace(c.Query("search")),
 		SortBy:    c.DefaultQuery("sort_by", "actual_cost"),

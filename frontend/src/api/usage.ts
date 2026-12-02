@@ -366,8 +366,8 @@ export async function listMyErrorRequests(
   return data
 }
 
-export async function getMyErrorDetail(id: number): Promise<UserErrorRequestDetail> {
-  const { data } = await apiClient.get<UserErrorRequestDetail>(`/usage/errors/${id}`)
+export async function getMyErrorDetail(id: number, params?: UsageQueryParams): Promise<UserErrorRequestDetail> {
+  const { data } = await apiClient.get<UserErrorRequestDetail>(`/usage/errors/${id}`, { params })
   return data
 }
 
@@ -383,6 +383,8 @@ export interface APIKeyUsageTotals {
 }
 
 export interface APIKeyUsageSummaryItem extends APIKeyUsageTotals {
+ team_id?: number
+ team_name?: string
   api_key_id: number
   name: string
   deleted: boolean
@@ -458,6 +460,8 @@ export interface APIKeyUsageDetailSelection extends APIKeyUsageBreakdownParams {
 }
 
 export interface APIKeySummaryParams extends APIKeyUsageTrendParams {
+ payer?: UsageQueryParams['payer']
+ team_id?: number
   start_time: string
   end_time: string
   api_key_id?: number

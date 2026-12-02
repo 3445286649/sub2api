@@ -20,6 +20,7 @@ import (
 )
 
 const (
+	NotificationEmailEventTeamInvitation              = "team.invitation"
 	NotificationEmailEventAuthVerifyCode              = "auth.verify_code"
 	NotificationEmailEventAuthPasswordReset           = "auth.password_reset"
 	NotificationEmailEventNotificationEmailVerifyCode = "notification_email.verify_code"
@@ -1026,6 +1027,7 @@ func addNotificationEmailOpsSummarySampleVariables(variables map[string]string) 
 }
 
 var notificationEmailEventOrder = []string{
+	NotificationEmailEventTeamInvitation,
 	NotificationEmailEventAuthVerifyCode,
 	NotificationEmailEventAuthPasswordReset,
 	NotificationEmailEventNotificationEmailVerifyCode,
@@ -1043,6 +1045,7 @@ var notificationEmailEventOrder = []string{
 }
 
 var notificationEmailEventDefinitions = map[string]NotificationEmailEventInfo{
+	NotificationEmailEventTeamInvitation: {Event: NotificationEmailEventTeamInvitation, Label: "Team invitation", Description: "A team administrator invites this email address to join a team.", Category: "team", Optional: false, Placeholders: append(append([]string{}, notificationEmailCommonPlaceholders...), "team_name", "inviter_name", "role", "expires_at", "invitation_url")},
 	NotificationEmailEventAuthVerifyCode: {
 		Event:        NotificationEmailEventAuthVerifyCode,
 		Label:        "Email verification code",
@@ -1169,6 +1172,10 @@ var notificationEmailEventDefinitions = map[string]NotificationEmailEventInfo{
 }
 
 var notificationEmailOfficialTemplates = map[string]map[string]notificationEmailOfficialTemplate{
+	NotificationEmailEventTeamInvitation: {
+		notificationEmailDefaultLocale: {Subject: "[{{site_name}}] Invitation to {{team_name}}", HTML: notificationEmailCard("#0d9488", "Team invitation", `<p>{{inviter_name}} invites you to join {{team_name}} as {{role}}.</p><p>Expires: {{expires_at}}</p><p><a class="button" href="{{invitation_url}}">View invitation</a></p><p>{{invitation_url}}</p><p>Sign in with the account associated with {{recipient_email}} and confirm to join. Ignore this email if you do not want to join.</p>`)},
+		notificationEmailLocaleChinese: {Subject: "[{{site_name}}] 邀请加入团队 {{team_name}}", HTML: notificationEmailCard("#0d9488", "团队邀请", `<p>{{inviter_name}} 邀请您加入团队 {{team_name}}，角色：{{role}}。</p><p>到期时间：{{expires_at}}</p><p><a class="button" href="{{invitation_url}}">查看邀请</a></p><p>{{invitation_url}}</p><p>请使用 {{recipient_email}} 对应账号登录，并确认加入团队。如不希望加入，请忽略此邮件。</p>`)},
+	},
 	NotificationEmailEventAuthVerifyCode: {
 		notificationEmailDefaultLocale: {
 			Subject: "[{{site_name}}] Email verification code",

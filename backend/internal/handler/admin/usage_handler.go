@@ -44,6 +44,8 @@ func NewUsageHandler(
 
 // CreateUsageCleanupTaskRequest represents cleanup task creation request
 type CreateUsageCleanupTaskRequest struct {
+	Payer       string  `json:"payer"`
+	TeamID      *int64  `json:"team_id"`
 	StartDate   string  `json:"start_date"`
 	EndDate     string  `json:"end_date"`
 	UserID      *int64  `json:"user_id"`
@@ -59,14 +61,13 @@ type CreateUsageCleanupTaskRequest struct {
 
 // List handles listing all usage records with filters
 // GET /api/v1/admin/usage
-func (h *UsageHandler) List(c *gin.Context) {
-	page, pageSize := response.ParsePagination(c)
+func parseAdminUsageFilters(c *gin.Context) (usagestats.UsageLogFilters, bool) {
 	exactTotal := false
 	if exactTotalRaw := strings.TrimSpace(c.Query("exact_total")); exactTotalRaw != "" {
 		parsed, err := strconv.ParseBool(exactTotalRaw)
 		if err != nil {
 			response.BadRequest(c, "Invalid exact_total value, use true or false")
-			return
+			return usagestats.UsageLogFilters{}, false
 		}
 		exactTotal = parsed
 	}
@@ -77,7 +78,7 @@ func (h *UsageHandler) List(c *gin.Context) {
 		id, err := strconv.ParseInt(userIDStr, 10, 64)
 		if err != nil {
 			response.BadRequest(c, "Invalid user_id")
-			return
+			return usagestats.UsageLogFilters{}, false
 		}
 		userID = id
 	}
@@ -86,7 +87,7 @@ func (h *UsageHandler) List(c *gin.Context) {
 		id, err := strconv.ParseInt(apiKeyIDStr, 10, 64)
 		if err != nil {
 			response.BadRequest(c, "Invalid api_key_id")
-			return
+			return usagestats.UsageLogFilters{}, false
 		}
 		apiKeyID = id
 	}
@@ -95,7 +96,7 @@ func (h *UsageHandler) List(c *gin.Context) {
 		id, err := strconv.ParseInt(accountIDStr, 10, 64)
 		if err != nil {
 			response.BadRequest(c, "Invalid account_id")
-			return
+			return usagestats.UsageLogFilters{}, false
 		}
 		accountID = id
 	}
@@ -104,7 +105,7 @@ func (h *UsageHandler) List(c *gin.Context) {
 		id, err := strconv.ParseInt(groupIDStr, 10, 64)
 		if err != nil {
 			response.BadRequest(c, "Invalid group_id")
-			return
+			return usagestats.UsageLogFilters{}, false
 		}
 		groupID = id
 	}
@@ -119,7 +120,7 @@ func (h *UsageHandler) List(c *gin.Context) {
 		parsed, err := service.ParseUsageRequestType(requestTypeStr)
 		if err != nil {
 			response.BadRequest(c, err.Error())
-			return
+			return usagestats.UsageLogFilters{}, false
 		}
 		value := int16(parsed)
 		requestType = &value
@@ -127,7 +128,7 @@ func (h *UsageHandler) List(c *gin.Context) {
 		val, err := strconv.ParseBool(streamStr)
 		if err != nil {
 			response.BadRequest(c, "Invalid stream value, use true or false")
-			return
+			return usagestats.UsageLogFilters{}, false
 		}
 		stream = &val
 	}
@@ -135,7 +136,7 @@ func (h *UsageHandler) List(c *gin.Context) {
 	nativeCompactionV2, err := parseOptionalBoolDashboardFilter(c, "native_compaction_v2")
 	if err != nil {
 		response.BadRequest(c, "Invalid native_compaction_v2 value, use true or false")
-		return
+		return usagestats.UsageLogFilters{}, false
 	}
 
 	var billingType *int8
@@ -143,7 +144,7 @@ func (h *UsageHandler) List(c *gin.Context) {
 		val, err := strconv.ParseInt(billingTypeStr, 10, 8)
 		if err != nil {
 			response.BadRequest(c, "Invalid billing_type")
-			return
+			return usagestats.UsageLogFilters{}, false
 		}
 		bt := int8(val)
 		billingType = &bt
@@ -154,7 +155,7 @@ func (h *UsageHandler) List(c *gin.Context) {
 		value, err := strconv.ParseBool(raw)
 		if err != nil {
 			response.BadRequest(c, "Invalid upstream_model_mismatch value, use true or false")
-			return
+			return usagestats.UsageLogFilters{}, false
 		}
 		upstreamModelMismatch = &value
 	}
@@ -166,7 +167,7 @@ func (h *UsageHandler) List(c *gin.Context) {
 		t, err := timezone.ParseInUserLocation("2006-01-02", startDateStr, userTZ)
 		if err != nil {
 			response.BadRequest(c, "Invalid start_date format, use YYYY-MM-DD")
-			return
+			return usagestats.UsageLogFilters{}, false
 		}
 		startTime = &t
 	}
@@ -175,19 +176,13 @@ func (h *UsageHandler) List(c *gin.Context) {
 		t, err := timezone.ParseInUserLocation("2006-01-02", endDateStr, userTZ)
 		if err != nil {
 			response.BadRequest(c, "Invalid end_date format, use YYYY-MM-DD")
-			return
+			return usagestats.UsageLogFilters{}, false
 		}
 		// Use half-open range [start, end), move to next calendar day start (DST-safe).
 		t = t.AddDate(0, 0, 1)
 		endTime = &t
 	}
 
-	params := pagination.PaginationParams{
-		Page:      page,
-		PageSize:  pageSize,
-		SortBy:    c.DefaultQuery("sort_by", "created_at"),
-		SortOrder: c.DefaultQuery("sort_order", "desc"),
-	}
 	filters := usagestats.UsageLogFilters{
 		UserID:                userID,
 		APIKeyID:              apiKeyID,
@@ -206,6 +201,20 @@ func (h *UsageHandler) List(c *gin.Context) {
 		EndTime:               endTime,
 		ExactTotal:            exactTotal,
 	}
+
+	if !applyUsagePayer(c, &filters) {
+		return filters, false
+	}
+	return filters, true
+}
+
+func (h *UsageHandler) List(c *gin.Context) {
+	page, pageSize := response.ParsePagination(c)
+	filters, ok := parseAdminUsageFilters(c)
+	if !ok {
+		return
+	}
+	params := pagination.PaginationParams{Page: page, PageSize: pageSize, SortBy: c.DefaultQuery("sort_by", "created_at"), SortOrder: c.DefaultQuery("sort_order", "desc")}
 
 	records, result, err := h.usageService.ListWithFilters(c.Request.Context(), params, filters)
 	if err != nil {
@@ -361,6 +370,9 @@ func (h *UsageHandler) Stats(c *gin.Context) {
 		EndTime:               &endTime,
 	}
 
+	if !applyUsagePayer(c, &filters) {
+		return
+	}
 	var stats *usagestats.UsageStats
 	// nocache: 绕过缓存直接回源,刷新者本人拿最新;不回写缓存(管理台"我刷新我自己拿最新"语义,非全局失效)。
 	if parseBoolQueryWithDefault(c.Query("nocache"), false) {
@@ -538,7 +550,12 @@ func (h *UsageHandler) CreateCleanupTask(c *gin.Context) {
 		stream = nil
 	}
 
+	if req.Payer != "" && !usagestats.ValidPayer(req.Payer) || req.TeamID != nil && (*req.TeamID <= 0 || req.Payer == "personal") {
+		response.BadRequest(c, "Invalid payer or team_id")
+		return
+	}
 	filters := service.UsageCleanupFilters{
+		Payer: req.Payer, TeamID: req.TeamID,
 		StartTime:   startTime,
 		EndTime:     endTime,
 		UserID:      req.UserID,

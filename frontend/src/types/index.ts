@@ -2095,6 +2095,8 @@ export type ImageSizeSource = 'output' | 'input' | 'default' | 'legacy'
 export type ImageSizeBreakdown = Record<string, number>
 
 export interface UsageLog {
+  team_id?: number
+  team_name?: string
   tool_usage?: DeepSeekToolUsage | null
   id: number
   user_id: number
@@ -2352,6 +2354,8 @@ export interface DashboardStats {
 }
 
 export interface UsageStatsResponse {
+ personal_cost?: number
+ team_cost?: number
   period?: string
   total_requests: number
   total_input_tokens: number
@@ -2592,6 +2596,11 @@ export interface UserErrorListParams {
 }
 
 export interface UsageQueryParams {
+  upstream_model_mismatch?: boolean | null
+  request_id?: string
+  payer?: 'all' | 'personal' | 'team'
+  team_id?: number
+  view?: 'mine' | 'team'
   start_time?: string
   end_time?: string
   page?: number

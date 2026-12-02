@@ -63,7 +63,10 @@
       <div class="min-w-0 flex-1">
         <p class="text-xs font-medium text-gray-500">{{ t('usage.totalCost') }}</p>
         <p class="text-xl font-bold text-green-600">
-          ${{ (stats?.total_actual_cost || 0).toFixed(4) }}
+          {{ formatTeamMoney(stats?.total_actual_cost) }}
+        </p>
+        <p v-if="stats?.team_cost != null && stats.team_cost !== 0" class="text-xs text-gray-500 dark:text-dark-400">
+          {{ t('teams.reporting.personalCost') }} {{ formatTeamMoney(stats.personal_cost) }} · {{ t('teams.reporting.teamCost') }} {{ formatTeamMoney(stats.team_cost) }}
         </p>
         <p class="text-xs text-gray-400">
           <template v-if="showAccountCost && totalAccountCost != null">
@@ -87,6 +90,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatTeamMoney } from '@/utils/teamMoney'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AdminUsageStatsResponse } from '@/api/admin/usage'

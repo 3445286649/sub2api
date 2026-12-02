@@ -102,6 +102,8 @@ type OpsErrorLogDetail struct {
 }
 
 type OpsErrorLogFilter struct {
+	Payer     string
+	TeamID    *int64
 	StartTime *time.Time
 	EndTime   *time.Time
 

@@ -1,6 +1,7 @@
 <template>
   <BaseDialog :show="!!value" :title="title" @close="emit('close')">
     <div class="space-y-4">
+      <TeamInvitationEmailButton v-if="kind === 'invite' && invitation?.invite_type === 'direct'" :key="invitation.id" :team-id="teamId!" :invitation="invitation" />
       <div
         class="flex gap-2 rounded-xl px-4 py-3 text-sm"
         :class="persistent
@@ -31,6 +32,8 @@
 </template>
 
 <script setup lang="ts">
+import TeamInvitationEmailButton from './TeamInvitationEmailButton.vue'
+import type { TeamInvitation } from '@/api/teams'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseDialog from '@/components/common/BaseDialog.vue'
@@ -39,7 +42,7 @@ import { useClipboard } from '@/composables/useClipboard'
 
 export type TeamSecretKind = 'key' | 'rotated' | 'invite'
 
-const props = defineProps<{ value: string; kind: TeamSecretKind; persistent: boolean }>()
+const props = defineProps<{ value: string; kind: TeamSecretKind; persistent: boolean; invitation?: TeamInvitation | null; teamId?: number }>()
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
 const { copyToClipboard } = useClipboard()

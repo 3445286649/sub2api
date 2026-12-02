@@ -1,14 +1,19 @@
 <template>
   <AppLayout>
     <div class="space-y-6">
+      <div v-if="filters.view === 'team'" class="card flex items-center justify-between gap-3 p-4 text-sm">
+        <span>{{ t('teams.reporting.scope') }}</span>
+        <button class="btn btn-secondary btn-sm" @click="returnToMyUsage">{{ t('teams.reporting.myScope') }}</button>
+      </div>
       <div class="scrollbar-hide flex overflow-x-auto border-b border-gray-200 dark:border-dark-700 md:gap-2" data-testid="usage-tabs">
         <button class="tab h-11 min-w-max flex-1 whitespace-nowrap text-sm md:h-auto md:flex-none" :class="{ 'tab-active': activeTab === 'usage' }" @click="activeTab = 'usage'">{{ t('usage.tabs.usage') }}</button>
         <button data-testid="key-usage-tab" class="tab h-11 min-w-max flex-1 whitespace-nowrap text-sm md:h-auto md:flex-none" :class="{ 'tab-active': activeTab === 'keys' }" @click="openKeySummary">{{ t('usage.keySummary.title') }}</button>
         <button v-if="errorViewEnabled" class="tab h-11 min-w-max flex-1 whitespace-nowrap text-sm md:h-auto md:flex-none" :class="{ 'tab-active': activeTab === 'errors' }" @click="switchToErrors">{{ t('usage.tabs.errors') }}</button>
       </div>
-      <KeyUsagePanel v-if="keysMounted" v-show="activeTab === 'keys'" :groups="groups" :initial-key-id="summaryKeyId" @details="showKeyDetails" />
+      <KeyUsagePanel v-if="keysMounted" v-show="activeTab === 'keys'" :groups="groups" :initial-key-id="summaryKeyId" :payer="filters.payer" :team-id="filters.team_id" @details="showKeyDetails" />
       <KeyUsageDetailDialog v-if="keyDetails" :selection="keyDetails" @close="keyDetails = null" />
       <div v-show="activeTab !== 'keys'" class="space-y-6">
+      <p v-if="filters.timezone === 'UTC'" class="text-xs text-gray-500 dark:text-gray-400">{{ t('teams.reporting.utcRange') }}</p>
       <p v-if="filters.start_time && filters.end_time" class="text-xs text-gray-500 dark:text-gray-400">
         {{ t('usage.keySummary.exactRange') }}: {{ new Date(filters.start_time).toLocaleString() }} — {{ new Date(filters.end_time).toLocaleString() }}
       </p>
@@ -107,6 +112,11 @@
             </div>
           </div>
           <div v-else class="flex flex-1 flex-wrap items-end gap-4">
+            <UsagePayerFilter v-model="filters" :teams="usageTeams" @change="changeUsageScope" />
+            <div v-if="filters.view === 'team'" class="w-full sm:w-auto sm:min-w-[180px]">
+              <label class="input-label">{{ t('teams.reporting.member') }}</label>
+              <Select v-model="filters.user_id" :options="[{ value: null, label: t('teams.reporting.allMembers') }, ...usageMembers.map(m => ({ value: m.id, label: m.name }))]" @change="applyFilters" />
+            </div>
             <div class="w-full sm:w-auto sm:min-w-[220px]">
               <label class="input-label">{{ t('usage.apiKeyFilter') }}</label>
               <Select v-model="filters.api_key_id" :options="apiKeyOptions" @change="applyFilters" />
@@ -203,7 +213,7 @@
         />
       </template>
 
-      <UserErrorRequestsTable
+      <UserErrorRequestsTable :scope="normalizedFilters"
         v-else-if="errorViewEnabled"
         :rows="errorRows"
         :total="errorTotal"
@@ -442,14 +452,16 @@
 
 <script setup lang="ts">
 import { computed, inject, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { routeLocationKey } from 'vue-router'
+import { routeLocationKey, routerKey } from 'vue-router'
 import KeyUsagePanel from '@/components/user/KeyUsagePanel.vue'
 import KeyUsageDetailDialog from '@/components/user/KeyUsageDetailDialog.vue'
 import type { APIKeyUsageDetailSelection } from '@/api/usage'
+import UsagePayerFilter from '@/components/admin/usage/UsagePayerFilter.vue'
+import { getUsageOptions, type UsageChoice } from '@/api/usageReporting'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
 import { FeatureFlags, resolveFeatureFlag } from '@/utils/featureFlags'
-import { keysAPI, usageAPI, userGroupsAPI } from '@/api'
+import { usageAPI, userGroupsAPI } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import Select, { type SelectOption } from '@/components/common/Select.vue'
@@ -481,7 +493,6 @@ import {
 import { resolveUsageRequestType, requestTypeToLegacyStream } from '@/utils/usageRequestType'
 import { calculateUsageTokenSpeed } from '@/utils/usageTokenSpeed'
 import type {
-  ApiKey,
   EndpointStat,
   Group,
   GroupStat,
@@ -603,6 +614,7 @@ const groupDistributionMetric = ref<DistributionMetric>('tokens')
 const endpointDistributionMetric = ref<DistributionMetric>('tokens')
 const endpointDistributionSource = ref<EndpointSource>('inbound')
 const route = inject(routeLocationKey, undefined)
+const router = inject(routerKey, undefined)
 const activeTab = ref<'usage' | 'errors' | 'keys'>('usage')
 const keysMounted = ref(false)
 const summaryKeyId = ref<number>()
@@ -663,13 +675,15 @@ const billingModeOptions = computed<SelectOption[]>(() => [
   { value: 'grok_rejection', label: t('admin.usage.billingModeGrokRejection') },
 ])
 
-const apiKeys = ref<ApiKey[]>([])
+const apiKeys = ref<UsageChoice[]>([])
+const usageTeams = ref<UsageChoice[]>([])
+const usageMembers = ref<UsageChoice[]>([])
 const groups = ref<Group[]>([])
 const modelOptionValues = ref<string[]>([])
 
 const apiKeyOptions = computed<SelectOption[]>(() => [
   { value: null, label: t('usage.allApiKeys') },
-  ...apiKeys.value.map((key) => ({ value: key.id, label: key.name })),
+  ...apiKeys.value.map((key) => ({ value: key.id, label: key.team_id ? `${key.name} · ${key.team_name || '#' + key.team_id}` : key.name })),
 ])
 const groupOptions = computed<SelectOption[]>(() => [
   { value: null, label: t('admin.usage.allGroups') },
@@ -685,6 +699,7 @@ const normalizedFilters = computed<UsageQueryParams>(() => {
   const legacyStream = requestType ? requestTypeToLegacyStream(requestType) : filters.value.stream
   return {
     ...filters.value,
+    payer: filters.value.payer || 'all',
     start_date: startDate.value,
     end_date: endDate.value,
     stream: legacyStream === null ? undefined : legacyStream,
@@ -933,6 +948,8 @@ const exportToCSV = async () => {
       return
     }
     const headers = [
+      'Paid By',
+      'Team',
       'Time',
       'API Key Name',
       'Model',
@@ -955,6 +972,8 @@ const exportToCSV = async () => {
     const rows = allLogs.map((log) => {
       const tokenSpeed = calculateUsageTokenSpeed(log)
       return [
+        log.team_id ? 'Team' : 'Personal',
+        log.team_name || '',
         log.created_at,
         log.api_key?.name || '',
         log.model,
@@ -1000,6 +1019,8 @@ const DEFAULT_HIDDEN_COLUMNS = ['user_agent']
 const HIDDEN_COLUMNS_KEY = 'user-usage-hidden-columns'
 
 const allColumns = computed<Column[]>(() => [
+  ...(filters.value.view === 'team' ? [{ key: 'username', label: t('teams.reporting.member'), sortable: false }] : []),
+  { key: 'payer', label: t('teams.reporting.payer'), sortable: false },
   { key: 'api_key', label: t('usage.apiKeyFilter'), sortable: false },
   { key: 'model', label: t('usage.model'), sortable: true },
   { key: 'reasoning_effort', label: t('usage.reasoningEffort'), sortable: false },
@@ -1101,28 +1122,25 @@ const handleColumnClickOutside = (event: MouseEvent) => {
   }
 }
 
-const loadApiKeys = async () => {
-  const firstPage = await keysAPI.list(1, 100)
-  const keys = [...firstPage.items]
-  for (let page = 2; page <= firstPage.pages && keys.length > 0; page++) {
-    const response = await keysAPI.list(page, 100)
-    if (response.items.length === 0) break
-    keys.push(...response.items)
-  }
-  return keys
-}
-
+let optionsRequest = 0
 const loadFilterOptions = async () => {
+  const seq = ++optionsRequest
   try {
-    const [keys, availableGroups] = await Promise.all([
-      loadApiKeys(),
-      userGroupsAPI.getAvailable(),
+    const [options, all, availableGroups] = await Promise.all([
+      getUsageOptions(normalizedFilters.value), getUsageOptions(), userGroupsAPI.getAvailable(),
     ])
-    apiKeys.value = keys
+    if (seq !== optionsRequest) return
+    apiKeys.value = options.keys
+    usageMembers.value = options.members
+    usageTeams.value = all.teams
     groups.value = availableGroups
-  } catch (error) {
-    console.error('Failed to load usage filter options:', error)
-  }
+  } catch { appStore.showError(t('usage.failedToLoad')) }
+}
+const changeUsageScope = () => { errorFilter.value.api_key_id = null; void loadFilterOptions(); applyFilters() }
+const returnToMyUsage = () => {
+  filters.value = { ...filters.value, view: 'mine', user_id: undefined, api_key_id: undefined, team_id: undefined, payer: 'all' }
+  if (router && route) void router.replace({ query: { ...route.query, view: undefined, user_id: undefined, api_key_id: undefined, team_id: undefined, payer: 'all' } })
+  changeUsageScope()
 }
 
 const resetErrorRows = () => {
@@ -1139,6 +1157,7 @@ const loadErrors = async () => {
   errorLoading.value = true
   try {
     const resp = await usageAPI.listMyErrorRequests({
+      ...normalizedFilters.value,
       page: errorPage.value,
       page_size: errorPageSize.value,
       start_date: startDate.value,
@@ -1187,6 +1206,15 @@ onMounted(() => {
   loadSavedColumns()
   loadSavedErrColumns()
   document.addEventListener('click', handleColumnClickOutside)
+  if (route) {
+    if (['all', 'personal', 'team'].includes(String(route.query.payer))) filters.value.payer = route.query.payer as UsageQueryParams['payer']
+    for (const key of ['team_id', 'user_id'] as const) { const id = Number(route.query[key]); if (Number.isSafeInteger(id) && id > 0) filters.value[key] = id }
+    if (route.query.view === 'team' && filters.value.team_id) filters.value.view = 'team'
+    if (route.query.timezone === 'UTC') filters.value.timezone = 'UTC'
+    if (typeof route.query.start_date === 'string') startDate.value = route.query.start_date
+    if (typeof route.query.end_date === 'string') endDate.value = route.query.end_date
+  }
+  granularity.value = getGranularityForRange(startDate.value, endDate.value)
   void loadFilterOptions()
   if (route?.query.tab === 'keys') {
     const id = Number(route.query.api_key_id)

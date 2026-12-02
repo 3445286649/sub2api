@@ -116,7 +116,7 @@
       />
     </div>
 
-    <UserErrorDetailModal v-model:show="showDetail" :error-id="selectedId" />
+    <UserErrorDetailModal v-model:show="showDetail" :error-id="selectedId" :scope="scope" />
   </div>
 </template>
 
@@ -141,6 +141,7 @@ import type { UserErrorRequest } from '@/types'
 import type { Column } from '@/components/common/types'
 
 const props = defineProps<{
+  scope?: import('@/types').UsageQueryParams
   rows: UserErrorRequest[]
   total: number
   loading: boolean

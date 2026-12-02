@@ -123,6 +123,10 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 			if abortIfAPIKeyLookupClientGone(c, err) {
 				return
 			}
+			if strings.HasPrefix(apiKeyString, service.TeamKeyPrefix) {
+				abortTeamError(c, service.NormalizeTeamBillingError(err))
+				return
+			}
 			AbortWithError(c, 500, "INTERNAL_ERROR", "Failed to validate API key")
 			return
 		}
@@ -138,7 +142,11 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 			apiKey.Status != service.StatusAPIKeyExpired &&
 			apiKey.Status != service.StatusAPIKeyQuotaExhausted {
 			MarkIngressRejected(c, IngressRejectAPIKeyDisabled)
-			AbortWithError(c, 401, "API_KEY_DISABLED", "API key is disabled")
+			if apiKey.TeamID != nil {
+				abortTeamError(c, service.ErrTeamKeyDisabled)
+			} else {
+				AbortWithError(c, 401, "API_KEY_DISABLED", "API key is disabled")
+			}
 			return
 		}
 
@@ -242,20 +250,36 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 			// Key 状态检查
 			switch apiKey.Status {
 			case service.StatusAPIKeyQuotaExhausted:
-				abortWithAPIKeyQuotaError(c)
+				if apiKey.TeamID != nil {
+					abortTeamError(c, service.ErrAPIKeyQuotaExhausted)
+				} else {
+					abortWithAPIKeyQuotaError(c)
+				}
 				return
 			case service.StatusAPIKeyExpired:
-				AbortWithError(c, 403, "API_KEY_EXPIRED", "API key 已过期")
+				if apiKey.TeamID != nil {
+					abortTeamError(c, service.ErrAPIKeyExpired)
+				} else {
+					AbortWithError(c, 403, "API_KEY_EXPIRED", "API key 已过期")
+				}
 				return
 			}
 
 			// 运行时过期/配额检查（即使状态是 active，也要检查时间和用量）
 			if apiKey.IsExpired() {
-				AbortWithError(c, 403, "API_KEY_EXPIRED", "API key 已过期")
+				if apiKey.TeamID != nil {
+					abortTeamError(c, service.ErrAPIKeyExpired)
+				} else {
+					AbortWithError(c, 403, "API_KEY_EXPIRED", "API key 已过期")
+				}
 				return
 			}
 			if apiKey.IsQuotaExhausted() {
-				abortWithAPIKeyQuotaError(c)
+				if apiKey.TeamID != nil {
+					abortTeamError(c, service.ErrAPIKeyQuotaExhausted)
+				} else {
+					abortWithAPIKeyQuotaError(c)
+				}
 				return
 			}
 

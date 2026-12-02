@@ -133,7 +133,11 @@
             </span>
           </div>
 
-          <template v-for="item in personalNavItems" :key="item.path">
+          <section v-for="section in personalNavSections" :key="section.id" class="mb-3 last:mb-0" :aria-label="t(`nav.sections.${section.id}`)">
+            <div class="sidebar-section-title" :class="{ 'sidebar-section-title-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">
+              <span class="sidebar-section-title-text" :class="{ 'sidebar-section-title-text-collapsed': sidebarCollapsed }">{{ t(`nav.sections.${section.id}`) }}</span>
+            </div>
+          <template v-for="item in section.items" :key="item.path">
             <template v-if="item.children?.length">
               <button
                 type="button"
@@ -188,13 +192,18 @@
               </span>
             </router-link>
           </template>
+          </section>
         </div>
       </template>
 
       <!-- Regular User View -->
       <template v-else-if="!appStore.backendModeEnabled">
         <div class="sidebar-section">
-          <template v-for="item in userNavItems" :key="item.path">
+          <section v-for="section in userNavSections" :key="section.id" class="mb-3 last:mb-0" :aria-label="t(`nav.sections.${section.id}`)">
+            <div class="sidebar-section-title" :class="{ 'sidebar-section-title-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">
+              <span class="sidebar-section-title-text" :class="{ 'sidebar-section-title-text-collapsed': sidebarCollapsed }">{{ t(`nav.sections.${section.id}`) }}</span>
+            </div>
+          <template v-for="item in section.items" :key="item.path">
             <template v-if="item.children?.length">
               <button type="button" class="sidebar-link mb-1 w-full" :class="{ 'sidebar-link-active': isGroupActive(item) && !isGroupExpanded(item), 'sidebar-link-collapsed': sidebarCollapsed }" :title="sidebarCollapsed ? item.label : undefined" @click="handleGroupClick(item)">
                 <component :is="item.icon" class="h-5 w-5 flex-shrink-0" />
@@ -243,6 +252,7 @@
               </span>
             </router-link>
           </template>
+          </section>
         </div>
       </template>
     </nav>
@@ -289,6 +299,7 @@
 
 <script setup lang="ts">
 import { teamsAPI } from '@/api/teams'
+import { groupSelfNavItems } from '@/utils/sidebarSections'
 import { computed, h, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -887,12 +898,12 @@ function finalizeNav(items: NavItem[]): NavItem[] {
 // User navigation items (for regular users)
 const teamsEnabled = ref(false)
 watch(() => route.path, () => { void teamsAPI.enabled().then(value => { teamsEnabled.value = value }).catch(() => { teamsEnabled.value = false }) }, { immediate: true })
-const userNavItems = computed((): NavItem[] => finalizeNav(buildSelfNavItems(true)))
+const userNavSections = computed(() => groupSelfNavItems(finalizeNav(buildSelfNavItems(true))))
 
 // Personal navigation items (for admin's "My Account" section, without Dashboard).
 // Admins access 可用渠道 from this section just like regular users — there is no
 // separate admin entry, since the page is purely a user-facing view.
-const personalNavItems = computed((): NavItem[] => finalizeNav(buildSelfNavItems(false)))
+const personalNavSections = computed(() => groupSelfNavItems(finalizeNav(buildSelfNavItems(false))))
 
 // Custom menu items filtered by visibility
 const customMenuItemsForUser = computed(() => {

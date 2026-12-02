@@ -707,6 +707,9 @@ func (s *OpsService) ListUserErrorRequests(ctx context.Context, userID int64, fi
 	}
 	f := *filter // 拷贝快照，避免原地篡改调用方的 filter（slice 字段只读，浅拷贝足够）
 	filter = &f
+	if userID <= 0 && filter.TeamID == nil {
+		return nil, ErrTeamForbidden
+	}
 	uid := userID
 	filter.UserID = &uid
 	// APIKeyID 透传：保留 handler 传入的值。安全由 buildOpsErrorLogsWhere 的

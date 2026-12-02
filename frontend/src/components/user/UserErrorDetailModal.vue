@@ -81,6 +81,7 @@ import type { UserErrorRequestDetail } from '@/types'
 const props = defineProps<{
   show: boolean
   errorId: number | null
+  scope?: import('@/types').UsageQueryParams
 }>()
 
 const emit = defineEmits<{
@@ -113,7 +114,7 @@ async function fetchDetail(id: number) {
   loadError.value = false
   detail.value = null
   try {
-    const result = await getMyErrorDetail(id)
+    const result = await getMyErrorDetail(id, props.scope)
     if (version === requestVersion) detail.value = result
   } catch (e) {
     if (version !== requestVersion) return

@@ -270,14 +270,19 @@ type PlatformDashboardStats struct {
 
 // UsageLogFilters represents filters for usage log queries
 type UsageLogFilters struct {
-	TeamID       *int64
-	PersonalOnly bool
-	UserID       int64
-	APIKeyID     int64
-	AccountID    int64
-	GroupID      int64
-	RequestID    string
-	Model        string
+	OptionsSearch *string
+	RankingSort   string
+	Endpoint      string
+	EndpointType  string
+	Payer         string // all, personal, team; empty preserves legacy callers
+	TeamID        *int64
+	PersonalOnly  bool
+	UserID        int64
+	APIKeyID      int64
+	AccountID     int64
+	GroupID       int64
+	RequestID     string
+	Model         string
 	// ModelFilterSource controls how Model is matched. Empty preserves raw usage_logs.model semantics.
 	ModelFilterSource     string
 	RequestType           *int16
@@ -292,8 +297,14 @@ type UsageLogFilters struct {
 	ExactTotal bool
 }
 
+func ValidPayer(value string) bool {
+	return value == "all" || value == "personal" || value == "team"
+}
+
 // UsageStats represents usage statistics
 type UsageStats struct {
+	PersonalCost             float64        `json:"personal_cost"`
+	TeamCost                 float64        `json:"team_cost"`
 	TotalRequests            int64          `json:"total_requests"`
 	TotalInputTokens         int64          `json:"total_input_tokens"`
 	TotalOutputTokens        int64          `json:"total_output_tokens"`

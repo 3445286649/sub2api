@@ -624,6 +624,7 @@ type BatchUpdateRedeemCodesRequest struct {
 
 // UsageLog 是普通用户接口使用的 usage log DTO（不包含管理员字段）。
 type UsageLog struct {
+	TeamName  string                     `json:"team_name,omitempty"`
 	TeamID    *int64                     `json:"team_id,omitempty"`
 	ToolUsage *service.DeepSeekToolUsage `json:"tool_usage,omitempty"`
 	ID        int64                      `json:"id"`
@@ -758,6 +759,8 @@ type AdminUsageLog struct {
 }
 
 type UsageCleanupFilters struct {
+	Payer       string    `json:"payer,omitempty"`
+	TeamID      *int64    `json:"team_id,omitempty"`
 	StartTime   time.Time `json:"start_time"`
 	EndTime     time.Time `json:"end_time"`
 	UserID      *int64    `json:"user_id,omitempty"`

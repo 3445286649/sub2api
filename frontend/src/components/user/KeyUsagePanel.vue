@@ -81,7 +81,7 @@
               </tr></thead>
               <tbody class="divide-y divide-ku-border">
                 <tr v-for="item in result.items" :key="item.api_key_id" class="text-ku-text transition-colors hover:bg-ku-hover" data-testid="ku-row">
-                  <td class="max-w-48 px-4 py-3 lg:px-5 xl:max-w-64"><div class="flex min-w-0 items-center gap-2"><span class="truncate font-medium" :title="item.name">{{ item.name }}</span><KeyUsageDeletedTag v-if="item.deleted">{{ t('usage.errors.keyDeleted') }}</KeyUsageDeletedTag></div></td>
+                  <td class="max-w-48 px-4 py-3 lg:px-5 xl:max-w-64"><div class="flex min-w-0 items-center gap-2"><span class="truncate font-medium" :title="item.name">{{ item.name }}</span><span v-if="item.team_id" class="badge badge-gray" :title="item.team_name">{{ t('teams.reporting.teamName', { name: item.team_name || '#' + item.team_id }) }}</span><KeyUsageDeletedTag v-if="item.deleted">{{ t('usage.errors.keyDeleted') }}</KeyUsageDeletedTag></div></td>
                   <td class="px-4 py-3"><KeyUsageGroupPill v-if="item.group_name" class="max-w-[160px]" :name="item.group_name" :platform="item.group_platform" :title="t('usage.keySummary.currentGroupTitle', { name: item.group_name })" /><span v-else class="text-ku-text-3">—</span></td>
                   <td class="px-4 py-3 text-right tabular-nums">{{ item.requests.toLocaleString() }}</td>
                   <td class="px-4 py-3 text-right"><KeyUsageTokenBreakdown :totals="item" :text="formatCompactNumber(item.total_tokens)" /></td>
@@ -96,7 +96,7 @@
           <div v-for="item in result.items" :key="item.api_key_id" role="button" tabindex="0" class="flex min-h-[88px] w-full cursor-pointer items-center gap-2 rounded-xl border border-ku-border bg-ku-card p-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ku-primary/40" data-testid="ku-card" @click="showDetails(item)" @keydown.enter.prevent="showDetails(item)" @keydown.space.prevent="showDetails(item)">
             <div class="min-w-0 flex-1 space-y-1.5">
               <div class="flex items-center justify-between gap-2"><span class="min-w-0 truncate text-[15px] font-semibold text-ku-text" :title="item.name">{{ item.name }}</span><span class="shrink-0 text-[15px] font-semibold tabular-nums text-ku-text" :title="keyUsageMoneyTitle(item.actual_cost)">{{ formatKeyUsageMoney(item.actual_cost) }}</span></div>
-              <div class="flex min-w-0 items-center gap-2"><KeyUsageGroupPill v-if="item.group_name" :name="item.group_name" :platform="item.group_platform" :title="t('usage.keySummary.currentGroupTitle', { name: item.group_name })" /><KeyUsageDeletedTag v-if="item.deleted">{{ t('usage.errors.keyDeleted') }}</KeyUsageDeletedTag></div>
+              <div class="flex min-w-0 items-center gap-2"><KeyUsageGroupPill v-if="item.group_name" :name="item.group_name" :platform="item.group_platform" :title="t('usage.keySummary.currentGroupTitle', { name: item.group_name })" /><span v-if="item.team_id" class="badge badge-gray" :title="item.team_name">{{ t('teams.reporting.teamName', { name: item.team_name || '#' + item.team_id }) }}</span><KeyUsageDeletedTag v-if="item.deleted">{{ t('usage.errors.keyDeleted') }}</KeyUsageDeletedTag></div>
               <div class="flex flex-wrap items-center justify-between gap-x-2 text-xs text-ku-text-2"><span class="tabular-nums">{{ t('usage.keySummary.requestsUnit', { n: item.requests.toLocaleString() }) }} · <KeyUsageTokenBreakdown :totals="item" :text="t('usage.keySummary.tokenUnit', { n: formatCompactNumber(item.total_tokens) })" /></span><span class="shrink-0 tabular-nums" data-testid="ku-share">{{ formatKeyUsageShare(item.actual_cost, result.summary.actual_cost) }}</span></div>
               <div class="h-[3px] overflow-hidden rounded-full bg-ku-border" aria-hidden="true"><div class="h-full rounded-full bg-ku-primary" :style="{ width: keyUsageShareWidth(item.actual_cost, result.summary.actual_cost) }" /></div>
             </div>
@@ -145,7 +145,7 @@ import { formatKeyUsageMoney, formatKeyUsageShare, keyUsageMoneyTitle, keyUsageS
 import { formatKeyUsageRange, keyUsageCompareLabel, keyUsageGranularity, keyUsageRange, keyUsageTimezone, previousKeyUsageRange, type KeyUsagePeriod } from '@/utils/keyUsageRange'
 
 type SortBy = NonNullable<APIKeySummaryParams['sort_by']>
-const props = defineProps<{ groups: Group[]; initialKeyId?: number }>()
+const props = defineProps<{ groups: Group[]; initialKeyId?: number; payer?: 'all' | 'personal' | 'team'; teamId?: number }>()
 const emit = defineEmits<{ details: [params: APIKeyUsageDetailSelection] }>()
 const { t } = useI18n()
 const defaultPeriod: KeyUsagePeriod = '7d'
@@ -218,6 +218,7 @@ async function load() {
   error.value = ''
   try {
     const data = await usageAPI.getAPIKeySummary({
+        payer:props.payer,team_id:props.teamId,
       ...range.value, ...previousKeyUsageRange(appliedPeriod.value, range.value),
       granularity: keyUsageGranularity(range.value), timezone: keyUsageTimezone(),
       api_key_id: keyId.value, group_id: groupId.value ?? undefined, search: search.value.trim(), only_used: onlyUsed.value,
@@ -270,7 +271,7 @@ function applyDraft() {
   filterOpen.value = false
   if (!watchedChanged && searchChanged) apply()
 }
-watch([period, groupId, keyId, onlyUsed, sortBy], apply)
+watch([period, groupId, keyId, onlyUsed, sortBy, () => props.payer, () => props.teamId], apply)
 watch(() => props.initialKeyId, value => { keyId.value = value })
 onBeforeUnmount(() => controller?.abort())
 void load()

@@ -32,6 +32,11 @@ export interface TeamMember {
   quota_used?: number;
 }
 export interface TeamInvitation {
+  invitee_email?: string;
+  email_available?: boolean;
+  email_status?: string;
+  email_sent_at?: string;
+  email_last_attempt_at?: string;
   id: number;
   team_id: number;
   team_name?: string;
@@ -90,6 +95,10 @@ export interface TeamUsage {
   members: {
     user_id: number;
     username: string;
+    status?: string;
+    input_tokens?: number;
+    output_tokens?: number;
+    cache_tokens?: number;
     requests: number;
     actual_cost: number;
   }[];
@@ -135,8 +144,8 @@ export const teamsAPI = {
       )
     ).data;
   },
-  async usage(id: number) {
-    return (await apiClient.get<TeamUsage>(`/teams/${id}/usage/summary`)).data;
+  async usage(id: number, start_date?: string, end_date?: string) {
+    return (await apiClient.get<TeamUsage>(`/teams/${id}/usage/summary`, { params: { start_date, end_date } })).data;
   },
   async records(id: number, page = 1) {
     return (
@@ -145,6 +154,9 @@ export const teamsAPI = {
         { params: { page, page_size: 20 } },
       )
     ).data;
+  },
+  async sendInvitationEmail(teamId: number, invitationId: number) {
+    return (await apiClient.post(`/teams/${teamId}/invitations/${invitationId}/email`)).data;
   },
   async revealKey(teamId: number, keyId: number) {
     return (
@@ -164,6 +176,8 @@ export const teamsAPI = {
     return (
       await apiClient.get<{
         team_name: string;
+        team_id: number;
+        expires_at?: string;
         valid: boolean;
         invalid_reason?: string;
         already_member?: boolean;

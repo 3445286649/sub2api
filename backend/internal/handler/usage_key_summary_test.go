@@ -46,7 +46,7 @@ const summaryRange = "start_time=2026-10-18T15:42:00Z&end_time=2026-10-19T15:42:
 func TestAPIKeySummaryScopesToSessionAndKeepsExactTime(t *testing.T) {
 	repo := &keySummaryRepoStub{}
 	w := httptest.NewRecorder()
-	summaryRouter(repo, true).ServeHTTP(w, httptest.NewRequest("GET", "/summary?"+summaryRange+"&user_id=99&api_key_id=8&group_id=3&page=2&page_size=10&only_used=true&sort_by=total_tokens", nil))
+	summaryRouter(repo, true).ServeHTTP(w, httptest.NewRequest("GET", "/summary?"+summaryRange+"&user_id=42&api_key_id=8&group_id=3&page=2&page_size=10&only_used=true&sort_by=total_tokens", nil))
 	require.Equal(t, http.StatusOK, w.Code)
 	require.Equal(t, int64(42), repo.query.UserID)
 	require.Equal(t, int64(8), repo.query.APIKeyID)
@@ -73,6 +73,7 @@ func TestAPIKeySummaryRejectsUnauthenticatedAndInvalidInputs(t *testing.T) {
 		{summaryRange + "&sort_by=name%3BDROP", true, 400}, {summaryRange + "&sort_order=foo", true, 400},
 		{summaryRange + "&api_key_id=-1", true, 400}, {summaryRange + "&group_id=bad", true, 400},
 		{summaryRange + "&only_used=bad", true, 400},
+		{summaryRange + "&user_id=99", true, 403},
 	} {
 		t.Run(tc.query, func(t *testing.T) {
 			repo := &keySummaryRepoStub{}

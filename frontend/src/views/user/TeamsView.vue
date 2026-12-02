@@ -102,14 +102,9 @@
         <TeamUsagePanel
           v-else-if="tab === 'usage'"
           :usage="usage"
-          :records="records"
-          :total="recordsTotal"
-          :page="recordsPage"
-          :page-size="PAGE_SIZE"
-          :busy="busy"
+          :team-id="team.id"
+          :members="members"
           :manager="manager"
-          :member-names="memberNames"
-          @page="loadRecords"
         />
         <TeamWalletPanel
           v-else-if="tab === 'wallet' && manager"
@@ -127,6 +122,7 @@
         <TeamInvitationsPanel
           v-else-if="tab === 'invitations' && manager"
           :invitations="invitations"
+          :team-id="team.id"
           @create="openDialog('invite')"
           @revoke="(i) => openConfirm('revoke', i)"
         />
@@ -167,7 +163,7 @@
       @confirm="runConfirm"
       @cancel="confirm = null"
     />
-    <TeamSecretDialog :value="secret" :kind="secretKind" :persistent="secretPersistent" @close="secret = ''" />
+    <TeamSecretDialog :invitation="createdInvitation" :team-id="team?.id" :value="secret" :kind="secretKind" :persistent="secretPersistent" @close="secret = ''" />
     <TotpStepUpDialog :controller="stepUp" />
   </AppLayout>
 </template>
@@ -196,6 +192,7 @@ import type { TeamConfirmKind, TeamDialogKind, TeamTab } from '@/components/team
 import { useStepUp } from '@/composables/useStepUp'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
+import { extractI18nErrorMessage } from '@/utils/apiError'
 import { userGroupsAPI } from '@/api/groups'
 import {
   teamsAPI,
@@ -205,7 +202,6 @@ import {
   type TeamInvitation,
   type TeamLedger,
   type TeamUsage,
-  type TeamUsageRecord,
   type TeamRole,
 } from '@/api/teams'
 import type { Group } from '@/types'
@@ -231,9 +227,6 @@ const members = ref<TeamMember[]>([])
 const keys = ref<TeamKey[]>([])
 const usage = ref<TeamUsage | null>(null)
 const invitations = ref<TeamInvitation[]>([])
-const records = ref<TeamUsageRecord[]>([])
-const recordsPage = ref(1)
-const recordsTotal = ref(0)
 const ledger = ref<TeamLedger[]>([])
 const ledgerPage = ref(1)
 const ledgerTotal = ref(0)
@@ -246,6 +239,7 @@ const dialogError = ref('')
 const confirm = ref<TeamConfirmKind | null>(null)
 const confirmTarget = ref<TeamMember | TeamKey | TeamInvitation | null>(null)
 const secret = ref('')
+const createdInvitation = ref<TeamInvitation | null>(null)
 const secretKind = ref<TeamSecretKind>('key')
 const secretPersistent = ref(false)
 
@@ -277,7 +271,7 @@ const confirmMessage = computed(() => {
 })
 
 function message(err: unknown) {
-  return err instanceof Error ? err.message : (err as { message?: string })?.message || t('teams.loadFailed')
+  return extractI18nErrorMessage(err, t, 'teams.errors', t('teams.loadFailed'))
 }
 
 function initialTab(): TeamTab {
@@ -328,7 +322,6 @@ async function load() {
 
 async function loadTab(id: number, current = generation) {
   try {
-    if (tab.value === 'usage') await loadRecords(recordsPage.value || 1)
     if (tab.value === 'wallet' && manager.value) await loadLedger(ledgerPage.value || 1)
     if (tab.value === 'invitations' && manager.value) {
       const result = await teamsAPI.invitations(id)
@@ -343,25 +336,6 @@ function selectTab(value: TeamTab) {
   tab.value = value
   router.replace?.({ query: { ...route.query, tab: value === 'members' ? undefined : value } })
   if (team.value) void loadTab(team.value.id)
-}
-
-async function loadRecords(page: number) {
-  if (!team.value) return
-  const current = generation
-  const id = team.value.id
-  busy.value = true
-  try {
-    const result = await teamsAPI.records(id, page)
-    if (current === generation) {
-      records.value = result.items
-      recordsTotal.value = result.total
-      recordsPage.value = page
-    }
-  } catch (err) {
-    if (current === generation) app.showError(message(err))
-  } finally {
-    if (current === generation) busy.value = false
-  }
 }
 
 async function loadLedger(page: number) {
@@ -386,9 +360,10 @@ function openDialog(kind: TeamDialogKind, target: TeamMember | TeamKey | null = 
   dialogTarget.value = target
   dialogError.value = ''
   if (kind === 'key') {
-    userGroupsAPI
-      .getAvailable()
+    groups.value = []
+    userGroupsAPI.getAvailable()
       .then((items) => {
+        if (dialog.value !== 'key') return
         groups.value = items.filter((g) => g.subscription_type !== 'subscription')
       })
       .catch((err) => {
@@ -424,7 +399,7 @@ async function act(path: string) {
   }
 }
 
-type MutationResult = { id?: number; key?: string; token?: string; revealable?: boolean } | undefined
+type MutationResult = { id?: number; key?: string; token?: string; revealable?: boolean; invitation?: TeamInvitation } | undefined
 
 async function submit(form: TeamActionForm) {
   if (busy.value || !dialog.value) return
@@ -488,6 +463,7 @@ async function submit(form: TeamActionForm) {
     if (current !== generation) return
     dialog.value = null
     if (result?.key) showSecret(result.key, 'key', !!result.revealable)
+    if (result?.token) createdInvitation.value = result.invitation as TeamInvitation
     if (result?.token) showSecret(`${location.origin}/teams/invite/${encodeURIComponent(result.token)}`, 'invite', true)
     app.showSuccess(t('teams.operationSuccess'))
     if (kind === 'create' && result?.id) {
@@ -564,8 +540,6 @@ watch(
     confirm.value = null
     secret.value = ''
     busy.value = false
-    records.value = []
-    recordsPage.value = 1
     ledger.value = []
     ledgerPage.value = 1
     tab.value = initialTab()

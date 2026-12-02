@@ -10,6 +10,8 @@ import type { EndpointStat } from '@/types'
 // ==================== Types ====================
 
 export interface AdminUsageStatsResponse {
+ personal_cost?: number
+ team_cost?: number
   total_requests: number
   total_input_tokens: number
   total_output_tokens: number
@@ -39,6 +41,8 @@ export interface SimpleApiKey {
 }
 
 export interface UsageCleanupFilters {
+ payer?: string
+ team_id?: number
   start_time: string
   end_time: string
   user_id?: number
@@ -67,6 +71,8 @@ export interface UsageCleanupTask {
 }
 
 export interface CreateUsageCleanupTaskRequest {
+ payer?: 'all' | 'personal' | 'team'
+ team_id?: number
   start_date: string
   end_date: string
   user_id?: number

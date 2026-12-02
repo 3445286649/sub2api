@@ -1009,6 +1009,13 @@ func buildOpsErrorLogsWhere(filter *service.OpsErrorLogFilter) (string, []any) {
 		clauses = append(clauses, "EXISTS (SELECT 1 FROM users u WHERE u.id = e.user_id AND u.email ILIKE $"+n+")")
 	}
 
+	if filter.Payer != "" || filter.TeamID != nil {
+		payer, nextArgs := appendUsagePayerFilter("", args, UsageLogFilters{Payer: filter.Payer, TeamID: filter.TeamID}, "k.")
+		args = nextArgs
+		if payer != "" {
+			clauses = append(clauses, "EXISTS (SELECT 1 FROM api_keys k WHERE k.id=e.api_key_id"+payer+")")
+		}
+	}
 	if filter.UserID != nil && *filter.UserID > 0 {
 		args = append(args, *filter.UserID)
 		n := itoa(len(args))

@@ -13,6 +13,7 @@ import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import { getSetupStatus } from '@/api/setup'
 import { resolveCompletedSetupRedirectPath } from './setupRedirect'
 import { resolveRouteDocumentTitle } from './title'
+import { pendingTeamInvite, rememberTeamInvite, resolvePostAuthRedirect } from '@/utils/teamInviteResume'
 import { resolveRechargeStorefrontChannels } from '@/utils/rechargeStorefront'
 
 /**
@@ -952,8 +953,18 @@ router.beforeEach(async (to, _from, next) => {
     authInitialized = true
   }
 
-  // Set page title
   const appStore = useAppStore()
+  if (to.name === 'TeamInvite') rememberTeamInvite(to.path)
+
+  // Only replace default authentication landings; explicit OAuth/MCP destinations stay intact.
+  if (authStore.isAuthenticated && !(appStore.backendModeEnabled && !authStore.isAdmin) &&
+      ['/dashboard', '/admin/dashboard'].includes(to.path) &&
+      (!_from.name || ['/login', '/register', '/email-verify', '/auth/callback', '/auth/oauth/callback', '/auth/linuxdo/callback', '/auth/wechat/callback', '/auth/oidc/callback', '/auth/dingtalk/callback', '/auth/dingtalk/email-completion'].includes(_from.path))) {
+    const invite = pendingTeamInvite()
+    if (invite) { next(invite); return }
+  }
+
+  // Set page title
   const adminSettingsStore = useAdminSettingsStore()
   const customMenuItems = [
     ...(appStore.cachedPublicSettings?.custom_menu_items ?? []),
@@ -988,7 +999,7 @@ router.beforeEach(async (to, _from, next) => {
         return
       }
       // Admin users go to admin dashboard, regular users go to user dashboard
-      next(authStore.isAdmin ? '/admin/dashboard' : '/dashboard')
+      next(resolvePostAuthRedirect(to.query.redirect, authStore.isAdmin ? '/admin/dashboard' : '/dashboard'))
       return
     }
     // Model Plaza:公开路由但受「启用开关 + 可选强制登录」双重控制(后端同口径 fail-closed)

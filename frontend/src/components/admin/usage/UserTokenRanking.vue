@@ -82,6 +82,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { getUsageCharts } from '@/api/usageReporting'
 import { getUserBreakdown, type UserBreakdownParams } from '@/api/admin/dashboard'
 import { formatCompactNumber, formatCostFixed } from '@/utils/format'
 import type { UserBreakdownItem } from '@/types'
@@ -150,9 +151,9 @@ const load = async () => {
       limit: limit.value,
     }
     if (props.model) params.model = props.model
-    const res = await getUserBreakdown(params)
+    const res = props.filters.payer ? await getUsageCharts({ ...params, part: 'users' }) : await getUserBreakdown(params)
     if (seq !== reqSeq) return
-    items.value = res.users || []
+    items.value = [...(res.users || [])].sort((a, b) => Number(b[sortBy.value] || 0) - Number(a[sortBy.value] || 0)).slice(0, limit.value)
   } catch {
     if (seq !== reqSeq) return
     items.value = []

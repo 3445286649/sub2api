@@ -91,6 +91,7 @@ func RegisterTeamRoutes(
 	// Team invitations management
 	teams.GET("/:id/invitations", h.Team.ListTeamInvitations)
 	teams.POST("/:id/invitations", h.Team.CreateInvitation)
+	teams.POST("/:id/invitations/:invite_id/email", keyVerifyLimit, h.Team.SendInvitationEmail)
 	teams.DELETE("/:id/invitations/:invite_id", h.Team.RevokeInvitation)
 
 	// Team usage logs, summary & per-member breakdown

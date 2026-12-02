@@ -1,3 +1,4 @@
+import { rememberTeamInvite } from '@/utils/teamInviteResume'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 type NavigationGuard = (
@@ -140,6 +141,8 @@ describe('feature route guard', () => {
   })
 
   beforeEach(() => {
+    localStorage.clear()
+    appStore.backendModeEnabled = false
     authStore.isAuthenticated = true
     authStore.isAdmin = false
     authStore.isSimpleMode = false
@@ -237,4 +240,51 @@ describe('subscription route guard (opt-out flag)', () => {
 
     expect(next).toHaveBeenCalledWith('/admin/dashboard')
   })
+})
+
+describe('team invitation authentication guard', () => {
+  beforeAll(async () => { await import('@/router') })
+  beforeEach(() => {
+    localStorage.clear()
+    authStore.isAuthenticated = true
+    authStore.isAdmin = false
+    authStore.isSimpleMode = false
+    appStore.backendModeEnabled = false
+    appStore.publicSettingsLoaded = true
+    appStore.cachedPublicSettings = {}
+    appStore.fetchPublicSettings.mockReset()
+  })
+  it('resumes a stored invitation after a default login, register, verification, or OAuth landing', async () => {
+    const invite = '/teams/invite/tinv_' + 'a'.repeat(48)
+    rememberTeamInvite(invite)
+    for (const path of ['/login', '/register', '/email-verify', '/auth/oidc/callback']) {
+      const next = vi.fn()
+      await routerHarness.guard!({ path: '/dashboard', params: {}, query: {}, meta: { requiresAuth: true } }, { path, name: 'Auth' }, next)
+      expect(next).toHaveBeenCalledWith(invite)
+    }
+  })
+  it('preserves authenticated login redirects and rejects external destinations', async () => {
+    for (const [redirect, expected] of [['/settings/mcp?authorize=1', '/settings/mcp?authorize=1'], ['https://evil.example', '/dashboard']]) {
+      const next = vi.fn()
+      await routerHarness.guard!({ path: '/login', params: {}, query: { redirect }, meta: { requiresAuth: false } }, { path: '/home' }, next)
+      expect(next).toHaveBeenCalledWith(expected)
+    }
+  })
+  it('does not turn a normal dashboard visit or payment callback into an invitation redirect', async () => {
+    rememberTeamInvite('/teams/invite/tinv_' + 'a'.repeat(48))
+    appStore.publicSettingsLoaded = true
+    for (const path of ['/usage', '/auth/wechat/payment/callback']) {
+      const next = vi.fn()
+      await routerHarness.guard!({ path: '/dashboard', params: {}, query: {}, meta: { requiresAuth: true } }, { path, name: 'Existing' }, next)
+      expect(next).toHaveBeenCalledWith()
+    }
+  })
+  it('does not bypass backend-only mode with a stored invitation', async () => {
+    rememberTeamInvite('/teams/invite/tinv_' + 'a'.repeat(48))
+    appStore.backendModeEnabled = true
+    const next = vi.fn()
+    await routerHarness.guard!({ path: '/dashboard', params: {}, query: {}, meta: { requiresAuth: true } }, { path: '/login', name: 'Login' }, next)
+    expect(next).toHaveBeenCalledWith('/login')
+  })
+
 })

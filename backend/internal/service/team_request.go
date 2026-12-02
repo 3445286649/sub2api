@@ -95,7 +95,7 @@ func (r *TeamRequest) Reserve(ctx context.Context, amount float64) error {
 		amount = r.reserved
 	}
 	if err := r.repo.ReserveTeamRequest(ctx, r.id, amount); err != nil {
-		return err
+		return NormalizeTeamBillingError(err)
 	}
 	r.reserved = amount
 	return nil
@@ -107,7 +107,7 @@ func (s *APIKeyService) BeginTeamRequest(ctx context.Context, key *APIKey, readO
 	if !readOnly {
 		enabled, err := s.teamSettings.IsTeamsEnabled(ctx)
 		if err != nil {
-			return ctx, nil, err
+			return ctx, nil, NormalizeTeamBillingError(err)
 		}
 		if !enabled {
 			return ctx, nil, ErrTeamsDisabled
@@ -119,11 +119,11 @@ func (s *APIKeyService) BeginTeamRequest(ctx context.Context, key *APIKey, readO
 	}
 	id, err := generateTeamRandomHex(24)
 	if err != nil {
-		return ctx, nil, err
+		return ctx, nil, NormalizeTeamBillingError(err)
 	}
 	requestID, _ := ctx.Value(ctxkey.RequestID).(string)
 	if err = repo.BeginTeamRequest(ctx, *key.TeamID, key.UserID, key.ID, id, requestID, readOnly); err != nil {
-		return ctx, nil, err
+		return ctx, nil, NormalizeTeamBillingError(err)
 	}
 	r := &TeamRequest{refs: 1, id: id, repo: repo}
 	ctx = context.WithValue(ctx, teamScopeContextKey{}, true)
@@ -141,7 +141,7 @@ func (r *TeamRequest) ReserveAdditional(ctx context.Context, amount float64) err
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if err := r.repo.ReserveTeamRequest(ctx, r.id, r.reserved+amount); err != nil {
-		return err
+		return NormalizeTeamBillingError(err)
 	}
 	r.reserved += amount
 	return nil

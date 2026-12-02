@@ -377,7 +377,11 @@ func buildUsageCleanupWhere(filters service.UsageCleanupFilters) (string, []any)
 		conditions = append(conditions, fmt.Sprintf("billing_type = $%d", idx))
 		args = append(args, *filters.BillingType)
 	}
-	return strings.Join(conditions, " AND "), args
+	clause, nextArgs := appendUsagePayerFilter("", args, UsageLogFilters{Payer: filters.Payer, TeamID: filters.TeamID}, "")
+	if clause != "" {
+		conditions = append(conditions, strings.TrimPrefix(clause, " AND "))
+	}
+	return strings.Join(conditions, " AND "), nextArgs
 }
 
 func (r *usageCleanupRepository) createTaskWithEnt(ctx context.Context, task *service.UsageCleanupTask) error {

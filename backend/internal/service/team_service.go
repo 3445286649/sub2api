@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"math"
+	"net/mail"
 	"strings"
 	"time"
 
@@ -24,12 +25,13 @@ func teamInvalidInput(msg string) error {
 }
 
 type TeamService struct {
-	teamRepo       TeamRepository
-	billingCache   *BillingCacheService
-	authCache      APIKeyAuthCacheInvalidator
-	settingService *SettingService
-	hooks          TeamPlatformHooks
-	keyEncryptor   SecretEncryptor
+	teamRepo         TeamRepository
+	billingCache     *BillingCacheService
+	authCache        APIKeyAuthCacheInvalidator
+	settingService   *SettingService
+	hooks            TeamPlatformHooks
+	keyEncryptor     SecretEncryptor
+	invitationMailer *NotificationEmailService
 }
 
 func NewTeamService(
@@ -727,6 +729,12 @@ func (s *TeamService) CreateInvitation(
 	}
 
 	inviteeEmail := strings.TrimSpace(req.InviteeEmail)
+	if inviteeEmail != "" {
+		address, err := mail.ParseAddress(inviteeEmail)
+		if err != nil || address.Address != inviteeEmail {
+			return nil, teamInvalidInput("invalid invitee email")
+		}
+	}
 	var inviteeUserID *int64
 	if req.InviteeUserID != nil && *req.InviteeUserID > 0 {
 		v := *req.InviteeUserID
@@ -787,6 +795,15 @@ func (s *TeamService) CreateInvitation(
 		return nil, err
 	}
 
+	if inviteType == TeamInviteTypeDirect && s.keyEncryptor != nil {
+		if repo, ok := s.teamRepo.(TeamInvitationEmailRepository); ok {
+			encrypted, e := s.keyEncryptor.Encrypt(rawToken)
+			if e == nil {
+				e = repo.SaveInvitationToken(ctx, teamID, inv.ID, encrypted)
+			}
+			inv.EmailAvailable = e == nil
+		}
+	}
 	return &TeamInvitationCreated{
 		Invitation: inv,
 		Token:      rawToken,

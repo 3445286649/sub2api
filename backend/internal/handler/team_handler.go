@@ -818,7 +818,9 @@ func (h *TeamHandler) GetTeamUsage(c *gin.Context) {
 	}
 	out := make([]dto.UsageLog, 0, len(records))
 	for i := range records {
-		out = append(out, *dto.UsageLogFromService(&records[i]).Localized(c.GetHeader("Accept-Language")))
+		item := dto.UsageLogFromService(&records[i]).Localized(c.GetHeader("Accept-Language"))
+		redactTeamUsageAssociations(item)
+		out = append(out, *item)
 	}
 	response.Paginated(c, out, result.Total, page, pageSize)
 }

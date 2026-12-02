@@ -1095,6 +1095,8 @@ export async function getOpenAITokenStats(
 export type OpsErrorListView = 'errors' | 'excluded' | 'all'
 
 export type OpsErrorListQueryParams = {
+ payer?: string
+ team_id?: number
   page?: number
   page_size?: number
   time_range?: string

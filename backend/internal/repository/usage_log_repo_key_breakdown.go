@@ -29,7 +29,7 @@ func (r *usageLogRepository) GetUserAPIKeyBreakdown(ctx context.Context, q usage
 		COALESCE(SUM(ul.actual_cost),0) AS actual_cost,
 		COALESCE(SUM(ul.actual_cost) FILTER (WHERE ul.billing_type = 1),0) AS subscription_cost
 		FROM usage_logs ul JOIN owned_key k ON k.id = ul.api_key_id
-		WHERE ul.team_id IS NULL AND ul.user_id = $1 AND ul.created_at >= $3 AND ul.created_at < $4
+		WHERE ul.user_id = $1 AND ul.created_at >= $3 AND ul.created_at < $4
 		AND ($5::bigint = 0 OR ul.group_id = $5)
 		GROUP BY GROUPING SETS ((ul.group_id, ` + modelExpr + `), (ul.group_id), ())
 	), stats AS (

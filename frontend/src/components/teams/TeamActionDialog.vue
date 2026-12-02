@@ -1,6 +1,6 @@
 <template>
   <BaseDialog :show="kind !== null" :title="kind ? t(`teams.dialog.titles.${kind}`) : ''" @close="emit('close')">
-    <form id="team-action-form" class="space-y-4" @submit.prevent="submit">
+    <form id="team-action-form" class="min-w-0 space-y-5" @submit.prevent="submit">
       <div
         v-if="kind === 'dissolve' || kind === 'transfer'"
         class="flex gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
@@ -107,14 +107,99 @@
         </span>
       </div>
 
+        <fieldset v-if="kind === 'key'">
+          <legend class="input-label">{{ t('keys.providerLabel') }}</legend>
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <label
+              v-for="provider in providerOptions"
+              :key="provider.value"
+              class="relative min-w-0"
+              :class="provider.count === 0 ? 'cursor-not-allowed' : 'cursor-pointer'"
+            >
+              <input
+                type="radio"
+                name="team-key-provider"
+                :value="provider.value"
+                :checked="selectedProvider === provider.value"
+                :disabled="provider.count === 0"
+                class="peer sr-only"
+                @change="selectProvider(provider.value)"
+              />
+              <span
+                class="flex h-full flex-col items-center gap-2 rounded-xl border border-gray-200 bg-white px-2 py-3 text-center transition-colors peer-checked:border-primary-500 peer-checked:bg-primary-50/60 peer-checked:ring-1 peer-checked:ring-primary-500 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-500 peer-disabled:opacity-40 dark:border-dark-600 dark:bg-dark-800 dark:peer-checked:border-primary-500 dark:peer-checked:bg-primary-500/10"
+                :class="provider.count > 0 && 'hover:border-primary-300 dark:hover:border-primary-700'"
+              >
+                <span class="flex h-8 items-center justify-center gap-1.5" aria-hidden="true">
+                  <span
+                    v-for="platform in KEY_GROUP_PROVIDER_ICONS[provider.value]"
+                    :key="platform"
+                    class="flex h-8 w-8 items-center justify-center rounded-lg"
+                    :class="platformBadgeLightClass(platform)"
+                  >
+                    <PlatformIcon :platform="platform" size="lg" />
+                  </span>
+                </span>
+                <span class="text-sm font-semibold text-gray-800 dark:text-gray-100">{{ provider.label }}</span>
+              </span>
+              <span
+                v-if="selectedProvider === provider.value"
+                class="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary-500 text-white"
+                aria-hidden="true"
+              >
+                <Icon name="check" size="xs" :stroke-width="3" />
+              </span>
+            </label>
+          </div>
+          <p class="mt-2 text-xs leading-5 text-gray-500 dark:text-gray-400" aria-live="polite">
+            {{ groups.length === 0 ? t('common.noGroupsAvailable') : t(`keys.providerHints.${selectedProvider}`) }}
+          </p>
+        </fieldset>
+
       <div v-if="kind === 'key'">
         <label class="input-label" for="team-form-group">{{ t('teams.dialog.group') }}</label>
-        <select id="team-form-group" v-model.number="form.group_id" class="input" required>
-          <option :value="0" disabled>{{ t('teams.dialog.groupPlaceholder') }}</option>
-          <option v-for="group in groups" :key="group.id" :value="group.id">
-            {{ group.name }} · {{ t('teams.dialog.rate', { rate: group.rate_multiplier }) }}
-          </option>
-        </select>
+          <Select
+            :key="selectedProvider"
+            id="team-form-group"
+            :aria-label="t('keys.groupLabel')"
+            v-model="form.group_id"
+            :options="formGroupOptions"
+            :placeholder="t('keys.selectGroup')"
+            :empty-text="t('common.noGroupsAvailable')"
+            :searchable="true"
+            :search-placeholder="t('keys.searchGroup')"
+          >
+            <template #selected="{ option }">
+              <GroupBadge
+                v-if="option"
+                :name="(option as unknown as GroupOption).label"
+                :platform="(option as unknown as GroupOption).platform"
+                :subscription-type="(option as unknown as GroupOption).subscriptionType"
+                :rate-multiplier="(option as unknown as GroupOption).rate"
+                :user-rate-multiplier="(option as unknown as GroupOption).userRate"
+                :peak-rate-enabled="(option as unknown as GroupOption).peakRateEnabled"
+                :peak-start="(option as unknown as GroupOption).peakStart"
+                :peak-end="(option as unknown as GroupOption).peakEnd"
+                :peak-rate-multiplier="(option as unknown as GroupOption).peakRateMultiplier"
+              />
+              <span v-else class="text-gray-400">{{ t('keys.selectGroup') }}</span>
+            </template>
+            <template #option="{ option, selected }">
+              <GroupOptionItem
+                :name="(option as unknown as GroupOption).label"
+                :platform="(option as unknown as GroupOption).platform"
+                :subscription-type="(option as unknown as GroupOption).subscriptionType"
+                :rate-multiplier="(option as unknown as GroupOption).rate"
+                :user-rate-multiplier="(option as unknown as GroupOption).userRate"
+                :peak-rate-enabled="(option as unknown as GroupOption).peakRateEnabled"
+                :peak-start="(option as unknown as GroupOption).peakStart"
+                :peak-end="(option as unknown as GroupOption).peakEnd"
+                :peak-rate-multiplier="(option as unknown as GroupOption).peakRateMultiplier"
+                :description="(option as unknown as GroupOption).description"
+                :selected="selected"
+              />
+            </template>
+          </Select>
+
         <p class="input-hint">{{ t('teams.dialog.groupHint') }}</p>
       </div>
 
@@ -179,7 +264,7 @@
     <template #footer>
       <div class="flex justify-end gap-3">
         <button type="button" class="btn btn-secondary" :disabled="busy" @click="emit('close')">{{ t('teams.dialog.cancel') }}</button>
-        <button class="btn" :class="danger ? 'btn-danger' : 'btn-primary'" form="team-action-form" type="submit" :disabled="busy">
+        <button class="btn" :class="danger ? 'btn-danger' : 'btn-primary'" form="team-action-form" type="submit" :disabled="busy || (kind === 'key' && !formGroupOptions.some(group => group.value === form.group_id))">
           {{ busy ? t('teams.dialog.processing') : t('teams.dialog.confirmAction') }}
         </button>
       </div>
@@ -188,9 +273,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseDialog from '@/components/common/BaseDialog.vue'
+import Select from '@/components/common/Select.vue'
+import GroupBadge from '@/components/common/GroupBadge.vue'
+import GroupOptionItem from '@/components/common/GroupOptionItem.vue'
+import PlatformIcon from '@/components/common/PlatformIcon.vue'
+import { KEY_GROUP_PROVIDERS, KEY_GROUP_PROVIDER_ICONS, getKeyGroupProvider, type KeyGroupProvider } from '@/utils/keyGroupProviders'
+import { platformBadgeLightClass } from '@/utils/platformColors'
 import Toggle from '@/components/common/Toggle.vue'
 import Icon from '@/components/icons/Icon.vue'
 import type { Group } from '@/types'
@@ -272,6 +363,34 @@ watch(
   { immediate: true },
 )
 
+
+const selectedProvider = ref<KeyGroupProvider>('anthropic')
+const providerOptions = computed(() => KEY_GROUP_PROVIDERS.map(value => ({
+  value, label: t(`keys.providers.${value}`),
+  count: props.groups.filter(group => getKeyGroupProvider(group.platform) === value).length,
+})))
+const groupOptions = computed(() => props.groups.map(group => ({
+  value: group.id, label: group.name, description: group.description,
+  platform: group.platform, subscriptionType: group.subscription_type,
+  rate: group.rate_multiplier, userRate: null,
+  peakRateEnabled: group.peak_rate_enabled, peakStart: group.peak_start,
+  peakEnd: group.peak_end, peakRateMultiplier: group.peak_rate_multiplier,
+})))
+type GroupOption = typeof groupOptions.value[number]
+const formGroupOptions = computed(() => groupOptions.value.filter(group => getKeyGroupProvider(group.platform) === selectedProvider.value))
+function selectProvider(value: KeyGroupProvider) {
+  if (selectedProvider.value === value) return
+  selectedProvider.value = value
+  form.group_id = 0
+}
+watch([() => props.kind, providerOptions], ([kind, options], [previousKind]) => {
+  if (kind !== 'key') return
+  if (previousKind !== 'key' || !options.some(option => option.value === selectedProvider.value && option.count > 0)) {
+    selectProvider(options.find(option => option.count > 0)?.value ?? 'anthropic')
+  }
+  if (!formGroupOptions.value.some(group => group.value === form.group_id)) form.group_id = 0
+}, { immediate: true })
+
 const targetMember = computed(() => (props.target && 'role' in props.target ? props.target : null))
 const danger = computed(() => props.kind === 'dissolve' || props.kind === 'transfer')
 const assignableRoles: TeamRole[] = ['member', 'admin']
@@ -296,6 +415,7 @@ function setActive(active: boolean) {
   form.status = active ? 'active' : props.kind === 'member' ? 'suspended' : 'disabled'
 }
 function submit() {
+  if (props.kind === 'key' && !formGroupOptions.value.some(group => group.value === form.group_id)) return
   emit('submit', { ...form })
 }
 </script>

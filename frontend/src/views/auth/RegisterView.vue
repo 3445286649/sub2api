@@ -25,7 +25,7 @@
               {{ t('auth.registrationDisabled') }}
             </p>
             <!-- 注册关闭不该是死胡同：给一条明确的出路 -->
-            <router-link to="/login" class="cp-register-disabled-link mt-3 inline-flex">
+            <router-link :to="{ path: '/login', query: authContinuationQuery(router.currentRoute.value.query.redirect) }" class="cp-register-disabled-link mt-3 inline-flex">
               {{ t('auth.goToLogin') }}
               <Icon name="arrowRight" size="xs" />
             </router-link>
@@ -367,7 +367,7 @@
     <template #footer>
       <p class="cp-register-signin">
         {{ t('auth.alreadyHaveAccount') }}
-        <router-link to="/login">
+        <router-link :to="{ path: '/login', query: authContinuationQuery(router.currentRoute.value.query.redirect) }">
           {{ t('auth.signIn') }}
         </router-link>
       </p>
@@ -377,6 +377,7 @@
 </template>
 
 <script setup lang="ts">
+import { authContinuationQuery, resolvePostAuthRedirect } from '@/utils/teamInviteResume'
 import { computed, ref, reactive, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -1093,7 +1094,7 @@ async function handleRegister(): Promise<void> {
       )
 
       // Navigate to email verification page
-      await router.push('/email-verify')
+      await router.push({ path: '/email-verify', query: authContinuationQuery(router.currentRoute.value.query.redirect) })
       return
     }
 
@@ -1115,7 +1116,7 @@ async function handleRegister(): Promise<void> {
     appStore.showSuccess(t('auth.accountCreatedSuccess', { siteName: siteName.value }))
 
     // Redirect to dashboard
-    await router.push('/dashboard')
+    await router.push(resolvePostAuthRedirect(router.currentRoute.value.query.redirect))
   } catch (error: unknown) {
     // Handle registration error
     errorMessage.value = buildRegistrationErrorMessage(error, t('auth.registrationFailed'))

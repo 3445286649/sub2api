@@ -102,7 +102,8 @@ func ApplyLegacyRequestFields(requestType RequestType, fallbackStream bool, fall
 }
 
 type UsageLog struct {
-	TeamID *int64
+	TeamID   *int64
+	TeamName string
 
 	ID        int64
 	UserID    int64

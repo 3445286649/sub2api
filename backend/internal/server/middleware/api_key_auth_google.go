@@ -74,6 +74,10 @@ func APIKeyAuthWithSubscriptionGoogle(apiKeyService *service.APIKeyService, subs
 			if abortIfAPIKeyLookupClientGone(c, err) {
 				return
 			}
+			if strings.HasPrefix(apiKeyString, service.TeamKeyPrefix) {
+				abortTeamError(c, service.NormalizeTeamBillingError(err))
+				return
+			}
 			abortWithGoogleError(c, 500, "Failed to validate API key")
 			return
 		}
@@ -88,7 +92,11 @@ func APIKeyAuthWithSubscriptionGoogle(apiKeyService *service.APIKeyService, subs
 			apiKey.Status != service.StatusAPIKeyExpired &&
 			apiKey.Status != service.StatusAPIKeyQuotaExhausted {
 			MarkIngressRejected(c, IngressRejectAPIKeyDisabled)
-			abortWithGoogleError(c, 401, "API key is disabled")
+			if apiKey.TeamID != nil {
+				abortTeamError(c, service.ErrTeamKeyDisabled)
+			} else {
+				abortWithGoogleError(c, 401, "API key is disabled")
+			}
 			return
 		}
 
@@ -163,20 +171,36 @@ func APIKeyAuthWithSubscriptionGoogle(apiKeyService *service.APIKeyService, subs
 		// Key 状态检查（状态字段可能因后台异步刷新而滞后，故显式拦截）。
 		switch apiKey.Status {
 		case service.StatusAPIKeyQuotaExhausted:
-			abortWithGoogleError(c, 429, "API key 额度已用完")
+			if apiKey.TeamID != nil {
+				abortTeamError(c, service.ErrAPIKeyQuotaExhausted)
+			} else {
+				abortWithGoogleError(c, 429, "API key 额度已用完")
+			}
 			return
 		case service.StatusAPIKeyExpired:
-			abortWithGoogleError(c, 403, "API key 已过期")
+			if apiKey.TeamID != nil {
+				abortTeamError(c, service.ErrAPIKeyExpired)
+			} else {
+				abortWithGoogleError(c, 403, "API key 已过期")
+			}
 			return
 		}
 
 		// 运行时过期/配额检查（即使状态是 active，也要检查时间和用量，与主中间件一致）。
 		if apiKey.IsExpired() {
-			abortWithGoogleError(c, 403, "API key 已过期")
+			if apiKey.TeamID != nil {
+				abortTeamError(c, service.ErrAPIKeyExpired)
+			} else {
+				abortWithGoogleError(c, 403, "API key 已过期")
+			}
 			return
 		}
 		if apiKey.IsQuotaExhausted() {
-			abortWithGoogleError(c, 429, "API key 额度已用完")
+			if apiKey.TeamID != nil {
+				abortTeamError(c, service.ErrAPIKeyQuotaExhausted)
+			} else {
+				abortWithGoogleError(c, 429, "API key 额度已用完")
+			}
 			return
 		}
 

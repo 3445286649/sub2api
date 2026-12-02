@@ -49,6 +49,11 @@
           <span v-else class="text-sm text-gray-400 dark:text-gray-500">-</span>
         </template>
 
+        <template #cell-payer="{ row }">
+          <span class="badge max-w-[200px] truncate" :class="row.team_id ? 'badge-primary' : 'badge-gray'" :title="row.team_id ? t('teams.reporting.teamName', { name: row.team_name || '#' + row.team_id }) : t('teams.reporting.personal')">
+            {{ row.team_id ? t('teams.reporting.teamName', { name: row.team_name || '#' + row.team_id }) : t('teams.reporting.personal') }}
+          </span>
+        </template>
         <template #cell-api_key="{ row }">
           <span class="text-sm text-gray-900 dark:text-white">{{ row.api_key?.name || '-' }}</span>
         </template>
@@ -237,7 +242,7 @@
         <template #cell-cost="{ row }">
           <div class="text-sm">
             <div class="flex items-center gap-1.5">
-              <span class="font-medium text-green-600 dark:text-green-400">${{ row.actual_cost?.toFixed(6) || '0.000000' }}</span>
+              <span class="font-medium text-green-600 dark:text-green-400">{{ row.team_id ? formatTeamMoney(row.actual_cost) : '$' + (row.actual_cost?.toFixed(6) || '0.000000') }}</span>
               <span
                 v-if="row.long_context_billing_applied"
                 data-testid="long-context-billing-marker"
@@ -609,6 +614,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatTeamMoney } from '@/utils/teamMoney'
 import { computed, nextTick, ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'

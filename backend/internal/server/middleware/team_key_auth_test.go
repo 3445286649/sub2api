@@ -40,8 +40,8 @@ func TestTeamKeyAuthenticationRevocation(t *testing.T) {
 		{"inactive member", teamAuthRepository{teamStatus: "active", memberStatus: "disabled"}, 401},
 		{"dissolved team", teamAuthRepository{teamErr: fmt.Errorf("lookup: %w", service.ErrTeamNotFound)}, 401},
 		{"inactive team", teamAuthRepository{teamStatus: "disabled", memberStatus: "active"}, 401},
-		{"team database failure", teamAuthRepository{teamErr: errors.New("database unavailable")}, 500},
-		{"member database failure", teamAuthRepository{teamStatus: "active", memberErr: errors.New("database unavailable")}, 500},
+		{"team database failure", teamAuthRepository{teamErr: errors.New("database unavailable")}, 503},
+		{"member database failure", teamAuthRepository{teamStatus: "active", memberErr: errors.New("database unavailable")}, 503},
 	} {
 		for _, google := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s/google=%t", tc.name, google), func(t *testing.T) {
@@ -66,6 +66,10 @@ func TestTeamKeyAuthenticationRevocation(t *testing.T) {
 				r.ServeHTTP(w, req)
 				require.Equal(t, tc.want, w.Code)
 				require.False(t, called)
+				if tc.want == 503 {
+					require.Contains(t, w.Body.String(), "temporarily unavailable")
+					require.NotContains(t, w.Body.String(), "database unavailable")
+				}
 				if tc.want == 401 {
 					if google {
 						require.Contains(t, w.Body.String(), "UNAUTHENTICATED")

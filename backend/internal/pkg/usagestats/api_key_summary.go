@@ -4,6 +4,8 @@ import "time"
 
 // APIKeySummaryQuery is scoped to the authenticated user by the handler.
 type APIKeySummaryQuery struct {
+	Payer                     string
+	TeamID                    *int64
 	UserID, APIKeyID, GroupID int64
 	StartTime, EndTime        time.Time
 	Search, SortBy, SortOrder string
@@ -24,6 +26,8 @@ type APIKeyUsageTotals struct {
 }
 
 type APIKeyUsageSummaryItem struct {
+	TeamID   *int64 `json:"team_id,omitempty"`
+	TeamName string `json:"team_name,omitempty"`
 	APIKeyUsageTotals
 	APIKeyID      int64  `json:"api_key_id"`
 	Name          string `json:"name"`

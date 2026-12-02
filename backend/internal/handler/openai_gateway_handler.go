@@ -643,7 +643,7 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 	// 2. Re-check billing eligibility after wait
 	if err := h.billingCacheService.CheckBillingEligibility(c.Request.Context(), apiKey.User, apiKey, apiKey.Group, subscription, service.QuotaPlatform(c.Request.Context(), apiKey)); err != nil {
 		reqLog.Info("openai.billing_eligibility_check_failed", zap.Error(err))
-		status, code, message, retryAfter := billingErrorDetails(err)
+		status, code, message, retryAfter := billingErrorDetailsForRequest(c, err)
 		if retryAfter > 0 {
 			c.Header("Retry-After", strconv.Itoa(retryAfter))
 		}
@@ -655,7 +655,7 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 	inflightRelease, err := reserveInflightBalance(c, h.billingCacheService, h.gatewayService, apiKey, subscription, tokenInflightEstimate(reqModel, body))
 	if err != nil {
 		reqLog.Info("openai.inflight_reservation_rejected", zap.Error(err))
-		status, code, message, retryAfter := billingErrorDetails(err)
+		status, code, message, retryAfter := billingErrorDetailsForRequest(c, err)
 		if retryAfter > 0 {
 			c.Header("Retry-After", strconv.Itoa(retryAfter))
 		}
@@ -1329,7 +1329,7 @@ func (h *OpenAIGatewayHandler) Messages(c *gin.Context) {
 
 	if err := h.billingCacheService.CheckBillingEligibility(c.Request.Context(), apiKey.User, apiKey, apiKey.Group, subscription, service.QuotaPlatform(c.Request.Context(), apiKey)); err != nil {
 		reqLog.Info("openai_messages.billing_eligibility_check_failed", zap.Error(err))
-		status, code, message, retryAfter := billingErrorDetails(err)
+		status, code, message, retryAfter := billingErrorDetailsForRequest(c, err)
 		if retryAfter > 0 {
 			c.Header("Retry-After", strconv.Itoa(retryAfter))
 		}
@@ -1340,7 +1340,7 @@ func (h *OpenAIGatewayHandler) Messages(c *gin.Context) {
 	// 余额模式在途预留（与计费同口径估算；计费任务扣减余额缓存后才释放）。
 	inflightDone, inflightErr := reserveInflightBalance(c, h.billingCacheService, h.gatewayService, apiKey, subscription, tokenInflightEstimate(reqModel, body))
 	if inflightErr != nil {
-		status, code, message, retryAfter := billingErrorDetails(inflightErr)
+		status, code, message, retryAfter := billingErrorDetailsForRequest(c, inflightErr)
 		if retryAfter > 0 {
 			c.Header("Retry-After", strconv.Itoa(retryAfter))
 		}
@@ -3155,11 +3155,23 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 			BeforeRequest: func(turn int, payload []byte, originalModel string) error {
 				if apiKey.TeamID != nil {
 					fresh, err := h.apiKeyService.GetByKey(ctx, apiKey.Key)
-					if err != nil || fresh == nil || !fresh.IsActive() || fresh.IsExpired() || fresh.IsQuotaExhausted() {
-						return service.NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "team key is no longer available", err)
+					if err != nil {
+						return teamWSBillingError(c, err)
+					}
+					if fresh == nil {
+						return teamWSBillingError(c, service.ErrAPIKeyNotFound)
+					}
+					if fresh.IsExpired() || fresh.Status == service.StatusAPIKeyExpired {
+						return teamWSBillingError(c, service.ErrAPIKeyExpired)
+					}
+					if fresh.IsQuotaExhausted() || fresh.Status == service.StatusAPIKeyQuotaExhausted {
+						return teamWSBillingError(c, service.ErrAPIKeyQuotaExhausted)
+					}
+					if !fresh.IsActive() {
+						return teamWSBillingError(c, service.ErrTeamKeyDisabled)
 					}
 					if err = h.billingCacheService.CheckBillingEligibility(ctx, fresh.User, fresh, fresh.Group, nil, requestPlatform); err != nil {
-						return service.NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "team billing check failed", err)
+						return teamWSBillingError(c, err)
 					}
 					if turn > 1 {
 						model := strings.TrimSpace(originalModel)
@@ -3168,13 +3180,13 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 						}
 						estimate, priced := h.gatewayService.EstimateInflightReservation(ctx, fresh, tokenInflightEstimate(model, payload))
 						if !priced {
-							return service.NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "team request price unavailable", nil)
+							return teamWSBillingError(c, service.ErrTeamServiceUnavailable)
 						}
 						if err := service.TeamRequestFromContext(ctx).ReserveAdditional(ctx, estimate); err != nil {
-							return service.NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "team reservation rejected", err)
+							return teamWSBillingError(c, err)
 						}
 					} else if err := service.TeamRequestFromContext(ctx).Reserve(ctx, 0); err != nil {
-						return service.NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "team reservation rejected", err)
+						return teamWSBillingError(c, err)
 					}
 				}
 
@@ -4788,4 +4800,21 @@ func summarizeWSCloseErrorForLog(err error) (string, string) {
 		}
 	}
 	return closeStatus, closeReason
+}
+
+func teamWSBillingError(c *gin.Context, err error) error {
+	status, code, message, ok := service.TeamErrorDetails(service.NormalizeTeamBillingError(err), c.GetHeader("Accept-Language"))
+	if !ok {
+		status, code, message, _ = service.TeamErrorDetails(service.ErrTeamServiceUnavailable, c.GetHeader("Accept-Language"))
+	}
+	closeStatus := coderws.StatusPolicyViolation
+	if status >= 500 {
+		closeStatus = coderws.StatusInternalError
+	}
+	reason := code + ": " + message
+	// WebSocket close frames allow at most 123 UTF-8 bytes for the reason.
+	for len(reason) > 123 {
+		reason = string([]rune(reason)[:len([]rune(reason))-1])
+	}
+	return service.NewOpenAIWSClientCloseError(closeStatus, reason, err)
 }

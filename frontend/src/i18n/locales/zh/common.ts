@@ -168,6 +168,7 @@ export default {
 
   // Navigation
   nav: {
+    sections: { workspace: '工作台', tools: 'AI 工具', billing: '计费与额度', account: '账户与支持', more: '更多' },
     dashboard: '仪表盘',
     announcements: '公告',
     apiKeys: 'API 密钥',

@@ -36,7 +36,7 @@
               class="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
             >
               <Icon name="exclamationTriangle" size="sm" class="shrink-0" />
-              {{ t('teams.join.invalid') }}
+              {{ preview.invalid_reason === 'TEAM_INVITATION_WRONG_TARGET' ? t('teams.join.wrongTarget') : t('teams.join.invalid') }}
             </p>
             <p
               v-else-if="preview.already_member"
@@ -57,6 +57,9 @@
               </RouterLink>
             </template>
           </template>
+          <button v-if="preview?.invalid_reason === 'TEAM_INVITATION_WRONG_TARGET' && auth.isAuthenticated" class="btn btn-secondary w-full" :disabled="busy" @click="switchAccount">{{ t('teams.join.switchAccount') }}</button>
+          <RouterLink v-if="preview?.already_member && preview.team_id" :to="`/teams/${preview.team_id}`" class="btn btn-primary w-full" @click="clearPendingTeamInvite">{{ t('teams.join.openTeam') }}</RouterLink>
+          <button type="button" class="w-full text-center text-sm text-gray-500 hover:text-gray-700 dark:text-dark-400" :disabled="busy" @click="dismiss">{{ t('teams.join.dismiss') }}</button>
           <RouterLink
             v-if="auth.isAuthenticated"
             to="/teams"
@@ -79,6 +82,8 @@ import AppLayout from '@/components/layout/AppLayout.vue'
 import Icon from '@/components/icons/Icon.vue'
 import TeamAvatar from '@/components/teams/TeamAvatar.vue'
 import { useAuthStore } from '@/stores/auth'
+import { clearPendingTeamInvite, rememberTeamInvite } from '@/utils/teamInviteResume'
+import { extractApiErrorCode, extractI18nErrorMessage } from '@/utils/apiError'
 import { teamsAPI } from '@/api/teams'
 
 const route = useRoute()
@@ -92,16 +97,25 @@ const error = ref('')
 
 let revision = 0
 watch(
-  () => route.params.token,
-  async (token) => {
+  () => [route.params.token, auth.user?.id] as const,
+  async ([token]) => {
     const current = ++revision
     loading.value = true
     error.value = ''
+    preview.value = null
+    rememberTeamInvite(route.path)
     try {
       const result = await teamsAPI.preview(String(token))
-      if (current === revision) preview.value = result
+      if (current === revision) {
+        preview.value = result
+        if (result.already_member || (!result.valid && result.invalid_reason !== 'TEAM_INVITATION_WRONG_TARGET')) clearPendingTeamInvite()
+        else rememberTeamInvite(route.path, result.expires_at)
+      }
     } catch (err) {
-      if (current === revision) error.value = (err as { message?: string }).message || t('teams.join.readFailed')
+      if (current === revision) {
+        error.value = extractI18nErrorMessage(err, t, 'teams.errors', t('teams.join.readFailed'))
+        if (['TEAM_INVITATION_INVALID', 'TEAM_INVITATION_NOT_FOUND'].includes(extractApiErrorCode(err) || '')) clearPendingTeamInvite()
+      }
     } finally {
       if (current === revision) loading.value = false
     }
@@ -113,11 +127,25 @@ async function accept() {
   busy.value = true
   try {
     const member = await teamsAPI.accept(String(route.params.token))
+    clearPendingTeamInvite()
     await router.replace(`/teams/${member.team_id}`)
   } catch (err) {
-    error.value = (err as { message?: string }).message || t('teams.join.joinFailed')
+    error.value = extractI18nErrorMessage(err, t, 'teams.errors', t('teams.join.joinFailed'))
+    if (['TEAM_INVITATION_INVALID', 'TEAM_INVITATION_NOT_FOUND', 'TEAM_ALREADY_MEMBER'].includes(extractApiErrorCode(err) || '')) clearPendingTeamInvite()
   } finally {
     busy.value = false
   }
+}
+async function switchAccount() {
+  busy.value = true
+  try {
+    await auth.logout()
+    await router.push({ path: '/login', query: { redirect: route.path } })
+  } finally { busy.value = false }
+}
+
+async function dismiss() {
+  clearPendingTeamInvite()
+  await router.replace(auth.isAuthenticated ? '/teams' : '/home')
 }
 </script>
