@@ -3,6 +3,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, ref } from 'vue'
 
 import UsageView from '../UsageView.vue'
+import UsagePayerFilter from '@/components/admin/usage/UsagePayerFilter.vue'
+import Select from '@/components/common/Select.vue'
 
 const { list, exportList, getStats, getSnapshotV2, getById, getModelStats, listErrorLogs, routeQuery, aoaToSheet, sheetAddAoa, saveAs, xlsxWrite } = vi.hoisted(() => {
   vi.stubGlobal('localStorage', {
@@ -67,6 +69,7 @@ vi.mock('@/api/admin', () => ({
     users: {
       getById,
     },
+    groups: { list: vi.fn().mockResolvedValue({ items: [] }) },
   },
 }))
 
@@ -169,9 +172,9 @@ const GroupDistributionChartStub = {
   `,
 }
 
-const mountRouteFilteredUsageView = () => mount(UsageView, {
+const mountRouteFilteredUsageView = (realFilters = false) => mount(UsageView, {
   global: { stubs: {
-    AppLayout: AppLayoutStub, UsageStatsCards: true, UsageFilters: UsageFiltersStub,
+    AppLayout: AppLayoutStub, UsageStatsCards: true, UsageFilters: realFilters ? false : UsageFiltersStub,
     UsageTable: true, UsageExportProgress: true, UsageCleanupDialog: true,
     UserBalanceHistoryModal: true, Pagination: true, Select: true,
     DateRangePicker: true, Icon: true, TokenUsageTrend: true,
@@ -274,6 +277,47 @@ describe('admin UsageView route filters', () => {
 
     expect(list).toHaveBeenCalledWith(expect.objectContaining({ user_id: 42 }), expect.anything())
     expect(wrapper.find('[data-test="user-filter-label"]').text()).toBe('42')
+  })
+
+  it('applies payer and team selections through the real filter to every usage request', async () => {
+    const wrapper = mountRouteFilteredUsageView(true)
+    vi.advanceTimersByTime(120)
+    await flushPromises()
+    exportList.mockReset().mockResolvedValue({ items: [], total: 0, pages: 0 })
+
+    const assertScope = (scope: { payer?: string; team_id?: number }) => {
+      expect(list).toHaveBeenLastCalledWith(expect.objectContaining(scope), expect.anything())
+      expect(getStats).toHaveBeenLastCalledWith(expect.objectContaining(scope))
+      expect(getModelStats).toHaveBeenLastCalledWith(expect.objectContaining(scope))
+      expect(getSnapshotV2).toHaveBeenLastCalledWith(expect.objectContaining(scope))
+      expect((wrapper.vm as any).breakdownFilters).toMatchObject(
+        Object.fromEntries(Object.entries(scope).filter(([, value]) => value != null))
+      )
+    }
+    const payerFilter = wrapper.findComponent(UsagePayerFilter)
+    payerFilter.findAllComponents(Select)[0].vm.$emit('update:modelValue', 'team')
+    await flushPromises()
+    assertScope({ payer: 'team', team_id: undefined })
+
+    payerFilter.findAllComponents(Select)[1].vm.$emit('update:modelValue', 7)
+    await flushPromises()
+    assertScope({ payer: 'team', team_id: 7 })
+    await (wrapper.vm as any).exportToExcel()
+    expect(exportList).toHaveBeenLastCalledWith(
+      expect.objectContaining({ payer: 'team', team_id: 7 }), expect.anything()
+    )
+
+    payerFilter.findAllComponents(Select)[0].vm.$emit('update:modelValue', 'personal')
+    await flushPromises()
+    assertScope({ payer: 'personal', team_id: undefined })
+    expect(payerFilter.findAllComponents(Select)).toHaveLength(1)
+
+    ;(wrapper.vm as any).resetFilters()
+    await flushPromises()
+    expect(list.mock.lastCall?.[0].team_id).toBeUndefined()
+    expect(getStats.mock.lastCall?.[0].team_id).toBeUndefined()
+    expect((wrapper.vm as any).breakdownFilters.payer).toBe('all')
+    wrapper.unmount()
   })
 })
 

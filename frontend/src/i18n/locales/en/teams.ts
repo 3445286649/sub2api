@@ -29,6 +29,7 @@ export default {
   },
   email: { send: 'Send by email', sending: 'Sending…', sent: 'Sent', failed: 'Delivery could not be confirmed. Retry later or copy the link.', unavailable: 'Email unavailable for this invitation', retry: 'Send again', delivery: 'Email delivery', cooldown: 'Please retry later' },
   reporting: {
+    dissolved: 'Dissolved',
     periodSummary: 'Selected period', teamPayer: 'Paid by teams', utcRange: 'UTC calendar days',
     payer: 'Paid by', team: 'Team', all: 'All usage', personal: 'Personal', teamName: 'Team · {name}', allTeams: 'All teams',
     scope: 'Viewing team member usage', myScope: 'Back to my usage', member: 'Member', allMembers: 'All members', details: 'View usage records',

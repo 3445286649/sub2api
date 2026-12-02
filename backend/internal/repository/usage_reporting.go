@@ -57,14 +57,23 @@ func (r *usageLogRepository) UsageOptions(ctx context.Context, f UsageLogFilters
 	if f.TeamID != nil {
 		teamID = *f.TeamID
 	}
-	tr, e := r.sql.QueryContext(ctx, `SELECT t.id,t.name FROM teams t WHERE ($1::bigint=0 OR EXISTS(SELECT 1 FROM api_keys k WHERE k.team_id=t.id AND k.user_id=$1) OR EXISTS(SELECT 1 FROM team_members m WHERE m.team_id=t.id AND m.user_id=$1 AND m.deleted_at IS NULL)) AND ($2::bigint=0 OR t.id=$2) ORDER BY t.id DESC`, f.UserID, teamID)
+	// Keep former teams only when this user has actual usage to inspect. An old
+	// key alone must not expose a team name or imply a current membership.
+	tr, e := r.sql.QueryContext(ctx, `SELECT t.id,t.name,
+ CASE WHEN t.deleted_at IS NOT NULL THEN 'dissolved'
+      WHEN $1::bigint>0 AND m.id IS NULL THEN 'former' ELSE '' END
+ FROM teams t LEFT JOIN team_members m ON m.team_id=t.id AND m.user_id=$1
+   AND m.status='active' AND m.deleted_at IS NULL
+ WHERE ($1::bigint=0 OR (t.deleted_at IS NULL AND m.id IS NOT NULL)
+   OR t.id IN (SELECT ul.team_id FROM usage_logs ul WHERE ul.user_id=$1 AND ul.team_id IS NOT NULL))
+ AND ($2::bigint=0 OR t.id=$2) ORDER BY t.id DESC`, f.UserID, teamID)
 	if e != nil {
 		return nil, e
 	}
 	defer tr.Close()
 	for tr.Next() {
 		var t service.UsageChoice
-		if e = tr.Scan(&t.ID, &t.Name); e != nil {
+		if e = tr.Scan(&t.ID, &t.Name, &t.HistoryStatus); e != nil {
 			return nil, e
 		}
 		result.Teams = append(result.Teams, t)

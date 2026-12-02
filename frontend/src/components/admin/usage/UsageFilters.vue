@@ -202,7 +202,7 @@
 <script setup lang="ts">
 import UsagePayerFilter from './UsagePayerFilter.vue'
 import { getUsageOptions, type UsageChoice } from '@/api/usageReporting'
-import { ref, onMounted, onUnmounted, toRef, watch, computed } from 'vue'
+import { ref, onMounted, onUnmounted, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
 import Select, { type SelectOption } from '@/components/common/Select.vue'
@@ -246,7 +246,10 @@ const payerTeams = ref<UsageChoice[]>([])
 watch(() => props.modelValue.user_id, async () => {
  try { payerTeams.value = (await getUsageOptions({ user_id: props.modelValue.user_id }, true)).teams } catch { payerTeams.value = [] }
 }, { immediate: true })
-const filters = toRef(props, 'modelValue')
+const filters = computed({
+  get: () => props.modelValue,
+  set: (value: ModelValue) => emit('update:modelValue', value),
+})
 
 const userSearchRef = ref<HTMLElement | null>(null)
 const apiKeySearchRef = ref<HTMLElement | null>(null)

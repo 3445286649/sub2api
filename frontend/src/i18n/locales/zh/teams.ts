@@ -29,6 +29,7 @@ export default {
   },
   email: { send: '发送到邮箱', sending: '发送中…', sent: '已发送', failed: '未能确认发送成功，请稍后重试或复制链接。', unavailable: '此邀请无法发送邮件', retry: '重新发送', delivery: '邮件发送', cooldown: '请稍后重试' },
   reporting: {
+    dissolved: '已解散',
     periodSummary: '所选时段概览', teamPayer: '团队支付', utcRange: '按 UTC 自然日统计',
     payer: '消费归属', team: '团队', all: '全部消费', personal: '个人消费', teamName: '团队 · {name}', allTeams: '全部团队',
     scope: '当前正在查看团队成员记录', myScope: '返回我的记录', member: '成员', allMembers: '全部成员', details: '查看使用记录',

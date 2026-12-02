@@ -3,6 +3,10 @@ import { mount, flushPromises } from '@vue/test-utils'
 
 import UsageFilters from '../UsageFilters.vue'
 
+vi.mock('@/api/usageReporting', () => ({
+  getUsageOptions: vi.fn().mockResolvedValue({ keys: [], teams: [], members: [] }),
+}))
+
 // --- i18n messages (only what UsageFilters needs) ---
 const messages: Record<string, string> = {
   'admin.usage.userDeletedBadge': 'deleted',

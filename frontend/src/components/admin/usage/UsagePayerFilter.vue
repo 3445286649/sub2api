@@ -14,11 +14,17 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Select from '@/components/common/Select.vue'
 import type { UsageQueryParams } from '@/types'
-const props = defineProps<{ modelValue: UsageQueryParams; teams: { id: number; name: string }[] }>()
+import type { UsageChoice } from '@/api/usageReporting'
+const props = defineProps<{ modelValue: UsageQueryParams; teams: UsageChoice[] }>()
 const emit = defineEmits<{ 'update:modelValue': [UsageQueryParams]; change: [] }>()
 const { t } = useI18n()
 const payerOptions = computed(() => ['all', 'personal', 'team'].map(value => ({ value, label: t(`teams.reporting.${value === 'team' ? 'teamPayer' : value}`) })))
-const teamOptions = computed(() => [{ value: null as number | null, label: t('teams.reporting.allTeams') }, ...props.teams.map(v => ({ value: v.id, label: v.name || `#${v.id}` }))])
+const teamOptions = computed(() => [{ value: null as number | null, label: t('teams.reporting.allTeams') }, ...props.teams.map(team => {
+  const name = team.name || `#${team.id}`
+  const status = team.history_status === 'dissolved' ? t('teams.reporting.dissolved')
+    : team.history_status === 'former' ? t('teams.reporting.departed') : ''
+  return { value: team.id, label: status ? `${name} · ${status}` : name }
+})])
 function changePayer(value: unknown) {
   emit('update:modelValue', { ...props.modelValue, payer: value as UsageQueryParams['payer'], team_id: undefined, api_key_id: undefined, view: 'mine', user_id: props.modelValue.view === 'team' ? undefined : props.modelValue.user_id })
   emit('change')

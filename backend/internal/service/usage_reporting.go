@@ -6,11 +6,12 @@ import (
 )
 
 type UsageChoice struct {
-	ID       int64  `json:"id"`
-	Name     string `json:"name"`
-	TeamID   *int64 `json:"team_id,omitempty"`
-	TeamName string `json:"team_name,omitempty"`
-	UserID   int64  `json:"user_id,omitempty"`
+	ID            int64  `json:"id"`
+	Name          string `json:"name"`
+	TeamID        *int64 `json:"team_id,omitempty"`
+	TeamName      string `json:"team_name,omitempty"`
+	UserID        int64  `json:"user_id,omitempty"`
+	HistoryStatus string `json:"history_status,omitempty"`
 }
 type UsageOptions struct {
 	Keys    []UsageChoice `json:"keys"`
