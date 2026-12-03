@@ -109,7 +109,7 @@ func TestOpenAIWSHTTPBridgeRejectsUnmappedImageModelBeforeUpstream(t *testing.T)
 	ginCtx.Request = httptest.NewRequest(http.MethodGet, "/v1/responses", nil)
 	payload := []byte(`{"type":"response.create","model":"gpt-5.1","tools":[{"type":"image_generation"}],"input":"draw"}`)
 
-	_, err := svc.proxyOpenAIWSHTTPBridgeTurn(context.Background(), ginCtx, &account, "sk-test", payload, len(payload), "gpt-5.1", "", "", "", "", 1, func([]byte) error { return nil })
+	_, err := svc.proxyOpenAIWSHTTPBridgeTurn(context.Background(), ginCtx, &account, "sk-test", payload, len(payload), "gpt-5.1", "", "", "", "", 1, nil, func([]byte) error { return nil })
 	require.ErrorContains(t, err, "image model is not available")
 	require.Nil(t, upstream.lastReq)
 }
