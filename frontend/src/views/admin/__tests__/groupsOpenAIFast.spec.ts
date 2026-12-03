@@ -21,14 +21,14 @@ describe("groupsOpenAIFast", () => {
     expect(normalizeGroupOpenAIFast("openai", false)).toBe(false);
   });
 
-  it("provides localized Ultra Fast switch labels naming the supported models", () => {
+  it("provides localized Ultra Fast eligibility and billing guidance", () => {
     for (const locale of [zh, en]) {
       expect(locale.groups.openaiFast).toMatchObject({
         ultrafast: expect.stringContaining("Ultrafast"),
-        ultrafastHint: expect.stringContaining("GPT-6.2 Sol / Astra"),
+        ultrafastHint: expect.stringContaining("Pro 200"),
       });
-      expect(locale.groups.openaiFast.ultrafastHint).toContain("GPT-6 Astra");
-      expect(locale.groups.openaiFast.ultrafastHint).toContain("GPT-6.1 Sol");
+      expect(locale.groups.openaiFast.ultrafastHint).toContain("Pro 500");
+      expect(locale.groups.openaiFast.ultrafastHint).toContain("Astra");
     }
     expect(zh.groups.openaiFast.ultrafastHint).toContain("留空固定 6 倍");
     expect(en.groups.openaiFast.ultrafastHint).toContain("a fixed 6x Standard rate");

@@ -13,6 +13,7 @@ import {
   type ReleaseInfo
 } from '@/api/admin/system'
 import { getPublicSettings as fetchPublicSettingsAPI } from '@/api/auth'
+import { teamsAPI } from '@/api/teams'
 
 /**
  * 后端在站点副标题未配置时会返回这个历史默认值。
@@ -28,6 +29,19 @@ export const useAppStore = defineStore('app', () => {
   const sidebarScrollTop = ref<number>(0)
   const loading = ref<boolean>(false)
   const toasts = ref<Toast[]>([])
+  const teamsEnabled = ref(false)
+  let teamsFeatureRequest: Promise<void> | null = null
+
+  function refreshTeamsFeature(): Promise<void> {
+    if (teamsFeatureRequest) return teamsFeatureRequest
+    teamsFeatureRequest = teamsAPI.enabled()
+      .then(enabled => { teamsEnabled.value = enabled })
+      .catch(() => {
+        // A failed refresh does not mean the feature was disabled.
+      })
+      .finally(() => { teamsFeatureRequest = null })
+    return teamsFeatureRequest
+  }
 
   // Public settings cache state
   const publicSettingsLoaded = ref<boolean>(false)
@@ -475,6 +489,8 @@ export const useAppStore = defineStore('app', () => {
     sidebarCollapsed,
     mobileOpen,
     sidebarScrollTop,
+    teamsEnabled,
+    refreshTeamsFeature,
     loading,
     toasts,
 

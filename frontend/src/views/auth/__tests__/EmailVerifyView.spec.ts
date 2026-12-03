@@ -49,7 +49,7 @@ const {
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({
-    push: pushMock,
+    currentRoute: { value: { query: {} } }, push: pushMock,
   }),
 }))
 

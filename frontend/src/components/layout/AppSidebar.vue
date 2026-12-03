@@ -298,7 +298,6 @@
 </template>
 
 <script setup lang="ts">
-import { teamsAPI } from '@/api/teams'
 import { groupSelfNavItems } from '@/utils/sidebarSections'
 import { computed, h, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -896,8 +895,8 @@ function finalizeNav(items: NavItem[]): NavItem[] {
 }
 
 // User navigation items (for regular users)
-const teamsEnabled = ref(false)
-watch(() => route.path, () => { void teamsAPI.enabled().then(value => { teamsEnabled.value = value }).catch(() => { teamsEnabled.value = false }) }, { immediate: true })
+const teamsEnabled = computed(() => appStore.teamsEnabled)
+watch(() => route.path, () => { void appStore.refreshTeamsFeature() }, { immediate: true })
 const userNavSections = computed(() => groupSelfNavItems(finalizeNav(buildSelfNavItems(true))))
 
 // Personal navigation items (for admin's "My Account" section, without Dashboard).

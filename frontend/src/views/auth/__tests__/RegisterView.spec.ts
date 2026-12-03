@@ -41,7 +41,7 @@ const publicSettings = {
 }
 
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: pushMock }),
+  useRouter: () => ({ currentRoute: { value: { query: {} } }, push: pushMock }),
   useRoute: () => ({ query: {} })
 }))
 
@@ -204,7 +204,7 @@ describe('RegisterView', () => {
       email: 'user@example.com',
       password: 'secret-123'
     })
-    expect(pushMock).toHaveBeenCalledWith('/email-verify')
+    expect(pushMock).toHaveBeenCalledWith({ path: '/email-verify', query: {} })
     expect(registerMock).not.toHaveBeenCalled()
   })
 
