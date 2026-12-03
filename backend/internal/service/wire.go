@@ -1128,6 +1128,7 @@ var ProviderSet = wire.NewSet(
 	NewChannelMonitorQuotaFetcher,
 	ProvideChannelMonitorV2Service,
 	ProvideChannelMonitorV2Aggregator,
+	ProvideVendorStatusService,
 	NewChannelMonitorRequestTemplateService,
 	ProvideUserPlatformQuotaUsageFlusher,
 	NewUsageBillingLaneCombiner,
@@ -1259,4 +1260,25 @@ func ProvideVedioService(store VedioTaskStore, accounts AccountRepository, billi
 	s := NewVedioService(store, accounts, billing, usage, resolver, gateway, auth, storage)
 	s.Start()
 	return s
+}
+
+type redisVendorStatusCache struct {
+	client *redis.Client
+}
+
+func (c *redisVendorStatusCache) Get(ctx context.Context, key string) ([]byte, error) {
+	return c.client.Get(ctx, key).Bytes()
+}
+
+func (c *redisVendorStatusCache) Set(ctx context.Context, key string, value []byte, ttl time.Duration) error {
+	return c.client.Set(ctx, key, value, ttl).Err()
+}
+
+// ProvideVendorStatusService constructs VendorStatusService with an optional Redis shared cache.
+func ProvideVendorStatusService(rdb *redis.Client) *VendorStatusService {
+	var cache VendorStatusSnapshotCache
+	if rdb != nil {
+		cache = &redisVendorStatusCache{client: rdb}
+	}
+	return NewVendorStatusService(cache)
 }

@@ -69,6 +69,7 @@ type Handlers struct {
 	Invoice          *InvoiceHandler
 	ChannelMonitor   *ChannelMonitorUserHandler
 	ChannelMonitorV2 *ChannelMonitorV2Handler
+	VendorStatus     *VendorStatusHandler
 	Admin            *AdminHandlers
 	Gateway          *GatewayHandler
 	OpenAIGateway    *OpenAIGatewayHandler

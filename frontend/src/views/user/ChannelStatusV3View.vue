@@ -7,7 +7,19 @@
             <h1 class="text-xl font-semibold text-gray-900 dark:text-white">{{ t('nav.channelStatus') }}</h1>
             <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ lastRefreshedAt ? t('channelMonitorV2.v3.lastRefreshed', { time: updatedTime }) : t('common.loading') }}</p>
           </div>
-          <button type="button" class="btn btn-secondary btn-icon" :title="t('common.refresh')" :aria-label="t('common.refresh')" :disabled="refreshing" @click="reload(false)"><Icon name="refresh" size="sm" :class="{ 'animate-spin': refreshing }" /></button>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              class="btn btn-primary btn-sm h-8 gap-1.5"
+              :title="t('vendorStatus.buttonTitle')"
+              data-testid="vendor-status-entry"
+              @click="showVendorStatus = true"
+            >
+              <Icon name="globe" size="sm" />
+              <span>{{ t('vendorStatus.buttonLabel') }}</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-icon" :title="t('common.refresh')" :aria-label="t('common.refresh')" :disabled="refreshing" @click="reload(false)"><Icon name="refresh" size="sm" :class="{ 'animate-spin': refreshing }" /></button>
+          </div>
         </div>
         <div class="mt-4 flex flex-wrap items-center gap-2" role="group" :aria-label="t('channelMonitorV2.timeRange')">
           <button v-for="option in ranges" :key="option" type="button" class="tab !px-3 !py-1.5" :class="{ 'tab-active': range === option }" :aria-pressed="range === option" @click="range = option">{{ t(`channelMonitorV2.ranges.${option}`) }}</button>
@@ -19,6 +31,8 @@
         <div v-for="n in 6" :key="n" class="h-72 animate-pulse rounded-lg bg-gray-100 dark:bg-dark-800" />
       </div>
       <MonitorCardGrid v-else-if="matrix" :rows="cardRows" :coverage="matrix.coverage" :rates="rates" :completed-window="true" />
+
+      <VendorStatusDrawer :open="showVendorStatus" @close="showVendorStatus = false" />
     </div>
   </AppLayout>
 </template>
@@ -29,6 +43,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import Icon from '@/components/icons/Icon.vue'
+import VendorStatusDrawer from '@/components/user/monitor/VendorStatusDrawer.vue'
 import MonitorCardGrid from '@/features/channel-monitor-v3/MonitorCardGrid.vue'
 import { createMonitorPageCache } from '@/features/channel-monitor-v2/monitorPageCache'
 import * as api from '@/api/channelMonitorV2'
@@ -49,6 +64,7 @@ const matrix = ref<MonitorMatrixResponse | null>(null)
 const rates = ref<Record<number, number>>({})
 const refreshing = ref(false)
 const failed = ref(false)
+const showVendorStatus = ref(false)
 const cardConfigs = ref<V3CardConfig[]>([])
 const cardRows = computed<V3CardRow[]>(() => cardConfigs.value.map(card => {
   const matches = matrix.value?.items.filter(row => row.group_id === card.v3_group_id) || []

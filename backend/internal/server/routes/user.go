@@ -210,6 +210,11 @@ func RegisterUserRoutes(
 			monitors.GET("/:id/status", h.ChannelMonitor.GetStatus)
 		}
 
+		// 模型厂商官方状态快照（用户只读，?refresh=1 带 30 秒冷却）
+		if h.VendorStatus != nil {
+			authenticated.GET("/vendor-status", h.VendorStatus.Get)
+		}
+
 		// V2 passive views require feature on + mode=v2.
 		monitorV2 := authenticated.Group("/channel-monitor-v2")
 		monitorV2.Use(panelRateLimiter.Heavy())

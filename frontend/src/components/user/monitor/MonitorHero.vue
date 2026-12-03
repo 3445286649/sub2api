@@ -1,6 +1,8 @@
 <template>
   <section class="py-3 md:py-4">
     <div class="flex items-center justify-end gap-3 flex-wrap">
+      <slot name="vendor-status" />
+
       <div
         role="tablist"
         class="inline-flex p-0.5 rounded-xl bg-gray-100 dark:bg-dark-800 border border-gray-200/60 dark:border-dark-700/60 text-xs"

@@ -104,6 +104,7 @@ func TestProvideCleanup_WithMinimalDependencies_NoPanic(t *testing.T) {
 		nil, // telegramService
 		nil, // channelMonitorRunner
 		nil, // channelMonitorV2Aggregator
+		nil, // vendorStatusService
 		nil, // quotaFlusher
 		nil, // acquisitionService
 		nil, // usageRebateService

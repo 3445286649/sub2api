@@ -15,6 +15,7 @@ import dailyCheckin from './dailyCheckin'
 import backupRecharge from './backupRecharge'
 import cryptoGateway from './cryptoGateway'
 import invoice from './invoice'
+import vendorStatus from './vendorStatus'
 import { mergeLocaleFallback } from '../merge'
 
 const upstream = {
@@ -29,6 +30,7 @@ const upstream = {
   ...batchImage,
   admin,
   ...misc,
+  ...vendorStatus,
 }
 
 const current = mergeLocaleFallback(mergeLocaleFallback(mergeLocaleFallback(upstream, local), dailyCheckin), backupRecharge)

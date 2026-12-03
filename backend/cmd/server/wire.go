@@ -133,6 +133,7 @@ func provideCleanup(
 	telegramService *service.TelegramNotificationService,
 	channelMonitorRunner *service.ChannelMonitorRunner,
 	channelMonitorV2Aggregator *service.ChannelMonitorV2Aggregator,
+	vendorStatusService *service.VendorStatusService,
 	quotaFlusher *service.UserPlatformQuotaUsageFlusher,
 	acquisitionService *service.AcquisitionService,
 	usageRebateService *service.UsageRebateService,
@@ -435,6 +436,12 @@ func provideCleanup(
 			{"TelegramNotificationService", func() error {
 				if telegramService != nil {
 					telegramService.Stop()
+				}
+				return nil
+			}},
+			{"VendorStatusService", func() error {
+				if vendorStatusService != nil {
+					vendorStatusService.Stop()
 				}
 				return nil
 			}},

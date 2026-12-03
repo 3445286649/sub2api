@@ -8,7 +8,20 @@
       :auto-refresh="autoRefresh"
       @update:window="handleWindowChange"
       @refresh="refresh()"
-    />
+    >
+      <template #vendor-status>
+        <button
+          type="button"
+          class="btn btn-primary btn-sm gap-1.5"
+          :title="t('vendorStatus.buttonTitle')"
+          data-testid="vendor-status-entry"
+          @click="showVendorStatus = true"
+        >
+          <Icon name="globe" size="sm" />
+          <span>{{ t('vendorStatus.buttonLabel') }}</span>
+        </button>
+      </template>
+    </MonitorHero>
 
     <MonitorCardGrid
       :items="items"
@@ -25,6 +38,8 @@
       :title="detailTitle"
       @close="closeDetail"
     />
+
+    <VendorStatusDrawer :open="showVendorStatus" @close="showVendorStatus = false" />
   </AppLayout>
 </template>
 
@@ -46,6 +61,8 @@ import MonitorHero, {
 } from '@/components/user/monitor/MonitorHero.vue'
 import MonitorCardGrid from '@/components/user/monitor/MonitorCardGrid.vue'
 import MonitorDetailDialog from '@/components/user/MonitorDetailDialog.vue'
+import VendorStatusDrawer from '@/components/user/monitor/VendorStatusDrawer.vue'
+import Icon from '@/components/icons/Icon.vue'
 import { DEFAULT_INTERVAL_SECONDS, STATUS_OPERATIONAL } from '@/constants/channelMonitor'
 import { useAutoRefresh } from '@/composables/useAutoRefresh'
 
@@ -58,6 +75,7 @@ const loading = ref(false)
 const currentWindow = ref<MonitorWindow>('7d')
 const detailCache = reactive<Record<number, UserMonitorDetail>>({})
 const showDetail = ref(false)
+const showVendorStatus = ref(false)
 const detailTarget = ref<UserMonitorView | null>(null)
 
 let abortController: AbortController | null = null
