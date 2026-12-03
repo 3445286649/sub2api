@@ -170,7 +170,7 @@
     </div>
 
     <div class="mt-3.5 flex items-center justify-between gap-3 px-1">
-      <router-link v-if="showSupport" to="/support" class="text-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">
+      <router-link v-if="showSupport" to="/tickets" class="text-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">
         {{ t('payment.crypto.needHelp') }}
       </router-link>
       <span v-else></span>

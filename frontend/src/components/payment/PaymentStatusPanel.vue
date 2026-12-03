@@ -114,7 +114,7 @@
             <p>{{ outcome === 'expired' ? t('payment.crypto.expiredNote') : t('payment.crypto.cancelledNote') }}</p>
           </div>
           <div class="mt-5 flex flex-wrap justify-center gap-2.5">
-            <router-link v-if="supportEnabled" to="/support" class="btn btn-secondary">{{ t('common.contactSupport') }}</router-link>
+            <router-link v-if="supportEnabled" to="/tickets" class="btn btn-secondary">{{ t('common.contactSupport') }}</router-link>
             <button class="btn btn-primary" @click="handleDone">{{ t('payment.crypto.reorder') }}</button>
           </div>
         </div>

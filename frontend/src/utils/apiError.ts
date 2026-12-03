@@ -4,6 +4,21 @@
  * The API client interceptor rejects with a plain object: { status, code, message, error }
  * This utility extracts the user-facing message from any error shape.
  */
+import {
+  TICKET_MIN_BALANCE_REQUIRED,
+  formatTicketBalanceAmount,
+  localizeTicketMinBalanceError,
+  parseTicketBalanceNumber,
+  registerGlobalErrorTranslator
+} from '@/utils/ticketErrors'
+
+export {
+  TICKET_MIN_BALANCE_REQUIRED,
+  formatTicketBalanceAmount,
+  localizeTicketMinBalanceError,
+  parseTicketBalanceNumber,
+  registerGlobalErrorTranslator
+}
 
 interface ApiErrorLike {
   status?: number
@@ -100,6 +115,8 @@ export function extractI18nErrorMessage(
 ): string {
   const code = extractApiErrorCode(err)
   if (code) {
+    const ticketBalanceMessage = localizeTicketMinBalanceError(err, t)
+    if (ticketBalanceMessage) return ticketBalanceMessage
     const key = `${namespace}.${code}`
     const rawMetadata = extractApiErrorMetadata(err) ?? {}
     const metadata = localizeMetadata(rawMetadata, t)
@@ -132,6 +149,9 @@ export function extractApiErrorMessage(
     const code = extractApiErrorCode(err)
     if (code && i18nMap[code]) return i18nMap[code]
   }
+
+  const ticketBalanceMessage = localizeTicketMinBalanceError(err)
+  if (ticketBalanceMessage) return ticketBalanceMessage
 
   // Plain object from API client interceptor (most common case)
   if (typeof err === 'object' && err !== null) {

@@ -13,6 +13,7 @@ export { usePaymentStore } from './payment'
 export { usePointsStore } from './points'
 export { useDailyCheckinStore } from './dailyCheckin'
 export { useAdminComplianceStore } from './adminCompliance'
+export { useTicketNotificationStore } from './ticketNotifications'
 
 // Re-export types for convenience
 export type { User, LoginRequest, RegisterRequest, AuthResponse } from '@/types'

@@ -302,7 +302,7 @@ import { groupSelfNavItems } from '@/utils/sidebarSections'
 import { computed, h, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { useAdminSettingsStore, useAppStore, useAuthStore, useOnboardingStore } from '@/stores'
+import { useAdminSettingsStore, useAppStore, useAuthStore, useOnboardingStore, useTicketNotificationStore } from '@/stores'
 import VersionBadge from '@/components/common/VersionBadge.vue'
 import { adminInvoiceAPI, INVOICE_PENDING_EVENT } from '@/api/admin/invoice'
 import Icon from '@/components/icons/Icon.vue'
@@ -383,6 +383,7 @@ const siteName = computed(() => appStore.siteName)
 const siteLogo = computed(() => sanitizeUrl(appStore.siteLogo || '', { allowRelative: true, allowDataUrl: true }))
 const siteVersion = computed(() => appStore.siteVersion)
 const settingsLoaded = computed(() => appStore.publicSettingsLoaded)
+const ticketNotifications = useTicketNotificationStore()
 const invoicePendingCount = ref(0)
 let supportBadgeTimer: number | null = null
 
@@ -816,6 +817,7 @@ const ChevronDownIcon = {
 const flagChannelMonitor = makeSidebarFlag(FeatureFlags.channelMonitor)
 const flagPayment = makeSidebarFlag(FeatureFlags.payment)
 const flagAvailableChannels = makeSidebarFlag(FeatureFlags.availableChannels)
+const flagSupportTickets = makeSidebarFlag(FeatureFlags.supportTickets)
 const flagSubscription = makeSidebarFlag(FeatureFlags.subscription)
 
 // 购买入口文案列出购买页里的各个 Tab，随站点计费模式切换：
@@ -865,6 +867,7 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
     { path: '/purchase', label: purchaseNavLabel.value, icon: RechargeSubscriptionIcon, hideInSimpleMode: true, featureFlag: flagPurchase },
     { path: '/orders', label: t('nav.myOrders'), icon: OrderListIcon, hideInSimpleMode: true, featureFlag: flagPayment },
     { path: '/redeem', label: t('nav.redeem'), icon: GiftIcon, hideInSimpleMode: true },
+    { path: '/tickets', label: t('tickets.support'), icon: TicketIcon, hideInSimpleMode: true, featureFlag: flagSupportTickets, badge: ticketNotifications.unreadFor('user') },
     { path: '/acquisition', label: t('nav.acquisition'), icon: GiftIcon, hideInSimpleMode: true, featureFlag: flagAcquisition },
     {path:'/teams',label:t('teams.nav'),icon:UsersIcon,hideInSimpleMode:true,featureFlag:()=>teamsEnabled.value},
     { path: '/affiliate', label: t('nav.affiliate'), icon: UsersIcon, hideInSimpleMode: true, featureFlag: flagAffiliate },
@@ -935,6 +938,7 @@ const adminNavItems = computed((): NavItem[] => {
     { path: '/admin/accounts', label: t('nav.accounts'), icon: GlobeIcon },
     { path: '/admin/plugins', label: t('nav.plugins'), icon: PluginIcon, featureFlag: flagPluginManagement },
     { path: '/admin/announcements', label: t('nav.announcements'), icon: BellIcon },
+    { path: '/admin/tickets', label: t('tickets.adminTitle'), icon: TicketIcon, featureFlag: flagSupportTickets, badge: ticketNotifications.unreadFor('admin') },
     { path: '/admin/proxies', label: t('nav.proxies'), icon: ServerIcon },
     {
       path: '/admin/security-audit',
@@ -1093,7 +1097,15 @@ function onInvoicePendingChanged(event: Event) {
   if (typeof pending === 'number') invoicePendingCount.value = pending
 }
 
+async function refreshSupportBadges() {
+  if (!flagSupportTickets() || !authStore.isAuthenticated) {
+    return
+  }
+  await ticketNotifications.fetchAll(isAdmin.value)
+}
+
 function refreshSidebarBadges() {
+  void refreshSupportBadges()
   void refreshInvoiceBadge()
 }
 
