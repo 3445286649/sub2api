@@ -230,6 +230,12 @@ func ProvideBatchImageHandler(
 	return h
 }
 
+func ProvideTicketHandler(tickets *service.TicketService, settings *service.SettingService) *TicketHandler {
+	h := NewTicketHandler(tickets)
+	h.SetSettingService(settings)
+	return h
+}
+
 func ProvideAsyncImageHandler(tasks *service.ImageTaskService, openAI *OpenAIGatewayHandler, storage *service.ImageStorageSettingService) *AsyncImageHandler {
 	h := NewAsyncImageHandler(tasks, openAI)
 	h.referenceStorage = storage
@@ -271,6 +277,7 @@ func ProvideHandlers(
 	redeemHandler *RedeemHandler,
 	subscriptionHandler *SubscriptionHandler,
 	announcementHandler *AnnouncementHandler,
+	ticketHandler *TicketHandler,
 	invoiceHandler *InvoiceHandler,
 	channelMonitorUserHandler *ChannelMonitorUserHandler,
 	channelMonitorV2Handler *ChannelMonitorV2Handler,
@@ -307,6 +314,7 @@ func ProvideHandlers(
 		Redeem:           redeemHandler,
 		Subscription:     subscriptionHandler,
 		Announcement:     announcementHandler,
+		Ticket:           ticketHandler,
 		Invoice:          invoiceHandler,
 		ChannelMonitor:   channelMonitorUserHandler,
 		ChannelMonitorV2: channelMonitorV2Handler,
@@ -344,6 +352,7 @@ var ProviderSet = wire.NewSet(
 	NewRedeemHandler,
 	NewSubscriptionHandler,
 	NewAnnouncementHandler,
+	ProvideTicketHandler,
 	NewInvoiceHandler,
 	NewChannelMonitorUserHandler,
 	NewChannelMonitorV2Handler,

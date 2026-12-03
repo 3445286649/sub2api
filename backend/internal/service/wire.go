@@ -981,6 +981,7 @@ func ProvideUsageRebateService(repo UsageRebateRepository, settingService *Setti
 var ProviderSet = wire.NewSet(
 	ProvideTeamService,
 	ProvideVedioService,
+	ProvideTicketService,
 	// Core services
 	ProvideAuthService,
 	NewPasskeyService,

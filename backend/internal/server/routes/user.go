@@ -162,6 +162,9 @@ func RegisterUserRoutes(
 			announcements.POST("/:id/read", h.Announcement.MarkRead)
 		}
 
+		// 工单系统
+		registerTicketRoutes(authenticated, h)
+
 		// 在线开票
 		invoice := authenticated.Group("/invoice")
 		{

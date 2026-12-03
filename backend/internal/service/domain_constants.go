@@ -317,6 +317,10 @@ const (
 	// 操作审计日志设置
 	SettingKeyAuditLogRetentionDays = "audit_log_retention_days" // 审计日志保留天数（<=0 永久保留），默认 180
 
+	// 工单系统设置
+	SettingKeyTicketAdminEmail = "ticket_admin_email" // 工单通知管理员邮箱（为空时回退到首个管理员账号邮箱）
+	SettingKeyTicketMinBalance = "ticket_min_balance" // 发起工单最低余额门槛（元，默认 0；<=0 表示关闭）
+
 	// LinuxDo Connect OAuth 登录设置
 	SettingKeyLinuxDoConnectEnabled      = "linuxdo_connect_enabled"
 	SettingKeyLinuxDoConnectClientID     = "linuxdo_connect_client_id"

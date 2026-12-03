@@ -21,6 +21,8 @@ import (
 
 const (
 	NotificationEmailEventTeamInvitation              = "team.invitation"
+	NotificationEmailEventTicketReply                 = "ticket.reply"
+	NotificationEmailEventTicketAdminNotify           = "ticket.admin_notify"
 	NotificationEmailEventAuthVerifyCode              = "auth.verify_code"
 	NotificationEmailEventAuthPasswordReset           = "auth.password_reset"
 	NotificationEmailEventNotificationEmailVerifyCode = "notification_email.verify_code"
@@ -371,7 +373,13 @@ func (s *NotificationEmailService) PreviewTemplate(ctx context.Context, input No
 	for key, value := range input.Variables {
 		variables[key] = value
 	}
-	return renderNotificationEmail(normalizedEvent, subject, htmlBody, variables, nil)
+	var rawHTML map[string]string
+	if normalizedEvent == NotificationEmailEventTicketReply || normalizedEvent == NotificationEmailEventTicketAdminNotify {
+		if _, customConversation := input.Variables["conversation_html"]; !customConversation {
+			rawHTML = map[string]string{"conversation_html": ticketEmailPreviewConversation(normalizedLocale == notificationEmailLocaleChinese)}
+		}
+	}
+	return renderNotificationEmail(normalizedEvent, subject, htmlBody, variables, rawHTML)
 }
 
 func (s *NotificationEmailService) Send(ctx context.Context, input NotificationEmailSendInput) error {
@@ -528,6 +536,12 @@ func (s *NotificationEmailService) sampleVariables(ctx context.Context, event, l
 
 func (s *NotificationEmailService) runtimeVariables(ctx context.Context, event, locale string, input NotificationEmailSendInput) map[string]string {
 	variables := s.sampleVariables(ctx, event, locale)
+	if event == NotificationEmailEventTicketReply || event == NotificationEmailEventTicketAdminNotify {
+		for _, key := range []string{"ticket_id", "ticket_subject", "ticket_url", "conversation_html", "requester_name", "requester_email"} {
+			variables[key] = ""
+		}
+		variables["ticket_link_display"] = "none"
+	}
 	for key, value := range input.Variables {
 		variables[key] = value
 	}
@@ -766,7 +780,9 @@ func renderNotificationEmailString(event, raw string, variables map[string]strin
 }
 
 func notificationEmailRawHTMLAllowed(event, placeholder string) bool {
-	return event == NotificationEmailEventOpsScheduledReport && placeholder == "report_html"
+	return (event == NotificationEmailEventOpsScheduledReport && placeholder == "report_html") ||
+		(event == NotificationEmailEventTicketReply && placeholder == "conversation_html") ||
+		(event == NotificationEmailEventTicketAdminNotify && placeholder == "conversation_html")
 }
 
 func notificationEmailAllowedPlaceholderSet(event string) map[string]struct{} {
@@ -900,6 +916,7 @@ func isSafeNotificationEmailURL(raw string) bool {
 func notificationEmailSampleVariables(locale string) map[string]string {
 	if normalizeNotificationLocale(locale) == notificationEmailLocaleChinese {
 		variables := map[string]string{
+			"ticket_id": "1024", "ticket_subject": "API 请求问题", "ticket_url": "https://example.com/tickets/1024", "ticket_link_display": "table", "conversation_html": "用户与客服的完整对话记录", "requester_name": "张三", "requester_email": "user@example.com",
 			"site_name":           defaultSiteName,
 			"recipient_name":      "张三",
 			"recipient_email":     "user@example.com",
@@ -950,6 +967,7 @@ func notificationEmailSampleVariables(locale string) map[string]string {
 		return variables
 	}
 	variables := map[string]string{
+		"ticket_id": "1024", "ticket_subject": "Help with an API request", "ticket_url": "https://example.com/tickets/1024", "ticket_link_display": "table", "conversation_html": "Complete conversation between you and support", "requester_name": "Alex", "requester_email": "user@example.com",
 		"site_name":           defaultSiteName,
 		"recipient_name":      "Alex",
 		"recipient_email":     "user@example.com",
@@ -1028,6 +1046,8 @@ func addNotificationEmailOpsSummarySampleVariables(variables map[string]string) 
 
 var notificationEmailEventOrder = []string{
 	NotificationEmailEventTeamInvitation,
+	NotificationEmailEventTicketReply,
+	NotificationEmailEventTicketAdminNotify,
 	NotificationEmailEventAuthVerifyCode,
 	NotificationEmailEventAuthPasswordReset,
 	NotificationEmailEventNotificationEmailVerifyCode,
@@ -1046,6 +1066,22 @@ var notificationEmailEventOrder = []string{
 
 var notificationEmailEventDefinitions = map[string]NotificationEmailEventInfo{
 	NotificationEmailEventTeamInvitation: {Event: NotificationEmailEventTeamInvitation, Label: "Team invitation", Description: "A team administrator invites this email address to join a team.", Category: "team", Optional: false, Placeholders: append(append([]string{}, notificationEmailCommonPlaceholders...), "team_name", "inviter_name", "role", "expires_at", "invitation_url")},
+	NotificationEmailEventTicketReply: {
+		Event:        NotificationEmailEventTicketReply,
+		Label:        "工单回复通知",
+		Description:  "客服回复后通知工单所属用户，包含截至本次回复的完整对话记录。",
+		Category:     "support",
+		Optional:     false,
+		Placeholders: append(append([]string{}, notificationEmailCommonPlaceholders...), "ticket_id", "ticket_subject", "ticket_url", "ticket_link_display", "conversation_html"),
+	},
+	NotificationEmailEventTicketAdminNotify: {
+		Event:        NotificationEmailEventTicketAdminNotify,
+		Label:        "工单管理员通知",
+		Description:  "用户新建工单或回复工单时通知管理员邮箱，包含截至该条消息的完整对话记录。",
+		Category:     "support",
+		Optional:     false,
+		Placeholders: append(append([]string{}, notificationEmailCommonPlaceholders...), "ticket_id", "ticket_subject", "ticket_url", "ticket_link_display", "conversation_html", "requester_name", "requester_email"),
+	},
 	NotificationEmailEventAuthVerifyCode: {
 		Event:        NotificationEmailEventAuthVerifyCode,
 		Label:        "Email verification code",
@@ -1175,6 +1211,14 @@ var notificationEmailOfficialTemplates = map[string]map[string]notificationEmail
 	NotificationEmailEventTeamInvitation: {
 		notificationEmailDefaultLocale: {Subject: "[{{site_name}}] Invitation to {{team_name}}", HTML: notificationEmailCard("#0d9488", "Team invitation", `<p>{{inviter_name}} invites you to join {{team_name}} as {{role}}.</p><p>Expires: {{expires_at}}</p><p><a class="button" href="{{invitation_url}}">View invitation</a></p><p>{{invitation_url}}</p><p>Sign in with the account associated with {{recipient_email}} and confirm to join. Ignore this email if you do not want to join.</p>`)},
 		notificationEmailLocaleChinese: {Subject: "[{{site_name}}] 邀请加入团队 {{team_name}}", HTML: notificationEmailCard("#0d9488", "团队邀请", `<p>{{inviter_name}} 邀请您加入团队 {{team_name}}，角色：{{role}}。</p><p>到期时间：{{expires_at}}</p><p><a class="button" href="{{invitation_url}}">查看邀请</a></p><p>{{invitation_url}}</p><p>请使用 {{recipient_email}} 对应账号登录，并确认加入团队。如不希望加入，请忽略此邮件。</p>`)},
+	},
+	NotificationEmailEventTicketReply: {
+		notificationEmailDefaultLocale: {Subject: "[{{site_name}}] New reply to ticket #{{ticket_id}} · {{ticket_subject}}", HTML: ticketReplyEmailTemplate(false)},
+		notificationEmailLocaleChinese: {Subject: "[{{site_name}}] 您的工单已有新的回复 · #{{ticket_id}} {{ticket_subject}}", HTML: ticketReplyEmailTemplate(true)},
+	},
+	NotificationEmailEventTicketAdminNotify: {
+		notificationEmailDefaultLocale: {Subject: "[{{site_name}}] Ticket #{{ticket_id}} has a new message · {{ticket_subject}}", HTML: ticketAdminNotifyEmailTemplate(false)},
+		notificationEmailLocaleChinese: {Subject: "[{{site_name}}] 工单有新消息 · #{{ticket_id}} {{ticket_subject}}", HTML: ticketAdminNotifyEmailTemplate(true)},
 	},
 	NotificationEmailEventAuthVerifyCode: {
 		notificationEmailDefaultLocale: {

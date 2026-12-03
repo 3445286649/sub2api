@@ -56,6 +56,9 @@ func RegisterAdminRoutes(
 		// 公告管理
 		registerAnnouncementRoutes(admin, h, images)
 
+		// 工单管理
+		registerAdminTicketRoutes(admin, h)
+
 		// 发票管理
 		registerInvoiceRoutes(admin, h)
 
