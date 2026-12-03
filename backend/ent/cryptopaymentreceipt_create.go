@@ -160,50 +160,50 @@ func (_c *CryptoPaymentReceiptCreate) defaults() {
 // check runs all checks and user-defined validators on the builder.
 func (_c *CryptoPaymentReceiptCreate) check() error {
 	if _, ok := _c.mutation.ChainID(); !ok {
-		return &ValidationError{Name: "chain_id", err: errors.New(`ent: missing required field "CryptoPaymentReceipt.chain_id"`)}
+		return &ValidationError{Name: "chain_id", err: errors.New(`ent2: missing required field "CryptoPaymentReceipt.chain_id"`)}
 	}
 	if v, ok := _c.mutation.ChainID(); ok {
 		if err := cryptopaymentreceipt.ChainIDValidator(v); err != nil {
-			return &ValidationError{Name: "chain_id", err: fmt.Errorf(`ent: validator failed for field "CryptoPaymentReceipt.chain_id": %w`, err)}
+			return &ValidationError{Name: "chain_id", err: fmt.Errorf(`ent2: validator failed for field "CryptoPaymentReceipt.chain_id": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.TxHash(); !ok {
-		return &ValidationError{Name: "tx_hash", err: errors.New(`ent: missing required field "CryptoPaymentReceipt.tx_hash"`)}
+		return &ValidationError{Name: "tx_hash", err: errors.New(`ent2: missing required field "CryptoPaymentReceipt.tx_hash"`)}
 	}
 	if v, ok := _c.mutation.TxHash(); ok {
 		if err := cryptopaymentreceipt.TxHashValidator(v); err != nil {
-			return &ValidationError{Name: "tx_hash", err: fmt.Errorf(`ent: validator failed for field "CryptoPaymentReceipt.tx_hash": %w`, err)}
+			return &ValidationError{Name: "tx_hash", err: fmt.Errorf(`ent2: validator failed for field "CryptoPaymentReceipt.tx_hash": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.OrderID(); !ok {
-		return &ValidationError{Name: "order_id", err: errors.New(`ent: missing required field "CryptoPaymentReceipt.order_id"`)}
+		return &ValidationError{Name: "order_id", err: errors.New(`ent2: missing required field "CryptoPaymentReceipt.order_id"`)}
 	}
 	if _, ok := _c.mutation.TokenContract(); !ok {
-		return &ValidationError{Name: "token_contract", err: errors.New(`ent: missing required field "CryptoPaymentReceipt.token_contract"`)}
+		return &ValidationError{Name: "token_contract", err: errors.New(`ent2: missing required field "CryptoPaymentReceipt.token_contract"`)}
 	}
 	if v, ok := _c.mutation.TokenContract(); ok {
 		if err := cryptopaymentreceipt.TokenContractValidator(v); err != nil {
-			return &ValidationError{Name: "token_contract", err: fmt.Errorf(`ent: validator failed for field "CryptoPaymentReceipt.token_contract": %w`, err)}
+			return &ValidationError{Name: "token_contract", err: fmt.Errorf(`ent2: validator failed for field "CryptoPaymentReceipt.token_contract": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.AmountAtomic(); !ok {
-		return &ValidationError{Name: "amount_atomic", err: errors.New(`ent: missing required field "CryptoPaymentReceipt.amount_atomic"`)}
+		return &ValidationError{Name: "amount_atomic", err: errors.New(`ent2: missing required field "CryptoPaymentReceipt.amount_atomic"`)}
 	}
 	if v, ok := _c.mutation.AmountAtomic(); ok {
 		if err := cryptopaymentreceipt.AmountAtomicValidator(v); err != nil {
-			return &ValidationError{Name: "amount_atomic", err: fmt.Errorf(`ent: validator failed for field "CryptoPaymentReceipt.amount_atomic": %w`, err)}
+			return &ValidationError{Name: "amount_atomic", err: fmt.Errorf(`ent2: validator failed for field "CryptoPaymentReceipt.amount_atomic": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Source(); !ok {
-		return &ValidationError{Name: "source", err: errors.New(`ent: missing required field "CryptoPaymentReceipt.source"`)}
+		return &ValidationError{Name: "source", err: errors.New(`ent2: missing required field "CryptoPaymentReceipt.source"`)}
 	}
 	if v, ok := _c.mutation.Source(); ok {
 		if err := cryptopaymentreceipt.SourceValidator(v); err != nil {
-			return &ValidationError{Name: "source", err: fmt.Errorf(`ent: validator failed for field "CryptoPaymentReceipt.source": %w`, err)}
+			return &ValidationError{Name: "source", err: fmt.Errorf(`ent2: validator failed for field "CryptoPaymentReceipt.source": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
-		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "CryptoPaymentReceipt.created_at"`)}
+		return &ValidationError{Name: "created_at", err: errors.New(`ent2: missing required field "CryptoPaymentReceipt.created_at"`)}
 	}
 	return nil
 }
@@ -597,7 +597,7 @@ func (u *CryptoPaymentReceiptUpsertOne) UpdateSource() *CryptoPaymentReceiptUpse
 // Exec executes the query.
 func (u *CryptoPaymentReceiptUpsertOne) Exec(ctx context.Context) error {
 	if len(u.create.conflict) == 0 {
-		return errors.New("ent: missing options for CryptoPaymentReceiptCreate.OnConflict")
+		return errors.New("ent2: missing options for CryptoPaymentReceiptCreate.OnConflict")
 	}
 	return u.create.Exec(ctx)
 }
@@ -937,11 +937,11 @@ func (u *CryptoPaymentReceiptUpsertBulk) Exec(ctx context.Context) error {
 	}
 	for i, b := range u.create.builders {
 		if len(b.conflict) != 0 {
-			return fmt.Errorf("ent: OnConflict was set for builder %d. Set it on the CryptoPaymentReceiptCreateBulk instead", i)
+			return fmt.Errorf("ent2: OnConflict was set for builder %d. Set it on the CryptoPaymentReceiptCreateBulk instead", i)
 		}
 	}
 	if len(u.create.conflict) == 0 {
-		return errors.New("ent: missing options for CryptoPaymentReceiptCreateBulk.OnConflict")
+		return errors.New("ent2: missing options for CryptoPaymentReceiptCreateBulk.OnConflict")
 	}
 	return u.create.Exec(ctx)
 }

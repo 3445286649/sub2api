@@ -13,7 +13,6 @@ type AdminHandlers struct {
 	Account                *admin.AccountHandler
 	AccountSchedulingHold  *admin.AccountSchedulingHoldHandler
 	Announcement           *admin.AnnouncementHandler
-	Support                *admin.SupportHandler
 	Invoice                *admin.InvoiceHandler
 	DataManagement         *admin.DataManagementHandler
 	Backup                 *admin.BackupHandler
@@ -65,7 +64,6 @@ type Handlers struct {
 	Redeem           *RedeemHandler
 	Subscription     *SubscriptionHandler
 	Announcement     *AnnouncementHandler
-	Support          *SupportHandler
 	Invoice          *InvoiceHandler
 	ChannelMonitor   *ChannelMonitorUserHandler
 	ChannelMonitorV2 *ChannelMonitorV2Handler

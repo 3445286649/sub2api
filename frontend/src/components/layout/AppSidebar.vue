@@ -304,8 +304,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAdminSettingsStore, useAppStore, useAuthStore, useOnboardingStore } from '@/stores'
 import VersionBadge from '@/components/common/VersionBadge.vue'
-import { supportAPI } from '@/api'
-import { adminAPI } from '@/api/admin'
 import { adminInvoiceAPI, INVOICE_PENDING_EVENT } from '@/api/admin/invoice'
 import Icon from '@/components/icons/Icon.vue'
 import { sanitizeSvg } from '@/utils/sanitize'
@@ -385,8 +383,6 @@ const siteName = computed(() => appStore.siteName)
 const siteLogo = computed(() => sanitizeUrl(appStore.siteLogo || '', { allowRelative: true, allowDataUrl: true }))
 const siteVersion = computed(() => appStore.siteVersion)
 const settingsLoaded = computed(() => appStore.publicSettingsLoaded)
-const supportUnreadCount = ref(0)
-const adminSupportUnreadCount = ref(0)
 const invoicePendingCount = ref(0)
 let supportBadgeTimer: number | null = null
 
@@ -820,7 +816,6 @@ const ChevronDownIcon = {
 const flagChannelMonitor = makeSidebarFlag(FeatureFlags.channelMonitor)
 const flagPayment = makeSidebarFlag(FeatureFlags.payment)
 const flagAvailableChannels = makeSidebarFlag(FeatureFlags.availableChannels)
-const flagSupportTickets = makeSidebarFlag(FeatureFlags.supportTickets)
 const flagSubscription = makeSidebarFlag(FeatureFlags.subscription)
 
 // 购买入口文案列出购买页里的各个 Tab，随站点计费模式切换：
@@ -870,7 +865,6 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
     { path: '/purchase', label: purchaseNavLabel.value, icon: RechargeSubscriptionIcon, hideInSimpleMode: true, featureFlag: flagPurchase },
     { path: '/orders', label: t('nav.myOrders'), icon: OrderListIcon, hideInSimpleMode: true, featureFlag: flagPayment },
     { path: '/redeem', label: t('nav.redeem'), icon: GiftIcon, hideInSimpleMode: true },
-    { path: '/support', label: t('nav.support'), icon: BellIcon, hideInSimpleMode: true, featureFlag: flagSupportTickets, badge: supportUnreadCount.value },
     { path: '/acquisition', label: t('nav.acquisition'), icon: GiftIcon, hideInSimpleMode: true, featureFlag: flagAcquisition },
     {path:'/teams',label:t('teams.nav'),icon:UsersIcon,hideInSimpleMode:true,featureFlag:()=>teamsEnabled.value},
     { path: '/affiliate', label: t('nav.affiliate'), icon: UsersIcon, hideInSimpleMode: true, featureFlag: flagAffiliate },
@@ -941,7 +935,6 @@ const adminNavItems = computed((): NavItem[] => {
     { path: '/admin/accounts', label: t('nav.accounts'), icon: GlobeIcon },
     { path: '/admin/plugins', label: t('nav.plugins'), icon: PluginIcon, featureFlag: flagPluginManagement },
     { path: '/admin/announcements', label: t('nav.announcements'), icon: BellIcon },
-    { path: '/admin/support', label: t('nav.supportManagement'), icon: TicketIcon, featureFlag: flagSupportTickets, badge: adminSupportUnreadCount.value },
     { path: '/admin/proxies', label: t('nav.proxies'), icon: ServerIcon },
     {
       path: '/admin/security-audit',
@@ -1082,29 +1075,6 @@ function handleGroupClick(item: NavItem) {
   groupExpandOverrides.value.set(item.path, true)
 }
 
-async function refreshSupportBadges() {
-  if (!flagSupportTickets()) {
-    supportUnreadCount.value = 0
-    adminSupportUnreadCount.value = 0
-    return
-  }
-  try {
-    if (isAdmin.value) {
-      const result = await adminAPI.support.list(1, 1, { unread_only: true })
-      adminSupportUnreadCount.value = result.total
-      supportUnreadCount.value = 0
-      return
-    }
-    if (authStore.isAuthenticated) {
-      const result = await supportAPI.list(1, 1, { unread_only: true })
-      supportUnreadCount.value = result.total
-      adminSupportUnreadCount.value = 0
-    }
-  } catch {
-    // Sidebar badges are best-effort only; page-level loading still reports errors.
-  }
-}
-
 async function refreshInvoiceBadge() {
   if (!isAdmin.value || !flagAdminPayment()) {
     invoicePendingCount.value = 0
@@ -1124,7 +1094,6 @@ function onInvoicePendingChanged(event: Event) {
 }
 
 function refreshSidebarBadges() {
-  void refreshSupportBadges()
   void refreshInvoiceBadge()
 }
 

@@ -368,7 +368,7 @@ func (_q *AccountQuery) Exist(ctx context.Context) (bool, error) {
 	case IsNotFound(err):
 		return false, nil
 	case err != nil:
-		return false, fmt.Errorf("ent: check existence: %w", err)
+		return false, fmt.Errorf("ent2: check existence: %w", err)
 	default:
 		return true, nil
 	}
@@ -524,7 +524,7 @@ func (_q *AccountQuery) Aggregate(fns ...AggregateFunc) *AccountSelect {
 func (_q *AccountQuery) prepareQuery(ctx context.Context) error {
 	for _, inter := range _q.inters {
 		if inter == nil {
-			return fmt.Errorf("ent: uninitialized interceptor (forgotten import ent/runtime?)")
+			return fmt.Errorf("ent2: uninitialized interceptor (forgotten import ent2/runtime?)")
 		}
 		if trv, ok := inter.(Traverser); ok {
 			if err := trv.Traverse(ctx, _q); err != nil {
@@ -534,7 +534,7 @@ func (_q *AccountQuery) prepareQuery(ctx context.Context) error {
 	}
 	for _, f := range _q.ctx.Fields {
 		if !account.ValidColumn(f) {
-			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
+			return &ValidationError{Name: f, err: fmt.Errorf("ent2: invalid field %q for query", f)}
 		}
 	}
 	if _q.path != nil {

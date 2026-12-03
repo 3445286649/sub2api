@@ -71,8 +71,6 @@ describe('local feature locale key completeness', () => {
   const requiredKeys = [
     'nav.modelRadar',
     'nav.usageHelp',
-    'nav.support',
-    'nav.supportManagement',
     'nav.acquisition',
     'nav.acquisitionManagement',
     'admin.accounts.columns.probeTrend',

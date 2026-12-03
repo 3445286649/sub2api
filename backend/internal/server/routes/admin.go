@@ -56,9 +56,6 @@ func RegisterAdminRoutes(
 		// 公告管理
 		registerAnnouncementRoutes(admin, h, images)
 
-		// 工单管理
-		registerSupportRoutes(admin, h)
-
 		// 发票管理
 		registerInvoiceRoutes(admin, h)
 
@@ -575,20 +572,6 @@ func registerInvoiceRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 		invoice.GET("/exclusions", h.Admin.Invoice.ListExclusions)
 		invoice.POST("/exclusions", h.Admin.Invoice.AddExclusions)
 		invoice.DELETE("/exclusions/:id", h.Admin.Invoice.DeleteExclusion)
-	}
-}
-
-func registerSupportRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
-	support := admin.Group("/support/tickets")
-	{
-		support.GET("", h.Admin.Support.List)
-		support.GET("/:id", h.Admin.Support.GetByID)
-		support.GET("/:id/messages", h.Admin.Support.ListMessages)
-		support.POST("/:id/messages", h.Admin.Support.CreateMessage)
-		support.POST("/:id/read", h.Admin.Support.MarkRead)
-		support.PUT("/:id", h.Admin.Support.Update)
-		support.POST("/:id/close", h.Admin.Support.Close)
-		support.POST("/:id/reopen", h.Admin.Support.Reopen)
 	}
 }
 

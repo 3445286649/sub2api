@@ -901,7 +901,7 @@ func (_m *Group) Update() *GroupUpdateOne {
 func (_m *Group) Unwrap() *Group {
 	_tx, ok := _m.config.driver.(*txDriver)
 	if !ok {
-		panic("ent: Group is not a transactional entity")
+		panic("ent2: Group is not a transactional entity")
 	}
 	_m.config.driver = _tx.drv
 	return _m

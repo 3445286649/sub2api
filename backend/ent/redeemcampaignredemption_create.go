@@ -106,13 +106,13 @@ func (_c *RedeemCampaignRedemptionCreate) defaults() {
 // check runs all checks and user-defined validators on the builder.
 func (_c *RedeemCampaignRedemptionCreate) check() error {
 	if _, ok := _c.mutation.CampaignID(); !ok {
-		return &ValidationError{Name: "campaign_id", err: errors.New(`ent: missing required field "RedeemCampaignRedemption.campaign_id"`)}
+		return &ValidationError{Name: "campaign_id", err: errors.New(`ent2: missing required field "RedeemCampaignRedemption.campaign_id"`)}
 	}
 	if _, ok := _c.mutation.UserID(); !ok {
-		return &ValidationError{Name: "user_id", err: errors.New(`ent: missing required field "RedeemCampaignRedemption.user_id"`)}
+		return &ValidationError{Name: "user_id", err: errors.New(`ent2: missing required field "RedeemCampaignRedemption.user_id"`)}
 	}
 	if _, ok := _c.mutation.RedeemedAt(); !ok {
-		return &ValidationError{Name: "redeemed_at", err: errors.New(`ent: missing required field "RedeemCampaignRedemption.redeemed_at"`)}
+		return &ValidationError{Name: "redeemed_at", err: errors.New(`ent2: missing required field "RedeemCampaignRedemption.redeemed_at"`)}
 	}
 	return nil
 }
@@ -408,7 +408,7 @@ func (u *RedeemCampaignRedemptionUpsertOne) UpdateRedeemedAt() *RedeemCampaignRe
 // Exec executes the query.
 func (u *RedeemCampaignRedemptionUpsertOne) Exec(ctx context.Context) error {
 	if len(u.create.conflict) == 0 {
-		return errors.New("ent: missing options for RedeemCampaignRedemptionCreate.OnConflict")
+		return errors.New("ent2: missing options for RedeemCampaignRedemptionCreate.OnConflict")
 	}
 	return u.create.Exec(ctx)
 }
@@ -700,11 +700,11 @@ func (u *RedeemCampaignRedemptionUpsertBulk) Exec(ctx context.Context) error {
 	}
 	for i, b := range u.create.builders {
 		if len(b.conflict) != 0 {
-			return fmt.Errorf("ent: OnConflict was set for builder %d. Set it on the RedeemCampaignRedemptionCreateBulk instead", i)
+			return fmt.Errorf("ent2: OnConflict was set for builder %d. Set it on the RedeemCampaignRedemptionCreateBulk instead", i)
 		}
 	}
 	if len(u.create.conflict) == 0 {
-		return errors.New("ent: missing options for RedeemCampaignRedemptionCreateBulk.OnConflict")
+		return errors.New("ent2: missing options for RedeemCampaignRedemptionCreateBulk.OnConflict")
 	}
 	return u.create.Exec(ctx)
 }

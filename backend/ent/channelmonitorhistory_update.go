@@ -323,36 +323,36 @@ func (_u *ChannelMonitorHistoryUpdate) ExecX(ctx context.Context) {
 func (_u *ChannelMonitorHistoryUpdate) check() error {
 	if v, ok := _u.mutation.ProbeTargetHash(); ok {
 		if err := channelmonitorhistory.ProbeTargetHashValidator(v); err != nil {
-			return &ValidationError{Name: "probe_target_hash", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitorHistory.probe_target_hash": %w`, err)}
+			return &ValidationError{Name: "probe_target_hash", err: fmt.Errorf(`ent2: validator failed for field "ChannelMonitorHistory.probe_target_hash": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Model(); ok {
 		if err := channelmonitorhistory.ModelValidator(v); err != nil {
-			return &ValidationError{Name: "model", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitorHistory.model": %w`, err)}
+			return &ValidationError{Name: "model", err: fmt.Errorf(`ent2: validator failed for field "ChannelMonitorHistory.model": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := channelmonitorhistory.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitorHistory.status": %w`, err)}
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent2: validator failed for field "ChannelMonitorHistory.status": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Message(); ok {
 		if err := channelmonitorhistory.MessageValidator(v); err != nil {
-			return &ValidationError{Name: "message", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitorHistory.message": %w`, err)}
+			return &ValidationError{Name: "message", err: fmt.Errorf(`ent2: validator failed for field "ChannelMonitorHistory.message": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.FailureCategory(); ok {
 		if err := channelmonitorhistory.FailureCategoryValidator(v); err != nil {
-			return &ValidationError{Name: "failure_category", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitorHistory.failure_category": %w`, err)}
+			return &ValidationError{Name: "failure_category", err: fmt.Errorf(`ent2: validator failed for field "ChannelMonitorHistory.failure_category": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.RequestPath(); ok {
 		if err := channelmonitorhistory.RequestPathValidator(v); err != nil {
-			return &ValidationError{Name: "request_path", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitorHistory.request_path": %w`, err)}
+			return &ValidationError{Name: "request_path", err: fmt.Errorf(`ent2: validator failed for field "ChannelMonitorHistory.request_path": %w`, err)}
 		}
 	}
 	if _u.mutation.MonitorCleared() && len(_u.mutation.MonitorIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "ChannelMonitorHistory.monitor"`)
+		return errors.New(`ent2: clearing a required unique edge "ChannelMonitorHistory.monitor"`)
 	}
 	return nil
 }
@@ -790,36 +790,36 @@ func (_u *ChannelMonitorHistoryUpdateOne) ExecX(ctx context.Context) {
 func (_u *ChannelMonitorHistoryUpdateOne) check() error {
 	if v, ok := _u.mutation.ProbeTargetHash(); ok {
 		if err := channelmonitorhistory.ProbeTargetHashValidator(v); err != nil {
-			return &ValidationError{Name: "probe_target_hash", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitorHistory.probe_target_hash": %w`, err)}
+			return &ValidationError{Name: "probe_target_hash", err: fmt.Errorf(`ent2: validator failed for field "ChannelMonitorHistory.probe_target_hash": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Model(); ok {
 		if err := channelmonitorhistory.ModelValidator(v); err != nil {
-			return &ValidationError{Name: "model", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitorHistory.model": %w`, err)}
+			return &ValidationError{Name: "model", err: fmt.Errorf(`ent2: validator failed for field "ChannelMonitorHistory.model": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := channelmonitorhistory.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitorHistory.status": %w`, err)}
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent2: validator failed for field "ChannelMonitorHistory.status": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Message(); ok {
 		if err := channelmonitorhistory.MessageValidator(v); err != nil {
-			return &ValidationError{Name: "message", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitorHistory.message": %w`, err)}
+			return &ValidationError{Name: "message", err: fmt.Errorf(`ent2: validator failed for field "ChannelMonitorHistory.message": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.FailureCategory(); ok {
 		if err := channelmonitorhistory.FailureCategoryValidator(v); err != nil {
-			return &ValidationError{Name: "failure_category", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitorHistory.failure_category": %w`, err)}
+			return &ValidationError{Name: "failure_category", err: fmt.Errorf(`ent2: validator failed for field "ChannelMonitorHistory.failure_category": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.RequestPath(); ok {
 		if err := channelmonitorhistory.RequestPathValidator(v); err != nil {
-			return &ValidationError{Name: "request_path", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitorHistory.request_path": %w`, err)}
+			return &ValidationError{Name: "request_path", err: fmt.Errorf(`ent2: validator failed for field "ChannelMonitorHistory.request_path": %w`, err)}
 		}
 	}
 	if _u.mutation.MonitorCleared() && len(_u.mutation.MonitorIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "ChannelMonitorHistory.monitor"`)
+		return errors.New(`ent2: clearing a required unique edge "ChannelMonitorHistory.monitor"`)
 	}
 	return nil
 }
@@ -831,7 +831,7 @@ func (_u *ChannelMonitorHistoryUpdateOne) sqlSave(ctx context.Context) (_node *C
 	_spec := sqlgraph.NewUpdateSpec(channelmonitorhistory.Table, channelmonitorhistory.Columns, sqlgraph.NewFieldSpec(channelmonitorhistory.FieldID, field.TypeInt64))
 	id, ok := _u.mutation.ID()
 	if !ok {
-		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "ChannelMonitorHistory.id" for update`)}
+		return nil, &ValidationError{Name: "id", err: errors.New(`ent2: missing "ChannelMonitorHistory.id" for update`)}
 	}
 	_spec.Node.ID.Value = id
 	if fields := _u.fields; len(fields) > 0 {
@@ -839,7 +839,7 @@ func (_u *ChannelMonitorHistoryUpdateOne) sqlSave(ctx context.Context) (_node *C
 		_spec.Node.Columns = append(_spec.Node.Columns, channelmonitorhistory.FieldID)
 		for _, f := range fields {
 			if !channelmonitorhistory.ValidColumn(f) {
-				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
+				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent2: invalid field %q for query", f)}
 			}
 			if f != channelmonitorhistory.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)

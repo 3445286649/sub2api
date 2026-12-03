@@ -21,7 +21,6 @@ export * as batchImageAPI from './batchImage'
 export { totpAPI } from './totp'
 export { passkeyAPI, type PasskeyCredentialSummary } from './passkey'
 export { default as announcementsAPI } from './announcements'
-export { default as supportAPI } from './support'
 export { channelMonitorUserAPI } from './channelMonitor'
 export { acquisitionAPI } from './acquisition'
 

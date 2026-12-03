@@ -261,64 +261,64 @@ func (_c *ChannelMonitorHistoryCreate) defaults() {
 // check runs all checks and user-defined validators on the builder.
 func (_c *ChannelMonitorHistoryCreate) check() error {
 	if _, ok := _c.mutation.MonitorID(); !ok {
-		return &ValidationError{Name: "monitor_id", err: errors.New(`ent: missing required field "ChannelMonitorHistory.monitor_id"`)}
+		return &ValidationError{Name: "monitor_id", err: errors.New(`ent2: missing required field "ChannelMonitorHistory.monitor_id"`)}
 	}
 	if _, ok := _c.mutation.IsProbe(); !ok {
-		return &ValidationError{Name: "is_probe", err: errors.New(`ent: missing required field "ChannelMonitorHistory.is_probe"`)}
+		return &ValidationError{Name: "is_probe", err: errors.New(`ent2: missing required field "ChannelMonitorHistory.is_probe"`)}
 	}
 	if _, ok := _c.mutation.ProbeTargetHash(); !ok {
-		return &ValidationError{Name: "probe_target_hash", err: errors.New(`ent: missing required field "ChannelMonitorHistory.probe_target_hash"`)}
+		return &ValidationError{Name: "probe_target_hash", err: errors.New(`ent2: missing required field "ChannelMonitorHistory.probe_target_hash"`)}
 	}
 	if v, ok := _c.mutation.ProbeTargetHash(); ok {
 		if err := channelmonitorhistory.ProbeTargetHashValidator(v); err != nil {
-			return &ValidationError{Name: "probe_target_hash", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitorHistory.probe_target_hash": %w`, err)}
+			return &ValidationError{Name: "probe_target_hash", err: fmt.Errorf(`ent2: validator failed for field "ChannelMonitorHistory.probe_target_hash": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Model(); !ok {
-		return &ValidationError{Name: "model", err: errors.New(`ent: missing required field "ChannelMonitorHistory.model"`)}
+		return &ValidationError{Name: "model", err: errors.New(`ent2: missing required field "ChannelMonitorHistory.model"`)}
 	}
 	if v, ok := _c.mutation.Model(); ok {
 		if err := channelmonitorhistory.ModelValidator(v); err != nil {
-			return &ValidationError{Name: "model", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitorHistory.model": %w`, err)}
+			return &ValidationError{Name: "model", err: fmt.Errorf(`ent2: validator failed for field "ChannelMonitorHistory.model": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Status(); !ok {
-		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "ChannelMonitorHistory.status"`)}
+		return &ValidationError{Name: "status", err: errors.New(`ent2: missing required field "ChannelMonitorHistory.status"`)}
 	}
 	if v, ok := _c.mutation.Status(); ok {
 		if err := channelmonitorhistory.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitorHistory.status": %w`, err)}
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent2: validator failed for field "ChannelMonitorHistory.status": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.Message(); ok {
 		if err := channelmonitorhistory.MessageValidator(v); err != nil {
-			return &ValidationError{Name: "message", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitorHistory.message": %w`, err)}
+			return &ValidationError{Name: "message", err: fmt.Errorf(`ent2: validator failed for field "ChannelMonitorHistory.message": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.FailureCategory(); !ok {
-		return &ValidationError{Name: "failure_category", err: errors.New(`ent: missing required field "ChannelMonitorHistory.failure_category"`)}
+		return &ValidationError{Name: "failure_category", err: errors.New(`ent2: missing required field "ChannelMonitorHistory.failure_category"`)}
 	}
 	if v, ok := _c.mutation.FailureCategory(); ok {
 		if err := channelmonitorhistory.FailureCategoryValidator(v); err != nil {
-			return &ValidationError{Name: "failure_category", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitorHistory.failure_category": %w`, err)}
+			return &ValidationError{Name: "failure_category", err: fmt.Errorf(`ent2: validator failed for field "ChannelMonitorHistory.failure_category": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.RequestPath(); !ok {
-		return &ValidationError{Name: "request_path", err: errors.New(`ent: missing required field "ChannelMonitorHistory.request_path"`)}
+		return &ValidationError{Name: "request_path", err: errors.New(`ent2: missing required field "ChannelMonitorHistory.request_path"`)}
 	}
 	if v, ok := _c.mutation.RequestPath(); ok {
 		if err := channelmonitorhistory.RequestPathValidator(v); err != nil {
-			return &ValidationError{Name: "request_path", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitorHistory.request_path": %w`, err)}
+			return &ValidationError{Name: "request_path", err: fmt.Errorf(`ent2: validator failed for field "ChannelMonitorHistory.request_path": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Attempts(); !ok {
-		return &ValidationError{Name: "attempts", err: errors.New(`ent: missing required field "ChannelMonitorHistory.attempts"`)}
+		return &ValidationError{Name: "attempts", err: errors.New(`ent2: missing required field "ChannelMonitorHistory.attempts"`)}
 	}
 	if _, ok := _c.mutation.CheckedAt(); !ok {
-		return &ValidationError{Name: "checked_at", err: errors.New(`ent: missing required field "ChannelMonitorHistory.checked_at"`)}
+		return &ValidationError{Name: "checked_at", err: errors.New(`ent2: missing required field "ChannelMonitorHistory.checked_at"`)}
 	}
 	if len(_c.mutation.MonitorIDs()) == 0 {
-		return &ValidationError{Name: "monitor", err: errors.New(`ent: missing required edge "ChannelMonitorHistory.monitor"`)}
+		return &ValidationError{Name: "monitor", err: errors.New(`ent2: missing required edge "ChannelMonitorHistory.monitor"`)}
 	}
 	return nil
 }
@@ -992,7 +992,7 @@ func (u *ChannelMonitorHistoryUpsertOne) UpdateCheckedAt() *ChannelMonitorHistor
 // Exec executes the query.
 func (u *ChannelMonitorHistoryUpsertOne) Exec(ctx context.Context) error {
 	if len(u.create.conflict) == 0 {
-		return errors.New("ent: missing options for ChannelMonitorHistoryCreate.OnConflict")
+		return errors.New("ent2: missing options for ChannelMonitorHistoryCreate.OnConflict")
 	}
 	return u.create.Exec(ctx)
 }
@@ -1459,11 +1459,11 @@ func (u *ChannelMonitorHistoryUpsertBulk) Exec(ctx context.Context) error {
 	}
 	for i, b := range u.create.builders {
 		if len(b.conflict) != 0 {
-			return fmt.Errorf("ent: OnConflict was set for builder %d. Set it on the ChannelMonitorHistoryCreateBulk instead", i)
+			return fmt.Errorf("ent2: OnConflict was set for builder %d. Set it on the ChannelMonitorHistoryCreateBulk instead", i)
 		}
 	}
 	if len(u.create.conflict) == 0 {
-		return errors.New("ent: missing options for ChannelMonitorHistoryCreateBulk.OnConflict")
+		return errors.New("ent2: missing options for ChannelMonitorHistoryCreateBulk.OnConflict")
 	}
 	return u.create.Exec(ctx)
 }

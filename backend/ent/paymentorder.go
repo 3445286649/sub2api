@@ -495,7 +495,7 @@ func (_m *PaymentOrder) Update() *PaymentOrderUpdateOne {
 func (_m *PaymentOrder) Unwrap() *PaymentOrder {
 	_tx, ok := _m.config.driver.(*txDriver)
 	if !ok {
-		panic("ent: PaymentOrder is not a transactional entity")
+		panic("ent2: PaymentOrder is not a transactional entity")
 	}
 	_m.config.driver = _tx.drv
 	return _m

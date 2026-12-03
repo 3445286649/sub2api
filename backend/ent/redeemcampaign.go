@@ -118,7 +118,7 @@ func (_m *RedeemCampaign) Update() *RedeemCampaignUpdateOne {
 func (_m *RedeemCampaign) Unwrap() *RedeemCampaign {
 	_tx, ok := _m.config.driver.(*txDriver)
 	if !ok {
-		panic("ent: RedeemCampaign is not a transactional entity")
+		panic("ent2: RedeemCampaign is not a transactional entity")
 	}
 	_m.config.driver = _tx.drv
 	return _m

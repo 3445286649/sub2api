@@ -181,27 +181,27 @@ func (_u *CryptoPaymentReceiptUpdate) ExecX(ctx context.Context) {
 func (_u *CryptoPaymentReceiptUpdate) check() error {
 	if v, ok := _u.mutation.ChainID(); ok {
 		if err := cryptopaymentreceipt.ChainIDValidator(v); err != nil {
-			return &ValidationError{Name: "chain_id", err: fmt.Errorf(`ent: validator failed for field "CryptoPaymentReceipt.chain_id": %w`, err)}
+			return &ValidationError{Name: "chain_id", err: fmt.Errorf(`ent2: validator failed for field "CryptoPaymentReceipt.chain_id": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.TxHash(); ok {
 		if err := cryptopaymentreceipt.TxHashValidator(v); err != nil {
-			return &ValidationError{Name: "tx_hash", err: fmt.Errorf(`ent: validator failed for field "CryptoPaymentReceipt.tx_hash": %w`, err)}
+			return &ValidationError{Name: "tx_hash", err: fmt.Errorf(`ent2: validator failed for field "CryptoPaymentReceipt.tx_hash": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.TokenContract(); ok {
 		if err := cryptopaymentreceipt.TokenContractValidator(v); err != nil {
-			return &ValidationError{Name: "token_contract", err: fmt.Errorf(`ent: validator failed for field "CryptoPaymentReceipt.token_contract": %w`, err)}
+			return &ValidationError{Name: "token_contract", err: fmt.Errorf(`ent2: validator failed for field "CryptoPaymentReceipt.token_contract": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.AmountAtomic(); ok {
 		if err := cryptopaymentreceipt.AmountAtomicValidator(v); err != nil {
-			return &ValidationError{Name: "amount_atomic", err: fmt.Errorf(`ent: validator failed for field "CryptoPaymentReceipt.amount_atomic": %w`, err)}
+			return &ValidationError{Name: "amount_atomic", err: fmt.Errorf(`ent2: validator failed for field "CryptoPaymentReceipt.amount_atomic": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Source(); ok {
 		if err := cryptopaymentreceipt.SourceValidator(v); err != nil {
-			return &ValidationError{Name: "source", err: fmt.Errorf(`ent: validator failed for field "CryptoPaymentReceipt.source": %w`, err)}
+			return &ValidationError{Name: "source", err: fmt.Errorf(`ent2: validator failed for field "CryptoPaymentReceipt.source": %w`, err)}
 		}
 	}
 	return nil
@@ -436,27 +436,27 @@ func (_u *CryptoPaymentReceiptUpdateOne) ExecX(ctx context.Context) {
 func (_u *CryptoPaymentReceiptUpdateOne) check() error {
 	if v, ok := _u.mutation.ChainID(); ok {
 		if err := cryptopaymentreceipt.ChainIDValidator(v); err != nil {
-			return &ValidationError{Name: "chain_id", err: fmt.Errorf(`ent: validator failed for field "CryptoPaymentReceipt.chain_id": %w`, err)}
+			return &ValidationError{Name: "chain_id", err: fmt.Errorf(`ent2: validator failed for field "CryptoPaymentReceipt.chain_id": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.TxHash(); ok {
 		if err := cryptopaymentreceipt.TxHashValidator(v); err != nil {
-			return &ValidationError{Name: "tx_hash", err: fmt.Errorf(`ent: validator failed for field "CryptoPaymentReceipt.tx_hash": %w`, err)}
+			return &ValidationError{Name: "tx_hash", err: fmt.Errorf(`ent2: validator failed for field "CryptoPaymentReceipt.tx_hash": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.TokenContract(); ok {
 		if err := cryptopaymentreceipt.TokenContractValidator(v); err != nil {
-			return &ValidationError{Name: "token_contract", err: fmt.Errorf(`ent: validator failed for field "CryptoPaymentReceipt.token_contract": %w`, err)}
+			return &ValidationError{Name: "token_contract", err: fmt.Errorf(`ent2: validator failed for field "CryptoPaymentReceipt.token_contract": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.AmountAtomic(); ok {
 		if err := cryptopaymentreceipt.AmountAtomicValidator(v); err != nil {
-			return &ValidationError{Name: "amount_atomic", err: fmt.Errorf(`ent: validator failed for field "CryptoPaymentReceipt.amount_atomic": %w`, err)}
+			return &ValidationError{Name: "amount_atomic", err: fmt.Errorf(`ent2: validator failed for field "CryptoPaymentReceipt.amount_atomic": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Source(); ok {
 		if err := cryptopaymentreceipt.SourceValidator(v); err != nil {
-			return &ValidationError{Name: "source", err: fmt.Errorf(`ent: validator failed for field "CryptoPaymentReceipt.source": %w`, err)}
+			return &ValidationError{Name: "source", err: fmt.Errorf(`ent2: validator failed for field "CryptoPaymentReceipt.source": %w`, err)}
 		}
 	}
 	return nil
@@ -469,7 +469,7 @@ func (_u *CryptoPaymentReceiptUpdateOne) sqlSave(ctx context.Context) (_node *Cr
 	_spec := sqlgraph.NewUpdateSpec(cryptopaymentreceipt.Table, cryptopaymentreceipt.Columns, sqlgraph.NewFieldSpec(cryptopaymentreceipt.FieldID, field.TypeInt64))
 	id, ok := _u.mutation.ID()
 	if !ok {
-		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "CryptoPaymentReceipt.id" for update`)}
+		return nil, &ValidationError{Name: "id", err: errors.New(`ent2: missing "CryptoPaymentReceipt.id" for update`)}
 	}
 	_spec.Node.ID.Value = id
 	if fields := _u.fields; len(fields) > 0 {
@@ -477,7 +477,7 @@ func (_u *CryptoPaymentReceiptUpdateOne) sqlSave(ctx context.Context) (_node *Cr
 		_spec.Node.Columns = append(_spec.Node.Columns, cryptopaymentreceipt.FieldID)
 		for _, f := range fields {
 			if !cryptopaymentreceipt.ValidColumn(f) {
-				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
+				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent2: invalid field %q for query", f)}
 			}
 			if f != cryptopaymentreceipt.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)

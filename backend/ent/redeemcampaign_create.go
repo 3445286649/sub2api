@@ -124,26 +124,26 @@ func (_c *RedeemCampaignCreate) defaults() {
 // check runs all checks and user-defined validators on the builder.
 func (_c *RedeemCampaignCreate) check() error {
 	if _, ok := _c.mutation.Name(); !ok {
-		return &ValidationError{Name: "name", err: errors.New(`ent: missing required field "RedeemCampaign.name"`)}
+		return &ValidationError{Name: "name", err: errors.New(`ent2: missing required field "RedeemCampaign.name"`)}
 	}
 	if v, ok := _c.mutation.Name(); ok {
 		if err := redeemcampaign.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "RedeemCampaign.name": %w`, err)}
+			return &ValidationError{Name: "name", err: fmt.Errorf(`ent2: validator failed for field "RedeemCampaign.name": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Status(); !ok {
-		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "RedeemCampaign.status"`)}
+		return &ValidationError{Name: "status", err: errors.New(`ent2: missing required field "RedeemCampaign.status"`)}
 	}
 	if v, ok := _c.mutation.Status(); ok {
 		if err := redeemcampaign.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "RedeemCampaign.status": %w`, err)}
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent2: validator failed for field "RedeemCampaign.status": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.CreatedBy(); !ok {
-		return &ValidationError{Name: "created_by", err: errors.New(`ent: missing required field "RedeemCampaign.created_by"`)}
+		return &ValidationError{Name: "created_by", err: errors.New(`ent2: missing required field "RedeemCampaign.created_by"`)}
 	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
-		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "RedeemCampaign.created_at"`)}
+		return &ValidationError{Name: "created_at", err: errors.New(`ent2: missing required field "RedeemCampaign.created_at"`)}
 	}
 	return nil
 }
@@ -422,7 +422,7 @@ func (u *RedeemCampaignUpsertOne) ClearExpiresAt() *RedeemCampaignUpsertOne {
 // Exec executes the query.
 func (u *RedeemCampaignUpsertOne) Exec(ctx context.Context) error {
 	if len(u.create.conflict) == 0 {
-		return errors.New("ent: missing options for RedeemCampaignCreate.OnConflict")
+		return errors.New("ent2: missing options for RedeemCampaignCreate.OnConflict")
 	}
 	return u.create.Exec(ctx)
 }
@@ -707,11 +707,11 @@ func (u *RedeemCampaignUpsertBulk) Exec(ctx context.Context) error {
 	}
 	for i, b := range u.create.builders {
 		if len(b.conflict) != 0 {
-			return fmt.Errorf("ent: OnConflict was set for builder %d. Set it on the RedeemCampaignCreateBulk instead", i)
+			return fmt.Errorf("ent2: OnConflict was set for builder %d. Set it on the RedeemCampaignCreateBulk instead", i)
 		}
 	}
 	if len(u.create.conflict) == 0 {
-		return errors.New("ent: missing options for RedeemCampaignCreateBulk.OnConflict")
+		return errors.New("ent2: missing options for RedeemCampaignCreateBulk.OnConflict")
 	}
 	return u.create.Exec(ctx)
 }

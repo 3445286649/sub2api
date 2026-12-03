@@ -219,8 +219,6 @@ export default {
     channelMonitor: 'Channel Monitor',
     channelStatus: 'Channel Status',
     riskControl: 'Risk Control',
-    support: 'Support',
-    supportManagement: 'Support Management',
     acquisition: 'Acquisition',
     acquisitionManagement: 'Acquisition Management',
     usageHelp: 'Usage Help',

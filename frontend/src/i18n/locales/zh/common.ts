@@ -219,8 +219,6 @@ export default {
     channelMonitor: '渠道监控',
     channelStatus: '渠道状态',
     riskControl: '风控中心',
-    support: '工单',
-    supportManagement: '工单管理',
     acquisition: '拉新活动',
     acquisitionManagement: '拉新管理',
     usageHelp: '使用帮助',

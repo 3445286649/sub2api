@@ -328,7 +328,7 @@ func (_u *RedeemCampaignRedemptionUpdateOne) sqlSave(ctx context.Context) (_node
 	_spec := sqlgraph.NewUpdateSpec(redeemcampaignredemption.Table, redeemcampaignredemption.Columns, sqlgraph.NewFieldSpec(redeemcampaignredemption.FieldID, field.TypeInt64))
 	id, ok := _u.mutation.ID()
 	if !ok {
-		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "RedeemCampaignRedemption.id" for update`)}
+		return nil, &ValidationError{Name: "id", err: errors.New(`ent2: missing "RedeemCampaignRedemption.id" for update`)}
 	}
 	_spec.Node.ID.Value = id
 	if fields := _u.fields; len(fields) > 0 {
@@ -336,7 +336,7 @@ func (_u *RedeemCampaignRedemptionUpdateOne) sqlSave(ctx context.Context) (_node
 		_spec.Node.Columns = append(_spec.Node.Columns, redeemcampaignredemption.FieldID)
 		for _, f := range fields {
 			if !redeemcampaignredemption.ValidColumn(f) {
-				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
+				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent2: invalid field %q for query", f)}
 			}
 			if f != redeemcampaignredemption.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)

@@ -20,8 +20,6 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/predicate"
 	"github.com/Wei-Shaw/sub2api/ent/promocodeusage"
 	"github.com/Wei-Shaw/sub2api/ent/redeemcode"
-	"github.com/Wei-Shaw/sub2api/ent/supportticket"
-	"github.com/Wei-Shaw/sub2api/ent/supportticketmessage"
 	"github.com/Wei-Shaw/sub2api/ent/usagelog"
 	"github.com/Wei-Shaw/sub2api/ent/user"
 	"github.com/Wei-Shaw/sub2api/ent/userattributevalue"
@@ -523,66 +521,6 @@ func (_u *UserUpdate) AddAnnouncementReads(v ...*AnnouncementRead) *UserUpdate {
 	return _u.AddAnnouncementReadIDs(ids...)
 }
 
-// AddSupportTicketIDs adds the "support_tickets" edge to the SupportTicket entity by IDs.
-func (_u *UserUpdate) AddSupportTicketIDs(ids ...int64) *UserUpdate {
-	_u.mutation.AddSupportTicketIDs(ids...)
-	return _u
-}
-
-// AddSupportTickets adds the "support_tickets" edges to the SupportTicket entity.
-func (_u *UserUpdate) AddSupportTickets(v ...*SupportTicket) *UserUpdate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddSupportTicketIDs(ids...)
-}
-
-// AddAssignedSupportTicketIDs adds the "assigned_support_tickets" edge to the SupportTicket entity by IDs.
-func (_u *UserUpdate) AddAssignedSupportTicketIDs(ids ...int64) *UserUpdate {
-	_u.mutation.AddAssignedSupportTicketIDs(ids...)
-	return _u
-}
-
-// AddAssignedSupportTickets adds the "assigned_support_tickets" edges to the SupportTicket entity.
-func (_u *UserUpdate) AddAssignedSupportTickets(v ...*SupportTicket) *UserUpdate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddAssignedSupportTicketIDs(ids...)
-}
-
-// AddClosedSupportTicketIDs adds the "closed_support_tickets" edge to the SupportTicket entity by IDs.
-func (_u *UserUpdate) AddClosedSupportTicketIDs(ids ...int64) *UserUpdate {
-	_u.mutation.AddClosedSupportTicketIDs(ids...)
-	return _u
-}
-
-// AddClosedSupportTickets adds the "closed_support_tickets" edges to the SupportTicket entity.
-func (_u *UserUpdate) AddClosedSupportTickets(v ...*SupportTicket) *UserUpdate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddClosedSupportTicketIDs(ids...)
-}
-
-// AddSupportTicketMessageIDs adds the "support_ticket_messages" edge to the SupportTicketMessage entity by IDs.
-func (_u *UserUpdate) AddSupportTicketMessageIDs(ids ...int64) *UserUpdate {
-	_u.mutation.AddSupportTicketMessageIDs(ids...)
-	return _u
-}
-
-// AddSupportTicketMessages adds the "support_ticket_messages" edges to the SupportTicketMessage entity.
-func (_u *UserUpdate) AddSupportTicketMessages(v ...*SupportTicketMessage) *UserUpdate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddSupportTicketMessageIDs(ids...)
-}
-
 // AddAllowedGroupIDs adds the "allowed_groups" edge to the Group entity by IDs.
 func (_u *UserUpdate) AddAllowedGroupIDs(ids ...int64) *UserUpdate {
 	_u.mutation.AddAllowedGroupIDs(ids...)
@@ -813,90 +751,6 @@ func (_u *UserUpdate) RemoveAnnouncementReads(v ...*AnnouncementRead) *UserUpdat
 	return _u.RemoveAnnouncementReadIDs(ids...)
 }
 
-// ClearSupportTickets clears all "support_tickets" edges to the SupportTicket entity.
-func (_u *UserUpdate) ClearSupportTickets() *UserUpdate {
-	_u.mutation.ClearSupportTickets()
-	return _u
-}
-
-// RemoveSupportTicketIDs removes the "support_tickets" edge to SupportTicket entities by IDs.
-func (_u *UserUpdate) RemoveSupportTicketIDs(ids ...int64) *UserUpdate {
-	_u.mutation.RemoveSupportTicketIDs(ids...)
-	return _u
-}
-
-// RemoveSupportTickets removes "support_tickets" edges to SupportTicket entities.
-func (_u *UserUpdate) RemoveSupportTickets(v ...*SupportTicket) *UserUpdate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveSupportTicketIDs(ids...)
-}
-
-// ClearAssignedSupportTickets clears all "assigned_support_tickets" edges to the SupportTicket entity.
-func (_u *UserUpdate) ClearAssignedSupportTickets() *UserUpdate {
-	_u.mutation.ClearAssignedSupportTickets()
-	return _u
-}
-
-// RemoveAssignedSupportTicketIDs removes the "assigned_support_tickets" edge to SupportTicket entities by IDs.
-func (_u *UserUpdate) RemoveAssignedSupportTicketIDs(ids ...int64) *UserUpdate {
-	_u.mutation.RemoveAssignedSupportTicketIDs(ids...)
-	return _u
-}
-
-// RemoveAssignedSupportTickets removes "assigned_support_tickets" edges to SupportTicket entities.
-func (_u *UserUpdate) RemoveAssignedSupportTickets(v ...*SupportTicket) *UserUpdate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveAssignedSupportTicketIDs(ids...)
-}
-
-// ClearClosedSupportTickets clears all "closed_support_tickets" edges to the SupportTicket entity.
-func (_u *UserUpdate) ClearClosedSupportTickets() *UserUpdate {
-	_u.mutation.ClearClosedSupportTickets()
-	return _u
-}
-
-// RemoveClosedSupportTicketIDs removes the "closed_support_tickets" edge to SupportTicket entities by IDs.
-func (_u *UserUpdate) RemoveClosedSupportTicketIDs(ids ...int64) *UserUpdate {
-	_u.mutation.RemoveClosedSupportTicketIDs(ids...)
-	return _u
-}
-
-// RemoveClosedSupportTickets removes "closed_support_tickets" edges to SupportTicket entities.
-func (_u *UserUpdate) RemoveClosedSupportTickets(v ...*SupportTicket) *UserUpdate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveClosedSupportTicketIDs(ids...)
-}
-
-// ClearSupportTicketMessages clears all "support_ticket_messages" edges to the SupportTicketMessage entity.
-func (_u *UserUpdate) ClearSupportTicketMessages() *UserUpdate {
-	_u.mutation.ClearSupportTicketMessages()
-	return _u
-}
-
-// RemoveSupportTicketMessageIDs removes the "support_ticket_messages" edge to SupportTicketMessage entities by IDs.
-func (_u *UserUpdate) RemoveSupportTicketMessageIDs(ids ...int64) *UserUpdate {
-	_u.mutation.RemoveSupportTicketMessageIDs(ids...)
-	return _u
-}
-
-// RemoveSupportTicketMessages removes "support_ticket_messages" edges to SupportTicketMessage entities.
-func (_u *UserUpdate) RemoveSupportTicketMessages(v ...*SupportTicketMessage) *UserUpdate {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveSupportTicketMessageIDs(ids...)
-}
-
 // ClearAllowedGroups clears all "allowed_groups" edges to the Group entity.
 func (_u *UserUpdate) ClearAllowedGroups() *UserUpdate {
 	_u.mutation.ClearAllowedGroups()
@@ -1099,7 +953,7 @@ func (_u *UserUpdate) ExecX(ctx context.Context) {
 func (_u *UserUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
 		if user.UpdateDefaultUpdatedAt == nil {
-			return fmt.Errorf("ent: uninitialized user.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+			return fmt.Errorf("ent2: uninitialized user.UpdateDefaultUpdatedAt (forgotten import ent2/runtime?)")
 		}
 		v := user.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
@@ -1111,32 +965,32 @@ func (_u *UserUpdate) defaults() error {
 func (_u *UserUpdate) check() error {
 	if v, ok := _u.mutation.Email(); ok {
 		if err := user.EmailValidator(v); err != nil {
-			return &ValidationError{Name: "email", err: fmt.Errorf(`ent: validator failed for field "User.email": %w`, err)}
+			return &ValidationError{Name: "email", err: fmt.Errorf(`ent2: validator failed for field "User.email": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.PasswordHash(); ok {
 		if err := user.PasswordHashValidator(v); err != nil {
-			return &ValidationError{Name: "password_hash", err: fmt.Errorf(`ent: validator failed for field "User.password_hash": %w`, err)}
+			return &ValidationError{Name: "password_hash", err: fmt.Errorf(`ent2: validator failed for field "User.password_hash": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Role(); ok {
 		if err := user.RoleValidator(v); err != nil {
-			return &ValidationError{Name: "role", err: fmt.Errorf(`ent: validator failed for field "User.role": %w`, err)}
+			return &ValidationError{Name: "role", err: fmt.Errorf(`ent2: validator failed for field "User.role": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := user.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "User.status": %w`, err)}
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent2: validator failed for field "User.status": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Username(); ok {
 		if err := user.UsernameValidator(v); err != nil {
-			return &ValidationError{Name: "username", err: fmt.Errorf(`ent: validator failed for field "User.username": %w`, err)}
+			return &ValidationError{Name: "username", err: fmt.Errorf(`ent2: validator failed for field "User.username": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.SignupSource(); ok {
 		if err := user.SignupSourceValidator(v); err != nil {
-			return &ValidationError{Name: "signup_source", err: fmt.Errorf(`ent: validator failed for field "User.signup_source": %w`, err)}
+			return &ValidationError{Name: "signup_source", err: fmt.Errorf(`ent2: validator failed for field "User.signup_source": %w`, err)}
 		}
 	}
 	return nil
@@ -1480,186 +1334,6 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(announcementread.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.SupportTicketsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.SupportTicketsTable,
-			Columns: []string{user.SupportTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticket.FieldID, field.TypeInt64),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedSupportTicketsIDs(); len(nodes) > 0 && !_u.mutation.SupportTicketsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.SupportTicketsTable,
-			Columns: []string{user.SupportTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticket.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.SupportTicketsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.SupportTicketsTable,
-			Columns: []string{user.SupportTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticket.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.AssignedSupportTicketsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.AssignedSupportTicketsTable,
-			Columns: []string{user.AssignedSupportTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticket.FieldID, field.TypeInt64),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedAssignedSupportTicketsIDs(); len(nodes) > 0 && !_u.mutation.AssignedSupportTicketsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.AssignedSupportTicketsTable,
-			Columns: []string{user.AssignedSupportTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticket.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.AssignedSupportTicketsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.AssignedSupportTicketsTable,
-			Columns: []string{user.AssignedSupportTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticket.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ClosedSupportTicketsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.ClosedSupportTicketsTable,
-			Columns: []string{user.ClosedSupportTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticket.FieldID, field.TypeInt64),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedClosedSupportTicketsIDs(); len(nodes) > 0 && !_u.mutation.ClosedSupportTicketsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.ClosedSupportTicketsTable,
-			Columns: []string{user.ClosedSupportTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticket.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ClosedSupportTicketsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.ClosedSupportTicketsTable,
-			Columns: []string{user.ClosedSupportTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticket.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.SupportTicketMessagesCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.SupportTicketMessagesTable,
-			Columns: []string{user.SupportTicketMessagesColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticketmessage.FieldID, field.TypeInt64),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedSupportTicketMessagesIDs(); len(nodes) > 0 && !_u.mutation.SupportTicketMessagesCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.SupportTicketMessagesTable,
-			Columns: []string{user.SupportTicketMessagesColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticketmessage.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.SupportTicketMessagesIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.SupportTicketMessagesTable,
-			Columns: []string{user.SupportTicketMessagesColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticketmessage.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -2540,66 +2214,6 @@ func (_u *UserUpdateOne) AddAnnouncementReads(v ...*AnnouncementRead) *UserUpdat
 	return _u.AddAnnouncementReadIDs(ids...)
 }
 
-// AddSupportTicketIDs adds the "support_tickets" edge to the SupportTicket entity by IDs.
-func (_u *UserUpdateOne) AddSupportTicketIDs(ids ...int64) *UserUpdateOne {
-	_u.mutation.AddSupportTicketIDs(ids...)
-	return _u
-}
-
-// AddSupportTickets adds the "support_tickets" edges to the SupportTicket entity.
-func (_u *UserUpdateOne) AddSupportTickets(v ...*SupportTicket) *UserUpdateOne {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddSupportTicketIDs(ids...)
-}
-
-// AddAssignedSupportTicketIDs adds the "assigned_support_tickets" edge to the SupportTicket entity by IDs.
-func (_u *UserUpdateOne) AddAssignedSupportTicketIDs(ids ...int64) *UserUpdateOne {
-	_u.mutation.AddAssignedSupportTicketIDs(ids...)
-	return _u
-}
-
-// AddAssignedSupportTickets adds the "assigned_support_tickets" edges to the SupportTicket entity.
-func (_u *UserUpdateOne) AddAssignedSupportTickets(v ...*SupportTicket) *UserUpdateOne {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddAssignedSupportTicketIDs(ids...)
-}
-
-// AddClosedSupportTicketIDs adds the "closed_support_tickets" edge to the SupportTicket entity by IDs.
-func (_u *UserUpdateOne) AddClosedSupportTicketIDs(ids ...int64) *UserUpdateOne {
-	_u.mutation.AddClosedSupportTicketIDs(ids...)
-	return _u
-}
-
-// AddClosedSupportTickets adds the "closed_support_tickets" edges to the SupportTicket entity.
-func (_u *UserUpdateOne) AddClosedSupportTickets(v ...*SupportTicket) *UserUpdateOne {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddClosedSupportTicketIDs(ids...)
-}
-
-// AddSupportTicketMessageIDs adds the "support_ticket_messages" edge to the SupportTicketMessage entity by IDs.
-func (_u *UserUpdateOne) AddSupportTicketMessageIDs(ids ...int64) *UserUpdateOne {
-	_u.mutation.AddSupportTicketMessageIDs(ids...)
-	return _u
-}
-
-// AddSupportTicketMessages adds the "support_ticket_messages" edges to the SupportTicketMessage entity.
-func (_u *UserUpdateOne) AddSupportTicketMessages(v ...*SupportTicketMessage) *UserUpdateOne {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddSupportTicketMessageIDs(ids...)
-}
-
 // AddAllowedGroupIDs adds the "allowed_groups" edge to the Group entity by IDs.
 func (_u *UserUpdateOne) AddAllowedGroupIDs(ids ...int64) *UserUpdateOne {
 	_u.mutation.AddAllowedGroupIDs(ids...)
@@ -2830,90 +2444,6 @@ func (_u *UserUpdateOne) RemoveAnnouncementReads(v ...*AnnouncementRead) *UserUp
 	return _u.RemoveAnnouncementReadIDs(ids...)
 }
 
-// ClearSupportTickets clears all "support_tickets" edges to the SupportTicket entity.
-func (_u *UserUpdateOne) ClearSupportTickets() *UserUpdateOne {
-	_u.mutation.ClearSupportTickets()
-	return _u
-}
-
-// RemoveSupportTicketIDs removes the "support_tickets" edge to SupportTicket entities by IDs.
-func (_u *UserUpdateOne) RemoveSupportTicketIDs(ids ...int64) *UserUpdateOne {
-	_u.mutation.RemoveSupportTicketIDs(ids...)
-	return _u
-}
-
-// RemoveSupportTickets removes "support_tickets" edges to SupportTicket entities.
-func (_u *UserUpdateOne) RemoveSupportTickets(v ...*SupportTicket) *UserUpdateOne {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveSupportTicketIDs(ids...)
-}
-
-// ClearAssignedSupportTickets clears all "assigned_support_tickets" edges to the SupportTicket entity.
-func (_u *UserUpdateOne) ClearAssignedSupportTickets() *UserUpdateOne {
-	_u.mutation.ClearAssignedSupportTickets()
-	return _u
-}
-
-// RemoveAssignedSupportTicketIDs removes the "assigned_support_tickets" edge to SupportTicket entities by IDs.
-func (_u *UserUpdateOne) RemoveAssignedSupportTicketIDs(ids ...int64) *UserUpdateOne {
-	_u.mutation.RemoveAssignedSupportTicketIDs(ids...)
-	return _u
-}
-
-// RemoveAssignedSupportTickets removes "assigned_support_tickets" edges to SupportTicket entities.
-func (_u *UserUpdateOne) RemoveAssignedSupportTickets(v ...*SupportTicket) *UserUpdateOne {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveAssignedSupportTicketIDs(ids...)
-}
-
-// ClearClosedSupportTickets clears all "closed_support_tickets" edges to the SupportTicket entity.
-func (_u *UserUpdateOne) ClearClosedSupportTickets() *UserUpdateOne {
-	_u.mutation.ClearClosedSupportTickets()
-	return _u
-}
-
-// RemoveClosedSupportTicketIDs removes the "closed_support_tickets" edge to SupportTicket entities by IDs.
-func (_u *UserUpdateOne) RemoveClosedSupportTicketIDs(ids ...int64) *UserUpdateOne {
-	_u.mutation.RemoveClosedSupportTicketIDs(ids...)
-	return _u
-}
-
-// RemoveClosedSupportTickets removes "closed_support_tickets" edges to SupportTicket entities.
-func (_u *UserUpdateOne) RemoveClosedSupportTickets(v ...*SupportTicket) *UserUpdateOne {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveClosedSupportTicketIDs(ids...)
-}
-
-// ClearSupportTicketMessages clears all "support_ticket_messages" edges to the SupportTicketMessage entity.
-func (_u *UserUpdateOne) ClearSupportTicketMessages() *UserUpdateOne {
-	_u.mutation.ClearSupportTicketMessages()
-	return _u
-}
-
-// RemoveSupportTicketMessageIDs removes the "support_ticket_messages" edge to SupportTicketMessage entities by IDs.
-func (_u *UserUpdateOne) RemoveSupportTicketMessageIDs(ids ...int64) *UserUpdateOne {
-	_u.mutation.RemoveSupportTicketMessageIDs(ids...)
-	return _u
-}
-
-// RemoveSupportTicketMessages removes "support_ticket_messages" edges to SupportTicketMessage entities.
-func (_u *UserUpdateOne) RemoveSupportTicketMessages(v ...*SupportTicketMessage) *UserUpdateOne {
-	ids := make([]int64, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveSupportTicketMessageIDs(ids...)
-}
-
 // ClearAllowedGroups clears all "allowed_groups" edges to the Group entity.
 func (_u *UserUpdateOne) ClearAllowedGroups() *UserUpdateOne {
 	_u.mutation.ClearAllowedGroups()
@@ -3129,7 +2659,7 @@ func (_u *UserUpdateOne) ExecX(ctx context.Context) {
 func (_u *UserUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
 		if user.UpdateDefaultUpdatedAt == nil {
-			return fmt.Errorf("ent: uninitialized user.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+			return fmt.Errorf("ent2: uninitialized user.UpdateDefaultUpdatedAt (forgotten import ent2/runtime?)")
 		}
 		v := user.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
@@ -3141,32 +2671,32 @@ func (_u *UserUpdateOne) defaults() error {
 func (_u *UserUpdateOne) check() error {
 	if v, ok := _u.mutation.Email(); ok {
 		if err := user.EmailValidator(v); err != nil {
-			return &ValidationError{Name: "email", err: fmt.Errorf(`ent: validator failed for field "User.email": %w`, err)}
+			return &ValidationError{Name: "email", err: fmt.Errorf(`ent2: validator failed for field "User.email": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.PasswordHash(); ok {
 		if err := user.PasswordHashValidator(v); err != nil {
-			return &ValidationError{Name: "password_hash", err: fmt.Errorf(`ent: validator failed for field "User.password_hash": %w`, err)}
+			return &ValidationError{Name: "password_hash", err: fmt.Errorf(`ent2: validator failed for field "User.password_hash": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Role(); ok {
 		if err := user.RoleValidator(v); err != nil {
-			return &ValidationError{Name: "role", err: fmt.Errorf(`ent: validator failed for field "User.role": %w`, err)}
+			return &ValidationError{Name: "role", err: fmt.Errorf(`ent2: validator failed for field "User.role": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := user.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "User.status": %w`, err)}
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent2: validator failed for field "User.status": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Username(); ok {
 		if err := user.UsernameValidator(v); err != nil {
-			return &ValidationError{Name: "username", err: fmt.Errorf(`ent: validator failed for field "User.username": %w`, err)}
+			return &ValidationError{Name: "username", err: fmt.Errorf(`ent2: validator failed for field "User.username": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.SignupSource(); ok {
 		if err := user.SignupSourceValidator(v); err != nil {
-			return &ValidationError{Name: "signup_source", err: fmt.Errorf(`ent: validator failed for field "User.signup_source": %w`, err)}
+			return &ValidationError{Name: "signup_source", err: fmt.Errorf(`ent2: validator failed for field "User.signup_source": %w`, err)}
 		}
 	}
 	return nil
@@ -3179,7 +2709,7 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 	_spec := sqlgraph.NewUpdateSpec(user.Table, user.Columns, sqlgraph.NewFieldSpec(user.FieldID, field.TypeInt64))
 	id, ok := _u.mutation.ID()
 	if !ok {
-		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "User.id" for update`)}
+		return nil, &ValidationError{Name: "id", err: errors.New(`ent2: missing "User.id" for update`)}
 	}
 	_spec.Node.ID.Value = id
 	if fields := _u.fields; len(fields) > 0 {
@@ -3187,7 +2717,7 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 		_spec.Node.Columns = append(_spec.Node.Columns, user.FieldID)
 		for _, f := range fields {
 			if !user.ValidColumn(f) {
-				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
+				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent2: invalid field %q for query", f)}
 			}
 			if f != user.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
@@ -3527,186 +3057,6 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(announcementread.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.SupportTicketsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.SupportTicketsTable,
-			Columns: []string{user.SupportTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticket.FieldID, field.TypeInt64),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedSupportTicketsIDs(); len(nodes) > 0 && !_u.mutation.SupportTicketsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.SupportTicketsTable,
-			Columns: []string{user.SupportTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticket.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.SupportTicketsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.SupportTicketsTable,
-			Columns: []string{user.SupportTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticket.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.AssignedSupportTicketsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.AssignedSupportTicketsTable,
-			Columns: []string{user.AssignedSupportTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticket.FieldID, field.TypeInt64),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedAssignedSupportTicketsIDs(); len(nodes) > 0 && !_u.mutation.AssignedSupportTicketsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.AssignedSupportTicketsTable,
-			Columns: []string{user.AssignedSupportTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticket.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.AssignedSupportTicketsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.AssignedSupportTicketsTable,
-			Columns: []string{user.AssignedSupportTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticket.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ClosedSupportTicketsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.ClosedSupportTicketsTable,
-			Columns: []string{user.ClosedSupportTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticket.FieldID, field.TypeInt64),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedClosedSupportTicketsIDs(); len(nodes) > 0 && !_u.mutation.ClosedSupportTicketsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.ClosedSupportTicketsTable,
-			Columns: []string{user.ClosedSupportTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticket.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ClosedSupportTicketsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.ClosedSupportTicketsTable,
-			Columns: []string{user.ClosedSupportTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticket.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.SupportTicketMessagesCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.SupportTicketMessagesTable,
-			Columns: []string{user.SupportTicketMessagesColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticketmessage.FieldID, field.TypeInt64),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedSupportTicketMessagesIDs(); len(nodes) > 0 && !_u.mutation.SupportTicketMessagesCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.SupportTicketMessagesTable,
-			Columns: []string{user.SupportTicketMessagesColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticketmessage.FieldID, field.TypeInt64),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.SupportTicketMessagesIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.SupportTicketMessagesTable,
-			Columns: []string{user.SupportTicketMessagesColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(supportticketmessage.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

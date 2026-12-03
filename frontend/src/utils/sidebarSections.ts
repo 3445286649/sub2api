@@ -2,7 +2,7 @@ const SECTION_PATHS = [
   { id: 'workspace', paths: ['/dashboard', '/keys', '/usage', '/teams'] },
   { id: 'tools', paths: ['/studio', '/batch-image', '/available-channels', '/monitor', '/settings/mcp'] },
   { id: 'billing', paths: ['/subscriptions', '/purchase', '/orders', '/redeem', '/affiliate', '/acquisition'] },
-  { id: 'account', paths: ['/support', '/profile'] },
+  { id: 'account', paths: ['/profile'] },
 ] as const
 
 // Call after feature/simple-mode filtering so empty sections disappear naturally.

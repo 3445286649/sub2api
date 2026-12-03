@@ -1621,7 +1621,7 @@ func (_u *GroupUpdate) ExecX(ctx context.Context) {
 func (_u *GroupUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
 		if group.UpdateDefaultUpdatedAt == nil {
-			return fmt.Errorf("ent: uninitialized group.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+			return fmt.Errorf("ent2: uninitialized group.UpdateDefaultUpdatedAt (forgotten import ent2/runtime?)")
 		}
 		v := group.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
@@ -1633,72 +1633,72 @@ func (_u *GroupUpdate) defaults() error {
 func (_u *GroupUpdate) check() error {
 	if v, ok := _u.mutation.Name(); ok {
 		if err := group.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Group.name": %w`, err)}
+			return &ValidationError{Name: "name", err: fmt.Errorf(`ent2: validator failed for field "Group.name": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.PeakStart(); ok {
 		if err := group.PeakStartValidator(v); err != nil {
-			return &ValidationError{Name: "peak_start", err: fmt.Errorf(`ent: validator failed for field "Group.peak_start": %w`, err)}
+			return &ValidationError{Name: "peak_start", err: fmt.Errorf(`ent2: validator failed for field "Group.peak_start": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.PeakEnd(); ok {
 		if err := group.PeakEndValidator(v); err != nil {
-			return &ValidationError{Name: "peak_end", err: fmt.Errorf(`ent: validator failed for field "Group.peak_end": %w`, err)}
+			return &ValidationError{Name: "peak_end", err: fmt.Errorf(`ent2: validator failed for field "Group.peak_end": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := group.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Group.status": %w`, err)}
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent2: validator failed for field "Group.status": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Platform(); ok {
 		if err := group.PlatformValidator(v); err != nil {
-			return &ValidationError{Name: "platform", err: fmt.Errorf(`ent: validator failed for field "Group.platform": %w`, err)}
+			return &ValidationError{Name: "platform", err: fmt.Errorf(`ent2: validator failed for field "Group.platform": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.SubscriptionType(); ok {
 		if err := group.SubscriptionTypeValidator(v); err != nil {
-			return &ValidationError{Name: "subscription_type", err: fmt.Errorf(`ent: validator failed for field "Group.subscription_type": %w`, err)}
+			return &ValidationError{Name: "subscription_type", err: fmt.Errorf(`ent2: validator failed for field "Group.subscription_type": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.SearchPricePer1k(); ok {
 		if err := group.SearchPricePer1kValidator(v); err != nil {
-			return &ValidationError{Name: "search_price_per_1k", err: fmt.Errorf(`ent: validator failed for field "Group.search_price_per_1k": %w`, err)}
+			return &ValidationError{Name: "search_price_per_1k", err: fmt.Errorf(`ent2: validator failed for field "Group.search_price_per_1k": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.AudioRealtimePricePerMin(); ok {
 		if err := group.AudioRealtimePricePerMinValidator(v); err != nil {
-			return &ValidationError{Name: "audio_realtime_price_per_min", err: fmt.Errorf(`ent: validator failed for field "Group.audio_realtime_price_per_min": %w`, err)}
+			return &ValidationError{Name: "audio_realtime_price_per_min", err: fmt.Errorf(`ent2: validator failed for field "Group.audio_realtime_price_per_min": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.AudioTtsPricePerMillionChars(); ok {
 		if err := group.AudioTtsPricePerMillionCharsValidator(v); err != nil {
-			return &ValidationError{Name: "audio_tts_price_per_million_chars", err: fmt.Errorf(`ent: validator failed for field "Group.audio_tts_price_per_million_chars": %w`, err)}
+			return &ValidationError{Name: "audio_tts_price_per_million_chars", err: fmt.Errorf(`ent2: validator failed for field "Group.audio_tts_price_per_million_chars": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.AudioSttPricePerHour(); ok {
 		if err := group.AudioSttPricePerHourValidator(v); err != nil {
-			return &ValidationError{Name: "audio_stt_price_per_hour", err: fmt.Errorf(`ent: validator failed for field "Group.audio_stt_price_per_hour": %w`, err)}
+			return &ValidationError{Name: "audio_stt_price_per_hour", err: fmt.Errorf(`ent2: validator failed for field "Group.audio_stt_price_per_hour": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.UsageAccelerationBadge(); ok {
 		if err := group.UsageAccelerationBadgeValidator(v); err != nil {
-			return &ValidationError{Name: "usage_acceleration_badge", err: fmt.Errorf(`ent: validator failed for field "Group.usage_acceleration_badge": %w`, err)}
+			return &ValidationError{Name: "usage_acceleration_badge", err: fmt.Errorf(`ent2: validator failed for field "Group.usage_acceleration_badge": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.DefaultMappedModel(); ok {
 		if err := group.DefaultMappedModelValidator(v); err != nil {
-			return &ValidationError{Name: "default_mapped_model", err: fmt.Errorf(`ent: validator failed for field "Group.default_mapped_model": %w`, err)}
+			return &ValidationError{Name: "default_mapped_model", err: fmt.Errorf(`ent2: validator failed for field "Group.default_mapped_model": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.MaxReasoningEffort(); ok {
 		if err := group.MaxReasoningEffortValidator(v); err != nil {
-			return &ValidationError{Name: "max_reasoning_effort", err: fmt.Errorf(`ent: validator failed for field "Group.max_reasoning_effort": %w`, err)}
+			return &ValidationError{Name: "max_reasoning_effort", err: fmt.Errorf(`ent2: validator failed for field "Group.max_reasoning_effort": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.MaxReasoningEffortOverLimit(); ok {
 		if err := group.MaxReasoningEffortOverLimitValidator(v); err != nil {
-			return &ValidationError{Name: "max_reasoning_effort_over_limit", err: fmt.Errorf(`ent: validator failed for field "Group.max_reasoning_effort_over_limit": %w`, err)}
+			return &ValidationError{Name: "max_reasoning_effort_over_limit", err: fmt.Errorf(`ent2: validator failed for field "Group.max_reasoning_effort_over_limit": %w`, err)}
 		}
 	}
 	return nil
@@ -4023,7 +4023,7 @@ func (_u *GroupUpdateOne) ExecX(ctx context.Context) {
 func (_u *GroupUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
 		if group.UpdateDefaultUpdatedAt == nil {
-			return fmt.Errorf("ent: uninitialized group.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+			return fmt.Errorf("ent2: uninitialized group.UpdateDefaultUpdatedAt (forgotten import ent2/runtime?)")
 		}
 		v := group.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
@@ -4035,72 +4035,72 @@ func (_u *GroupUpdateOne) defaults() error {
 func (_u *GroupUpdateOne) check() error {
 	if v, ok := _u.mutation.Name(); ok {
 		if err := group.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Group.name": %w`, err)}
+			return &ValidationError{Name: "name", err: fmt.Errorf(`ent2: validator failed for field "Group.name": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.PeakStart(); ok {
 		if err := group.PeakStartValidator(v); err != nil {
-			return &ValidationError{Name: "peak_start", err: fmt.Errorf(`ent: validator failed for field "Group.peak_start": %w`, err)}
+			return &ValidationError{Name: "peak_start", err: fmt.Errorf(`ent2: validator failed for field "Group.peak_start": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.PeakEnd(); ok {
 		if err := group.PeakEndValidator(v); err != nil {
-			return &ValidationError{Name: "peak_end", err: fmt.Errorf(`ent: validator failed for field "Group.peak_end": %w`, err)}
+			return &ValidationError{Name: "peak_end", err: fmt.Errorf(`ent2: validator failed for field "Group.peak_end": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := group.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Group.status": %w`, err)}
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent2: validator failed for field "Group.status": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Platform(); ok {
 		if err := group.PlatformValidator(v); err != nil {
-			return &ValidationError{Name: "platform", err: fmt.Errorf(`ent: validator failed for field "Group.platform": %w`, err)}
+			return &ValidationError{Name: "platform", err: fmt.Errorf(`ent2: validator failed for field "Group.platform": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.SubscriptionType(); ok {
 		if err := group.SubscriptionTypeValidator(v); err != nil {
-			return &ValidationError{Name: "subscription_type", err: fmt.Errorf(`ent: validator failed for field "Group.subscription_type": %w`, err)}
+			return &ValidationError{Name: "subscription_type", err: fmt.Errorf(`ent2: validator failed for field "Group.subscription_type": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.SearchPricePer1k(); ok {
 		if err := group.SearchPricePer1kValidator(v); err != nil {
-			return &ValidationError{Name: "search_price_per_1k", err: fmt.Errorf(`ent: validator failed for field "Group.search_price_per_1k": %w`, err)}
+			return &ValidationError{Name: "search_price_per_1k", err: fmt.Errorf(`ent2: validator failed for field "Group.search_price_per_1k": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.AudioRealtimePricePerMin(); ok {
 		if err := group.AudioRealtimePricePerMinValidator(v); err != nil {
-			return &ValidationError{Name: "audio_realtime_price_per_min", err: fmt.Errorf(`ent: validator failed for field "Group.audio_realtime_price_per_min": %w`, err)}
+			return &ValidationError{Name: "audio_realtime_price_per_min", err: fmt.Errorf(`ent2: validator failed for field "Group.audio_realtime_price_per_min": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.AudioTtsPricePerMillionChars(); ok {
 		if err := group.AudioTtsPricePerMillionCharsValidator(v); err != nil {
-			return &ValidationError{Name: "audio_tts_price_per_million_chars", err: fmt.Errorf(`ent: validator failed for field "Group.audio_tts_price_per_million_chars": %w`, err)}
+			return &ValidationError{Name: "audio_tts_price_per_million_chars", err: fmt.Errorf(`ent2: validator failed for field "Group.audio_tts_price_per_million_chars": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.AudioSttPricePerHour(); ok {
 		if err := group.AudioSttPricePerHourValidator(v); err != nil {
-			return &ValidationError{Name: "audio_stt_price_per_hour", err: fmt.Errorf(`ent: validator failed for field "Group.audio_stt_price_per_hour": %w`, err)}
+			return &ValidationError{Name: "audio_stt_price_per_hour", err: fmt.Errorf(`ent2: validator failed for field "Group.audio_stt_price_per_hour": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.UsageAccelerationBadge(); ok {
 		if err := group.UsageAccelerationBadgeValidator(v); err != nil {
-			return &ValidationError{Name: "usage_acceleration_badge", err: fmt.Errorf(`ent: validator failed for field "Group.usage_acceleration_badge": %w`, err)}
+			return &ValidationError{Name: "usage_acceleration_badge", err: fmt.Errorf(`ent2: validator failed for field "Group.usage_acceleration_badge": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.DefaultMappedModel(); ok {
 		if err := group.DefaultMappedModelValidator(v); err != nil {
-			return &ValidationError{Name: "default_mapped_model", err: fmt.Errorf(`ent: validator failed for field "Group.default_mapped_model": %w`, err)}
+			return &ValidationError{Name: "default_mapped_model", err: fmt.Errorf(`ent2: validator failed for field "Group.default_mapped_model": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.MaxReasoningEffort(); ok {
 		if err := group.MaxReasoningEffortValidator(v); err != nil {
-			return &ValidationError{Name: "max_reasoning_effort", err: fmt.Errorf(`ent: validator failed for field "Group.max_reasoning_effort": %w`, err)}
+			return &ValidationError{Name: "max_reasoning_effort", err: fmt.Errorf(`ent2: validator failed for field "Group.max_reasoning_effort": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.MaxReasoningEffortOverLimit(); ok {
 		if err := group.MaxReasoningEffortOverLimitValidator(v); err != nil {
-			return &ValidationError{Name: "max_reasoning_effort_over_limit", err: fmt.Errorf(`ent: validator failed for field "Group.max_reasoning_effort_over_limit": %w`, err)}
+			return &ValidationError{Name: "max_reasoning_effort_over_limit", err: fmt.Errorf(`ent2: validator failed for field "Group.max_reasoning_effort_over_limit": %w`, err)}
 		}
 	}
 	return nil
@@ -4113,7 +4113,7 @@ func (_u *GroupUpdateOne) sqlSave(ctx context.Context) (_node *Group, err error)
 	_spec := sqlgraph.NewUpdateSpec(group.Table, group.Columns, sqlgraph.NewFieldSpec(group.FieldID, field.TypeInt64))
 	id, ok := _u.mutation.ID()
 	if !ok {
-		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Group.id" for update`)}
+		return nil, &ValidationError{Name: "id", err: errors.New(`ent2: missing "Group.id" for update`)}
 	}
 	_spec.Node.ID.Value = id
 	if fields := _u.fields; len(fields) > 0 {
@@ -4121,7 +4121,7 @@ func (_u *GroupUpdateOne) sqlSave(ctx context.Context) (_node *Group, err error)
 		_spec.Node.Columns = append(_spec.Node.Columns, group.FieldID)
 		for _, f := range fields {
 			if !group.ValidColumn(f) {
-				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
+				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent2: invalid field %q for query", f)}
 			}
 			if f != group.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)

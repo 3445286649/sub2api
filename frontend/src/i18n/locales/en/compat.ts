@@ -212,18 +212,6 @@ export default {
         "all": "All quotas"
       }
     },
-    "support": {
-      "title": "Support Tickets",
-      "description": "Handle one-to-one user issues through trackable tickets",
-      "searchPlaceholder": "Search email, username, UID, or title",
-      "unreadOnly": "Unread only",
-      "empty": "No tickets",
-      "disabledTitle": "Ticket module disabled",
-      "disabledDescription": "Enable Support Tickets in System Settings > Feature Switches. Existing ticket data is preserved.",
-      "noSelection": "Select a ticket",
-      "noSelectionHint": "Choose a ticket from the queue to view messages and reply.",
-      "replyPlaceholder": "Type an admin reply..."
-    },
     "settings": {
       "features": {
         "supportTickets": {
@@ -336,59 +324,6 @@ export default {
         "field_usdtBscscanApiBaseHint": "Optional. Defaults to https://api.bscscan.com/api; normally only change this for a compatible proxy.",
         "field_usdtTokenContractHint": "Defaults to BSC USDT contract 0x55d398326f99059ff775485246999027b3197955. Usually do not change it."
       }
-    }
-  },
-  "support": {
-    "title": "Tickets",
-    "description": "Create support tickets and chat with administrators",
-    "newTicket": "New Ticket",
-    "create": "Create Ticket",
-    "send": "Send",
-    "sending": "Sending...",
-    "close": "Close",
-    "reopen": "Reopen",
-    "empty": "No tickets",
-    "disabledTitle": "Tickets are not available",
-    "disabledDescription": "The site ticket module is currently disabled. Please use another support channel.",
-    "noSelection": "Select a ticket",
-    "noSelectionHint": "Choose a ticket to view the conversation or create a new one.",
-    "replyPlaceholder": "Type a reply...",
-    "closedHint": "This ticket is closed. Reopen it before replying.",
-    "failed": "Operation failed. Please try again later.",
-    "filters": {
-      "all": "All tickets",
-      "allStatus": "All status",
-      "allCategory": "All categories",
-      "allPriority": "All priorities"
-    },
-    "form": {
-      "title": "Title",
-      "category": "Category",
-      "content": "Description"
-    },
-    "status": {
-      "open": "Open",
-      "pending_admin": "Pending admin",
-      "pending_user": "Pending user",
-      "closed": "Closed"
-    },
-    "category": {
-      "general": "General",
-      "recharge": "Recharge",
-      "subscription": "Subscription",
-      "api_issue": "API issue",
-      "account": "Account"
-    },
-    "priority": {
-      "low": "Low",
-      "normal": "Normal",
-      "high": "High",
-      "urgent": "Urgent"
-    },
-    "sender": {
-      "user": "User",
-      "admin": "Admin",
-      "system": "System"
     }
   },
   "payment": {

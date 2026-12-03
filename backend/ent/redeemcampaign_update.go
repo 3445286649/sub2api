@@ -133,12 +133,12 @@ func (_u *RedeemCampaignUpdate) ExecX(ctx context.Context) {
 func (_u *RedeemCampaignUpdate) check() error {
 	if v, ok := _u.mutation.Name(); ok {
 		if err := redeemcampaign.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "RedeemCampaign.name": %w`, err)}
+			return &ValidationError{Name: "name", err: fmt.Errorf(`ent2: validator failed for field "RedeemCampaign.name": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := redeemcampaign.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "RedeemCampaign.status": %w`, err)}
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent2: validator failed for field "RedeemCampaign.status": %w`, err)}
 		}
 	}
 	return nil
@@ -312,12 +312,12 @@ func (_u *RedeemCampaignUpdateOne) ExecX(ctx context.Context) {
 func (_u *RedeemCampaignUpdateOne) check() error {
 	if v, ok := _u.mutation.Name(); ok {
 		if err := redeemcampaign.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "RedeemCampaign.name": %w`, err)}
+			return &ValidationError{Name: "name", err: fmt.Errorf(`ent2: validator failed for field "RedeemCampaign.name": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := redeemcampaign.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "RedeemCampaign.status": %w`, err)}
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent2: validator failed for field "RedeemCampaign.status": %w`, err)}
 		}
 	}
 	return nil
@@ -330,7 +330,7 @@ func (_u *RedeemCampaignUpdateOne) sqlSave(ctx context.Context) (_node *RedeemCa
 	_spec := sqlgraph.NewUpdateSpec(redeemcampaign.Table, redeemcampaign.Columns, sqlgraph.NewFieldSpec(redeemcampaign.FieldID, field.TypeInt64))
 	id, ok := _u.mutation.ID()
 	if !ok {
-		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "RedeemCampaign.id" for update`)}
+		return nil, &ValidationError{Name: "id", err: errors.New(`ent2: missing "RedeemCampaign.id" for update`)}
 	}
 	_spec.Node.ID.Value = id
 	if fields := _u.fields; len(fields) > 0 {
@@ -338,7 +338,7 @@ func (_u *RedeemCampaignUpdateOne) sqlSave(ctx context.Context) (_node *RedeemCa
 		_spec.Node.Columns = append(_spec.Node.Columns, redeemcampaign.FieldID)
 		for _, f := range fields {
 			if !redeemcampaign.ValidColumn(f) {
-				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
+				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent2: invalid field %q for query", f)}
 			}
 			if f != redeemcampaign.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
