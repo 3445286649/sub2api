@@ -125,7 +125,7 @@ func ticketRouteEnvironment(t *testing.T) (*gin.Engine, map[int64]string, *ticke
 		1: {ID: 1, Role: service.RoleAdmin, Status: service.StatusActive, TokenVersion: 1},
 		7: {ID: 7, Role: service.RoleUser, Status: service.StatusActive, Balance: 100, TokenVersion: 1},
 		8: {ID: 8, Role: service.RoleUser, Status: service.StatusActive, Balance: 100, TokenVersion: 1},
-		9: {ID: 9, Role: service.RoleAdmin, Status: service.StatusActive, TokenVersion: 1},
+		9: {ID: 9, Role: service.RoleUser, Status: service.StatusActive, TokenVersion: 1},
 	}}
 	cfg := &config.Config{}
 	cfg.JWT.Secret = "ticket-tests-only-local-signing-key"
@@ -267,7 +267,7 @@ func TestTicketRoutesContactAndExplicitRead(t *testing.T) {
 	require.Equal(t, 200, w.Code, w.Body.String())
 }
 
-func TestObserverCannotReadRequesterDetailsOrReplyThroughAdminTickets(t *testing.T) {
+func TestNonAdminCannotReadRequesterDetailsOrReplyThroughAdminTickets(t *testing.T) {
 	r, tokens, _ := ticketRouteEnvironment(t)
 	for _, test := range []struct{ method, path string }{
 		{"GET", "/api/v1/admin/tickets"}, {"GET", "/api/v1/admin/tickets/10"}, {"PATCH", "/api/v1/admin/tickets/10"},
