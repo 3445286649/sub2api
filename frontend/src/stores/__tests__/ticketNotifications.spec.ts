@@ -78,6 +78,29 @@ describe('ticket notification counts', () => {
     expect(store.unreadFor('user')).toBe(0)
   })
 
+  it('clears counts on account switch and rejects the previous account response', async () => {
+    const store = useTicketNotificationStore()
+    store.setSession(1)
+    stats.user.mockResolvedValueOnce({ unread: 5, total: 8 })
+    await store.fetchSummary('user')
+    const current = pending<{ unread: number; total: number }>()
+    stats.user.mockReturnValueOnce(current.promise)
+    const previous = store.fetchSummary('user', true)
+
+    store.setSession(2)
+    expect(store.unreadFor('user')).toBe(0)
+    expect(store.totalFor('user')).toBe(0)
+    current.resolve({ unread: 9, total: 10 })
+    await previous
+    expect(store.unreadFor('user')).toBe(0)
+    stats.user.mockResolvedValueOnce({ unread: 1, total: 1 })
+    await store.fetchSummary('user')
+    store.setSession(2)
+    expect(store.unreadFor('user')).toBe(1)
+    store.setSession(null)
+    expect(store.unreadFor('user')).toBe(0)
+  })
+
   it('throttles repeated fetches and clears everything on reset', async () => {
     const store = useTicketNotificationStore()
     stats.user.mockResolvedValue({ unread: 2, total: 2 })

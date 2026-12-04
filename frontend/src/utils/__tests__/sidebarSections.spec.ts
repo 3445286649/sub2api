@@ -3,7 +3,7 @@ import { groupSelfNavItems } from '../sidebarSections'
 
 describe('self service sidebar sections', () => {
  it('groups visible user/admin personal entries and retains badges and custom links', () => {
-  const support = { path: '/support', badge: 3 }
+  const support = { path: '/tickets', badge: 3 }
   const custom = { path: '/custom/42', externalUrl: 'https://example.com' }
   const grouped = groupSelfNavItems([support, { path: '/keys' }, custom, { path: '/purchase' }, { path: '/monitor' }, { path: '/usage' }])
   expect(grouped.map(group => group.id)).toEqual(['workspace', 'tools', 'billing', 'account', 'more'])

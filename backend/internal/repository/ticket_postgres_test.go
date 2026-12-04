@@ -26,7 +26,7 @@ import (
 )
 
 // Run with TICKET_TEST_DATABASE_URL set to an explicitly supplied local test DB.
-// Only an isolated generated schema is changed, and migrations 245 & 344 are applied.
+// Only an isolated generated schema is changed, and migration 283 is applied.
 func ticketPostgres(t *testing.T) (*sql.DB, *service.TicketService, context.Context) {
 	t.Helper()
 	raw := os.Getenv("TICKET_TEST_DATABASE_URL")
@@ -67,7 +67,7 @@ func ticketPostgres(t *testing.T) (*sql.DB, *service.TicketService, context.Cont
 		INSERT INTO users (id,username,email) SELECT n, 'user' || n, 'user' || n || '@example.test' FROM generate_series(1,30) n;
 		INSERT INTO users (id,username,email,role) VALUES (99,'support99','support99@example.test','admin'), (100,'support100','support100@example.test','admin');`)
 	require.NoError(t, err)
-	for _, migration := range []string{"245_support_tickets.sql", "344_support_ticket_attachments.sql"} {
+	for _, migration := range []string{"283_support_tickets_v2.sql"} {
 		ddl, err := migrations.FS.ReadFile(migration)
 		require.NoError(t, err)
 		for range 2 {

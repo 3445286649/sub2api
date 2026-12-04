@@ -50,6 +50,13 @@ export const useTicketNotificationStore = defineStore('ticketNotifications', () 
   const inflight = new Map<TicketScope, Promise<void>>()
   const controllers = new Map<TicketScope, AbortController>()
   const generations: Record<TicketScope, number> = { user: 0, admin: 0 }
+  let sessionUserID: number | null = null
+
+  function setSession(userID: number | null) {
+    if (sessionUserID === userID) return
+    reset()
+    sessionUserID = userID
+  }
 
   const unreadFor = (scope: TicketScope) => scopes[scope].unread.value
   const totalFor = (scope: TicketScope) => scopes[scope].total.value
@@ -130,6 +137,7 @@ export const useTicketNotificationStore = defineStore('ticketNotifications', () 
     isLoading,
     isLoaded,
     errorFor,
+    setSession,
     fetchSummary,
     fetchAll,
     reset,

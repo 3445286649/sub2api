@@ -23,10 +23,8 @@ func TestTicketAuditOmitsContactAndFreeText(t *testing.T) {
 	for _, path := range []string{
 		"/api/v1/tickets",
 		"/api/v1/tickets/:id/replies",
+		"/api/v1/admin/tickets",
 		"/api/v1/admin/tickets/:id/replies",
-		"/api/v1/subsite-admin/tickets",
-		"/api/v1/subsite-admin/tickets/attachments",
-		"/api/v1/subsite-admin/tickets/:id/reply",
 	} {
 		r.POST(path, func(c *gin.Context) {
 			body, err := io.ReadAll(c.Request.Body)
@@ -38,10 +36,8 @@ func TestTicketAuditOmitsContactAndFreeText(t *testing.T) {
 	for _, path := range []string{
 		"/api/v1/tickets",
 		"/api/v1/tickets/10/replies",
+		"/api/v1/admin/tickets",
 		"/api/v1/admin/tickets/10/replies",
-		"/api/v1/subsite-admin/tickets",
-		"/api/v1/subsite-admin/tickets/attachments",
-		"/api/v1/subsite-admin/tickets/10/reply",
 	} {
 		w := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(`{"contact":"private-contact","content":"private-content"}`))
@@ -52,7 +48,7 @@ func TestTicketAuditOmitsContactAndFreeText(t *testing.T) {
 	svc.Stop()
 	repo.mu.Lock()
 	defer repo.mu.Unlock()
-	require.Len(t, repo.logs, 6)
+	require.Len(t, repo.logs, 4)
 	for _, entry := range repo.logs {
 		require.NotContains(t, entry.RequestBody, "private-contact")
 		require.NotContains(t, entry.RequestBody, "private-content")

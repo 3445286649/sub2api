@@ -15,6 +15,7 @@ vi.mock('@/stores', async () => {
   const { useAppStore } = await import('@/stores/app')
   return {
     useAppStore,
+    useTicketNotificationStore: () => ({ unreadFor: () => 0, fetchAll: vi.fn(), setSession: vi.fn() }),
     useAuthStore: () => ({ isAdmin: false, isSimpleMode: false, isAuthenticated: true }),
     useAdminSettingsStore: () => ({ fetch: vi.fn(), customMenuItems: [] }),
     useOnboardingStore: () => ({})

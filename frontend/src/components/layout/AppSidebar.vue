@@ -384,6 +384,7 @@ const siteLogo = computed(() => sanitizeUrl(appStore.siteLogo || '', { allowRela
 const siteVersion = computed(() => appStore.siteVersion)
 const settingsLoaded = computed(() => appStore.publicSettingsLoaded)
 const ticketNotifications = useTicketNotificationStore()
+watch(() => authStore.user?.id ?? null, (userID) => ticketNotifications.setSession(userID), { immediate: true })
 const invoicePendingCount = ref(0)
 let supportBadgeTimer: number | null = null
 
