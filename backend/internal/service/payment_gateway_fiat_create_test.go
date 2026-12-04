@@ -22,10 +22,11 @@ import (
 
 func TestGatewayFiatRetryReusesLocalOrderAndOriginalIntent(t *testing.T) {
 	for _, origin := range []string{"", "https://codeplan.codes", "https://subapi.loucer.cn", "https://usapi.codeplan.codes"} {
-		t.Run(origin, func(t *testing.T) { testGatewayFiatRetryReturn(t, origin) })
+		t.Run(origin, func(t *testing.T) { testGatewayFiatRetryReturn(t, origin, false) })
+		t.Run(origin+"/rsa", func(t *testing.T) { testGatewayFiatRetryReturn(t, origin, true) })
 	}
 }
-func testGatewayFiatRetryReturn(t *testing.T, origin string) {
+func testGatewayFiatRetryReturn(t *testing.T, origin string, rsa bool) {
 	ctx := context.Background()
 	expiry := time.Now().UTC().Add(30 * time.Minute).Truncate(time.Second)
 	created := time.Now().UTC().Truncate(time.Second)
@@ -33,6 +34,11 @@ func testGatewayFiatRetryReturn(t *testing.T, origin string) {
 	request := CreateOrderRequest{UserID: 1, Amount: 12.34, PaymentType: payment.TypeAlipay, OrderType: payment.OrderTypeBalance,
 		ClientRequestID: uuid.NewString()}
 	create := provider.GatewayFiatCreateRequest{OutTradeNo: localOrderNo, AmountFen: 1234, Method: "jianpay", ExpiresAt: expiry.Format(time.RFC3339)}
+	channel, actualExpiry := "jianpay", create.ExpiresAt
+	if rsa {
+		create.Method, channel = "alipay", "zhifufm_rsa"
+		actualExpiry = created.Add(14*time.Minute + 57*time.Second).Format(time.RFC3339)
+	}
 	posts := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		posts++
@@ -45,13 +51,14 @@ func testGatewayFiatRetryReturn(t *testing.T, origin string) {
 		}
 		_ = json.NewEncoder(w).Encode(provider.GatewayFiatOrder{ProtocolVersion: "2", MerchantID: "subapi", OutTradeNo: localOrderNo,
 			GatewayOrderID: "gateway-retry-1", RequestDigest: provider.GatewayFiatRequestDigest("subapi", create),
-			Channel: "jianpay", Method: "jianpay", AmountFen: 1234, Status: "WAITING", ProviderOrderID: "platform-1",
-			PayURL: "https://pay.example/checkout", CreatedAt: created.Format(time.RFC3339), ExpiresAt: create.ExpiresAt})
+			Channel: channel, Method: create.Method, AmountFen: 1234, Status: "WAITING", ProviderOrderID: "platform-1",
+			PayURL: "https://pay.example/checkout", QRCode: "https://pay.example/qr", Presentation: "upstream",
+			CreatedAt: created.Format(time.RFC3339), ExpiresAt: actualExpiry})
 	}))
 	defer server.Close()
 	client := newPaymentOrderLifecycleTestClient(t)
 	cfg := map[string]string{"apiUrl": server.URL, "merchantId": "subapi", "keyId": "primary", "apiSecret": strings.Repeat("a", 32),
-		"callbackSecret": strings.Repeat("b", 32), "channelMethod": "jianpay"}
+		"callbackSecret": strings.Repeat("b", 32), "channelMethod": create.Method}
 	rawConfig, _ := json.Marshal(cfg)
 	inst, err := client.PaymentProviderInstance.Create().SetProviderKey(payment.ProviderGatewayFiat).SetName("gateway fiat").
 		SetConfig(string(rawConfig)).SetEnabled(true).SetSupportedTypes(payment.TypeAlipay).Save(ctx)
@@ -83,6 +90,9 @@ func testGatewayFiatRetryReturn(t *testing.T, origin string) {
 		localOrderNo = order.OutTradeNo
 		create, err = gatewayFiatStoredRequest(order)
 		require.NoError(t, err)
+		if !rsa {
+			actualExpiry = create.ExpiresAt
+		}
 		target, err := url.Parse(create.ReturnURL)
 		require.NoError(t, err)
 		require.Equal(t, origin+"/payment/result", target.Scheme+"://"+target.Host+target.Path)
@@ -109,6 +119,16 @@ func testGatewayFiatRetryReturn(t *testing.T, origin string) {
 	require.Equal(t, localOrderNo, result.OutTradeNo)
 	require.Equal(t, "https://pay.example/checkout", result.PayURL)
 	require.Equal(t, 2, posts)
+	fresh, err := client.PaymentOrder.Get(ctx, order.ID)
+	require.NoError(t, err)
+	require.Equal(t, actualExpiry, fresh.ExpiresAt.UTC().Format(time.RFC3339))
+	require.True(t, fresh.ExpiresAt.Equal(result.ExpiresAt))
+	stored, err := gatewayFiatStoredRequest(fresh)
+	require.NoError(t, err)
+	require.Equal(t, create, stored)
+	require.Equal(t, provider.GatewayFiatRequestDigest("subapi", create), gatewayFiatSnapshot(fresh)["request_digest"])
+	_, err = svc.resumeGatewayFiatCreation(ctx, fresh, request)
+	require.NoError(t, err, "retry must replay original expiry after actual expiry was bound")
 	if origin != "" {
 		target, _ := url.Parse(create.ReturnURL)
 		require.Equal(t, target.Query().Get("resume_token"), result.ResumeToken)

@@ -167,7 +167,8 @@ func (p *GatewayFiat) validateOrder(order *GatewayFiatOrder) error {
 		len(order.ProviderOrderID) > 128 || len(order.PayURL) > 4096 || len(order.QRCode) > 4096 {
 		return errors.New("gateway fiat order identity mismatch")
 	}
-	if (p.method == "alipay" || p.method == "wxpay") && order.Channel != p.method && order.Channel != "jianpay" && order.Channel != "zhifufm" {
+	if (p.method == "alipay" || p.method == "wxpay") && order.Channel != p.method && order.Channel != "jianpay" && order.Channel != "zhifufm" &&
+		!(p.method == "alipay" && order.Channel == "zhifufm_rsa") {
 		return errors.New("gateway fiat channel mismatch")
 	}
 	if p.method != "alipay" && p.method != "wxpay" && gatewayFiatChannel(order.Method) != order.Channel {
@@ -195,7 +196,48 @@ func (p *GatewayFiat) validateOrder(order *GatewayFiatOrder) error {
 	if err != nil || !expiry.After(created) {
 		return errors.New("invalid gateway fiat expiry")
 	}
+	if order.Channel == "zhifufm_rsa" && (order.AmountFen < 100 ||
+		created.Nanosecond() != 0 || expiry.Nanosecond() != 0 ||
+		!strings.HasSuffix(order.CreatedAt, "Z") || !strings.HasSuffix(order.ExpiresAt, "Z") ||
+		expiry.After(created.Add(15*time.Minute))) {
+		return errors.New("invalid gateway fiat RSA amount or validity period")
+	}
 	return nil
+}
+
+// ValidateIntent checks the original request, whose digest must not be rebuilt
+// from the effective (possibly shortened) RSA validity period.
+func (order *GatewayFiatOrder) ValidateIntent(merchant string, input GatewayFiatCreateRequest) error {
+	p := &GatewayFiat{merchantID: merchant, method: input.Method}
+	if err := p.validateOrder(order); err != nil {
+		return err
+	}
+	if order.OutTradeNo != input.OutTradeNo || order.AmountFen != input.AmountFen ||
+		order.RequestDigest != GatewayFiatRequestDigest(merchant, input) {
+		return errors.New("gateway fiat order does not match original intent")
+	}
+	original, err := time.Parse(time.RFC3339, input.ExpiresAt)
+	actual, _ := time.Parse(time.RFC3339, order.ExpiresAt)
+	if err != nil || actual.After(original) || (order.Channel != "zhifufm_rsa" && !actual.Equal(original)) {
+		return errors.New("gateway fiat order expiry does not match original intent")
+	}
+	if order.Channel == "zhifufm_rsa" && (original.Nanosecond() != 0 || !strings.HasSuffix(input.ExpiresAt, "Z")) {
+		return errors.New("gateway fiat RSA requires a fixed UTC original expiry")
+	}
+	return nil
+}
+
+func (p *GatewayFiat) orderMetadata(order *GatewayFiatOrder) map[string]string {
+	metadata := p.MerchantIdentityMetadata()
+	metadata["gateway_order_id"] = order.GatewayOrderID
+	metadata["channel"] = order.Channel
+	metadata["created_at"] = order.CreatedAt
+	metadata["expires_at"] = order.ExpiresAt
+	metadata["request_digest"] = order.RequestDigest
+	// Keep the complete authenticated response for service-layer intent binding.
+	raw, _ := json.Marshal(order)
+	metadata["gateway_fiat_order"] = string(raw)
+	return metadata
 }
 
 func gatewayFiatChannel(method string) string {
@@ -237,12 +279,10 @@ func (p *GatewayFiat) CreatePayment(ctx context.Context, req payment.CreatePayme
 	if err != nil {
 		return nil, err
 	}
-	if order.OutTradeNo != input.OutTradeNo || order.AmountFen != input.AmountFen || order.ExpiresAt != input.ExpiresAt ||
-		order.RequestDigest != GatewayFiatRequestDigest(p.merchantID, input) || order.Status != "WAITING" {
+	if order.ValidateIntent(p.merchantID, input) != nil || order.Status != "WAITING" {
 		return nil, errors.New("gateway fiat create intent mismatch or pending reconciliation")
 	}
-	metadata := p.MerchantIdentityMetadata()
-	metadata["gateway_order_id"] = order.GatewayOrderID
+	metadata := p.orderMetadata(order)
 	result := &payment.CreatePaymentResponse{TradeNo: order.GatewayOrderID, PayURL: order.PayURL,
 		QRCode: order.QRCode, Currency: "CNY", Metadata: metadata}
 	useCashier := p.paymentMode == "popup" || order.QRCode == ""
@@ -325,7 +365,7 @@ func (p *GatewayFiat) QueryOrder(ctx context.Context, outTradeNo string) (*payme
 	} else if order.Status == "EXPIRED" || order.Status == "CANCELLED" {
 		status = payment.ProviderStatusFailed
 	}
-	metadata := p.MerchantIdentityMetadata()
+	metadata := p.orderMetadata(order)
 	metadata["provider_order_id"] = order.ProviderOrderID
 	metadata["gateway_status"] = order.Status
 	metadata["request_digest"] = order.RequestDigest

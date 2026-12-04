@@ -19,15 +19,15 @@ import (
 )
 
 func TestGatewayFiatCallbackCreditsOnlyMatchingPaidOrder(t *testing.T) {
-	for _, platform := range []bool{false, true} {
-		name := "legacy"
-		if platform {
-			name = "loucer"
-		}
+	for _, name := range []string{"legacy", "loucer", "rsa", "loucer-rsa"} {
 		t.Run(name, func(t *testing.T) {
+			platform, rsa := strings.Contains(name, "loucer"), strings.Contains(name, "rsa")
 			instanceKey, method := payment.ProviderGatewayFiat, "jianpay"
 			if platform {
 				instanceKey, method = payment.ProviderLoucer, "alipay"
+			}
+			if rsa {
+				method = "alipay"
 			}
 			ctx := context.Background()
 			orderID := "fiat-" + uuid.NewString()
@@ -41,6 +41,10 @@ func TestGatewayFiatCallbackCreditsOnlyMatchingPaidOrder(t *testing.T) {
 				GatewayOrderID: "gateway-1", RequestDigest: provider.GatewayFiatRequestDigest("subapi", create),
 				Channel: "jianpay", Method: method, AmountFen: 1234, Status: "WAITING", ProviderOrderID: "platform-1",
 				PayURL: "https://pay.example/checkout", CreatedAt: created.Format(time.RFC3339), ExpiresAt: create.ExpiresAt}
+			if rsa {
+				quote.Channel = "zhifufm_rsa"
+				quote.ExpiresAt = created.Add(15 * time.Minute).Format(time.RFC3339)
+			}
 			queries := 0
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				queries++
@@ -70,10 +74,14 @@ func TestGatewayFiatCallbackCreditsOnlyMatchingPaidOrder(t *testing.T) {
 					return ""
 				}(), "provider_key": payment.ProviderGatewayFiat, "merchant_id": "subapi", "currency": "CNY", "payment_method": method}).Save(ctx)
 			require.NoError(t, err)
-			if platform {
+			if platform || rsa {
 				original := order.ProviderSnapshot
 				original[payment.ProviderGatewayFiat] = map[string]any{"create_request": create, "request_digest": provider.GatewayFiatRequestDigest("subapi", create)}
 				order, err = client.PaymentOrder.UpdateOneID(order.ID).SetProviderSnapshot(original).Save(ctx)
+				require.NoError(t, err)
+			}
+			if rsa {
+				order, err = client.PaymentOrder.UpdateOneID(order.ID).SetPaymentTradeNo("").Save(ctx)
 				require.NoError(t, err)
 			}
 			if platform {
@@ -122,6 +130,10 @@ func TestGatewayFiatCallbackCreditsOnlyMatchingPaidOrder(t *testing.T) {
 			_, err = svc.HandleGatewayFiatEvent(ctx, string(raw), headers)
 			require.NoError(t, err)
 			require.Equal(t, 12.34, userRepo.getByIDUser.Balance)
+			fresh, err := client.PaymentOrder.Get(ctx, order.ID)
+			require.NoError(t, err)
+			require.Equal(t, quote.ExpiresAt, fresh.ExpiresAt.UTC().Format(time.RFC3339))
+			require.Equal(t, quote.GatewayOrderID, fresh.PaymentTradeNo)
 		})
 	}
 }

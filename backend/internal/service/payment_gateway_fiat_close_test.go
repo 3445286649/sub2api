@@ -21,6 +21,14 @@ import (
 )
 
 func TestGatewayFiatExpiryRequiresMatchingConfirmedClosure(t *testing.T) {
+	for _, rsa := range []bool{false, true} {
+		t.Run("rsa="+strconv.FormatBool(rsa), func(t *testing.T) {
+			testGatewayFiatExpiryRequiresMatchingConfirmedClosure(t, rsa)
+		})
+	}
+}
+
+func testGatewayFiatExpiryRequiresMatchingConfirmedClosure(t *testing.T, rsa bool) {
 	for _, tc := range []struct {
 		name, before, after, mutate, wantStatus string
 		wantClose, wantExpired                  int
@@ -65,6 +73,14 @@ func TestGatewayFiatExpiryRequiresMatchingConfirmedClosure(t *testing.T) {
 			base := provider.GatewayFiatOrder{ProtocolVersion: "2", MerchantID: "subapi", OutTradeNo: orderNo, GatewayOrderID: "gateway-close-1",
 				RequestDigest: provider.GatewayFiatRequestDigest("subapi", input), Channel: "alipay", Method: input.Method,
 				AmountFen: input.AmountFen, ProviderOrderID: "provider-payment-1", CreatedAt: expiry.Add(-time.Hour).Format(time.RFC3339), ExpiresAt: input.ExpiresAt}
+			originalExpiry := expiry
+			if rsa {
+				originalExpiry = expiry.Add(15 * time.Minute)
+				input.Method, input.ExpiresAt = "alipay", originalExpiry.Format(time.RFC3339)
+				base.Method, base.Channel = input.Method, "zhifufm_rsa"
+				base.CreatedAt = expiry.Add(-15 * time.Minute).Format(time.RFC3339)
+				base.RequestDigest = provider.GatewayFiatRequestDigest("subapi", input)
+			}
 			var localOrder *dbent.PaymentOrder
 			closeCalls := 0
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -126,8 +142,8 @@ func TestGatewayFiatExpiryRequiresMatchingConfirmedClosure(t *testing.T) {
 			localOrder, err = client.PaymentOrder.Create().SetUserID(user.ID).SetUserEmail(user.Email).SetUserName(user.Username).
 				SetAmount(12.34).SetPayAmount(12.34).SetRechargeCode("PAY-" + uuid.NewString()).SetOutTradeNo(orderNo).
 				SetPaymentType(payment.TypeAlipay).SetOrderType(payment.OrderTypeBalance).SetProviderKey(payment.ProviderGatewayFiat).SetProviderInstanceID(selection.InstanceID).
-				SetPaymentTradeNo(base.GatewayOrderID).SetStatus(OrderStatusPending).SetExpiresAt(expiry).SetClientIP("127.0.0.1").SetSrcHost("example.com").
-				SetProviderSnapshot(buildGatewayFiatInitialSnapshot(selection, request, orderNo, 12.34, expiry)).Save(ctx)
+				SetPaymentTradeNo(base.GatewayOrderID).SetStatus(OrderStatusPending).SetExpiresAt(originalExpiry).SetClientIP("127.0.0.1").SetSrcHost("example.com").
+				SetProviderSnapshot(buildGatewayFiatInitialSnapshot(selection, request, orderNo, 12.34, originalExpiry)).Save(ctx)
 			require.NoError(t, err)
 			userRepo := &mockUserRepo{getByIDUser: &User{ID: user.ID, Email: user.Email, Username: user.Username}}
 			userRepo.updateBalanceFn = func(_ context.Context, id int64, value float64) error {
@@ -138,6 +154,12 @@ func TestGatewayFiatExpiryRequiresMatchingConfirmedClosure(t *testing.T) {
 			redeemRepo := &paymentOrderLifecycleRedeemRepo{codesByCode: map[string]*RedeemCode{localOrder.RechargeCode: {ID: 1, Code: localOrder.RechargeCode, Type: RedeemTypeBalance, Value: 12.34, Status: StatusUnused}}}
 			svc := &PaymentService{entClient: client, configService: NewPaymentConfigService(client, &paymentFulfillmentSettingRepoStub{}, nil), loadBalancer: payment.NewDefaultLoadBalancer(client, nil), registry: payment.NewRegistry(), userRepo: userRepo,
 				redeemService: NewRedeemService(redeemRepo, userRepo, nil, nil, nil, client, nil, nil)}
+			if rsa {
+				initial := base
+				initial.Status = "WAITING"
+				localOrder, err = svc.persistGatewayFiatOrder(ctx, localOrder.ID, &initial, nil)
+				require.NoError(t, err)
+			}
 			if tc.poll {
 				svc.reconcilePaid(ctx, localOrder)
 			} else if tc.active {

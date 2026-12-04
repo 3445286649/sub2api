@@ -117,9 +117,22 @@ func (s *PaymentService) resumeGatewayFiatCreation(ctx context.Context, order *d
 	if pr.TradeNo == "" {
 		return nil, infraerrors.ServiceUnavailable("PAYMENT_CREATION_UNCONFIRMED", "gateway fiat did not return an order identity")
 	}
-	if _, err := s.entClient.PaymentOrder.UpdateOneID(order.ID).SetPaymentTradeNo(pr.TradeNo).
-		SetNillablePayURL(psNilIfEmpty(pr.PayURL)).SetNillableQrCode(psNilIfEmpty(pr.QRCode)).Save(ctx); err != nil {
+	quote, err := gatewayFiatMetadataOrder(pr.Metadata)
+	if err != nil {
 		return nil, err
+	}
+	order, err = s.persistGatewayFiatOrder(ctx, order.ID, quote, func(fresh *dbent.PaymentOrder, update *dbent.PaymentOrderUpdateOne) error {
+		if fresh.Status == OrderStatusPending && fresh.PaidAt == nil {
+			update.SetNillablePayURL(psNilIfEmpty(pr.PayURL)).SetNillableQrCode(psNilIfEmpty(pr.QRCode))
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if order.PaidAt != nil || order.Status != OrderStatusPending {
+		return &CreateOrderResponse{OrderID: order.ID, Amount: order.Amount, PayAmount: order.PayAmount,
+			Status: order.Status, PaymentType: order.PaymentType, OutTradeNo: order.OutTradeNo, ExpiresAt: order.ExpiresAt}, nil
 	}
 	selected := &payment.InstanceSelection{PaymentMode: psSnapshotStringValue(order.ProviderSnapshot["payment_mode"])}
 	resultType := pr.ResultType

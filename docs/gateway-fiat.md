@@ -68,3 +68,47 @@ Rollout order: update the gateway first, then SubAPI. Older gateways reject the
 new JSON field. No database schema change is required. Rollback must retain
 support for the extended digest until orders created with `return_url` finish;
 do not roll back to a binary that computes only the old digest for new orders.
+
+## FM RSA effective expiry
+
+Generic `method=alipay` orders may resolve to `channel=zhifufm_rsa`. RSA and FM
+keys remain gateway responsibilities; SubAPI continues to use Merchant v2 HMAC.
+RSA is not accepted for WeChat, direct RSA methods or official-channel refunds.
+
+The original `gateway_fiat.create_request` and `request_digest` stay immutable.
+An authenticated create/query result binds `gateway_fiat.resolved_order` with
+the gateway order ID, channel, creation time and effective expiry. RSA requires
+at least 100 fen and UTC timestamps with second precision, with
+`created_at < expires_at <= min(original expiry, created_at + 15 minutes)`.
+Other channels still require the original expiry. Comparisons use parsed times;
+there is no current-time check that would prevent historical reconciliation.
+
+`PaymentOrder.ExpiresAt` and API responses use the effective expiry. Retries
+replay the original request, including its return URL and token. All later
+proofs must match the first resolved identity and times exactly. Missing create
+responses can be recovered by querying the original merchant order number;
+callbacks also require signature, nonce and matching active-query evidence.
+
+Binding and cancellation merge the latest snapshot under a database row lock.
+Identical proofs do not update `updated_at`, preserving fulfillment leases and
+expiry grace windows. First binding also retains the existing status timestamp.
+Late creation responses do not overwrite terminal states
+or return new payment entry points. Existing intent snapshots without a resolved
+order bind on first verification; pre-intent legacy callbacks retain strict
+transaction/expiry matching and cannot acquire an RSA identity.
+
+Run provider and service tests from `backend`:
+
+```powershell
+go test ./internal/payment/provider -run GatewayFiat -count=1
+go test -tags=unit ./internal/service -run 'GatewayFiat|Gateway.*Fiat' -count=1
+```
+
+`TestGatewayFiatPostgres*` additionally uses the existing
+`SUBAPI_BEPUSDT_TEST_DSN` fixture helper. Point it only to a dedicated temporary
+PostgreSQL database whose name contains `fixture`; each test creates and drops
+its own schema. These tests cover conflicting first bindings, row-lock snapshot
+merges, concurrent callbacks and exactly-once fulfillment. They make no real
+payment requests. Production deployment, routing changes and a user-paid
+end-to-end test are separate rollout steps. Once RSA orders exist, rollback
+binaries must retain RSA channel and effective-expiry compatibility.

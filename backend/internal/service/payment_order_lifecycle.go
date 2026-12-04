@@ -136,13 +136,6 @@ func (s *PaymentService) cancelCore(ctx context.Context, o *dbent.PaymentOrder, 
 		if err != nil {
 			return "", err
 		}
-		expectedAmount, err := payment.YuanToFen(strconv.FormatFloat(o.PayAmount, 'f', 2, 64))
-		snapshot := psOrderProviderSnapshot(o)
-		if err != nil || snapshot == nil || snapshot.MerchantID == "" || input.AmountFen != expectedAmount ||
-			input.ExpiresAt != o.ExpiresAt.UTC().Truncate(time.Second).Format(time.RFC3339) ||
-			psSnapshotStringValue(gatewayFiatSnapshot(o)["request_digest"]) != provider.GatewayFiatRequestDigest(snapshot.MerchantID, input) {
-			return "", infraerrors.Conflict("GATEWAY_FIAT_INTENT_MISMATCH", "gateway fiat original payment intent cannot be verified")
-		}
 		prov, err := s.getOrderProvider(ctx, o)
 		if err != nil {
 			return "", err
@@ -152,10 +145,15 @@ func (s *PaymentService) cancelCore(ctx context.Context, o *dbent.PaymentOrder, 
 			return "", infraerrors.Conflict("GATEWAY_FIAT_CANCEL_UNAVAILABLE", "gateway fiat provider is unavailable")
 		}
 		validate := func(quote *provider.GatewayFiatOrder, gatewayID string) bool {
-			return quote != nil && quote.OutTradeNo == o.OutTradeNo && quote.MerchantID == snapshot.MerchantID &&
-				quote.Method == input.Method && quote.AmountFen == input.AmountFen && quote.ExpiresAt == input.ExpiresAt &&
-				quote.RequestDigest == psSnapshotStringValue(gatewayFiatSnapshot(o)["request_digest"]) &&
-				(gatewayID == "" || quote.GatewayOrderID == gatewayID)
+			if quote == nil || (gatewayID != "" && quote.GatewayOrderID != gatewayID) {
+				return false
+			}
+			fresh, err := s.persistGatewayFiatOrder(ctx, o.ID, quote, nil)
+			if err != nil {
+				return false
+			}
+			*o = *fresh
+			return true
 		}
 		acceptPaid := func(quote *provider.GatewayFiatOrder) (string, error) {
 			if quote.ProviderOrderID == "" {
@@ -209,19 +207,18 @@ func (s *PaymentService) cancelCore(ctx context.Context, o *dbent.PaymentOrder, 
 		if fs == OrderStatusCancelled {
 			state, action = OrderStatusCancelled, "ORDER_CANCELLED"
 		}
-		snapshotData := make(map[string]any, len(o.ProviderSnapshot)+1)
-		for key, value := range o.ProviderSnapshot {
-			snapshotData[key] = value
-		}
-		snapshotData["gateway_upstream_closed"] = closed.UpstreamClosed || closed.Status == "EXPIRED"
-		count, err := s.entClient.PaymentOrder.Update().Where(paymentorder.IDEQ(o.ID), paymentorder.StatusEQ(OrderStatusPending)).SetStatus(state).SetProviderSnapshot(snapshotData).ClearPayURL().ClearQrCode().Save(ctx)
+		fresh, err := s.persistGatewayFiatOrder(ctx, o.ID, closed, func(current *dbent.PaymentOrder, update *dbent.PaymentOrderUpdateOne) error {
+			if current.Status != OrderStatusPending || current.PaidAt != nil {
+				return infraerrors.Conflict("INVALID_STATUS", "order status changed while closing")
+			}
+			current.ProviderSnapshot["gateway_upstream_closed"] = closed.UpstreamClosed || closed.Status == "EXPIRED"
+			update.SetStatus(state).ClearPayURL().ClearQrCode()
+			return nil
+		})
 		if err != nil {
 			return "", err
 		}
-		if count == 0 {
-			return "", infraerrors.Conflict("INVALID_STATUS", "order status changed while closing")
-		}
-		o.ProviderSnapshot, o.Status = snapshotData, state
+		*o = *fresh
 		s.writeAuditLog(ctx, o.ID, action, op, map[string]any{"detail": ad, "upstream_status": closed.Status, "upstream_closed": closed.UpstreamClosed})
 		return gatewayFiatCancelResult(o), nil
 	}
@@ -294,11 +291,15 @@ func (s *PaymentService) checkPaidWithOptions(ctx context.Context, o *dbent.Paym
 		return ""
 	}
 	if psStringValue(o.ProviderKey) == payment.ProviderGatewayFiat {
-		input, intentErr := gatewayFiatStoredRequest(o)
-		snapshot := psOrderProviderSnapshot(o)
-		if intentErr != nil || snapshot == nil || resp.TradeNo != o.PaymentTradeNo || resp.Amount != float64(input.AmountFen)/100 || resp.Amount != o.PayAmount || resp.Metadata["request_digest"] != provider.GatewayFiatRequestDigest(snapshot.MerchantID, input) || resp.Metadata["expires_at"] != input.ExpiresAt {
+		quote, err := gatewayFiatMetadataOrder(resp.Metadata)
+		if err != nil || (quote.Status == "PAID" && quote.ProviderOrderID == "") {
 			return ""
 		}
+		fresh, err := s.persistGatewayFiatOrder(ctx, o.ID, quote, nil)
+		if err != nil {
+			return ""
+		}
+		*o = *fresh
 		if resp.Metadata["gateway_status"] == "REVIEW" {
 			copySnapshot := make(map[string]any, len(o.ProviderSnapshot)+1)
 			for key, value := range o.ProviderSnapshot {
@@ -309,14 +310,16 @@ func (s *PaymentService) checkPaidWithOptions(ctx context.Context, o *dbent.Paym
 			return ""
 		}
 		if resp.Metadata["gateway_status"] == "CANCELLED" && resp.Metadata["user_cancelled"] == "true" && o.Status == OrderStatusPending {
-			copySnapshot := make(map[string]any, len(o.ProviderSnapshot)+1)
-			for key, value := range o.ProviderSnapshot {
-				copySnapshot[key] = value
-			}
-			copySnapshot["gateway_upstream_closed"] = resp.Metadata["upstream_closed"] == "true"
-			n, updateErr := s.entClient.PaymentOrder.Update().Where(paymentorder.IDEQ(o.ID), paymentorder.StatusEQ(OrderStatusPending)).SetStatus(OrderStatusCancelled).SetProviderSnapshot(copySnapshot).ClearPayURL().ClearQrCode().Save(ctx)
-			if updateErr == nil && n > 0 {
-				o.Status, o.ProviderSnapshot = OrderStatusCancelled, copySnapshot
+			fresh, updateErr := s.persistGatewayFiatOrder(ctx, o.ID, quote, func(current *dbent.PaymentOrder, update *dbent.PaymentOrderUpdateOne) error {
+				if current.Status != OrderStatusPending || current.PaidAt != nil {
+					return infraerrors.Conflict("INVALID_STATUS", "order status changed while closing")
+				}
+				current.ProviderSnapshot["gateway_upstream_closed"] = quote.UpstreamClosed
+				update.SetStatus(OrderStatusCancelled).ClearPayURL().ClearQrCode()
+				return nil
+			})
+			if updateErr == nil {
+				*o = *fresh
 				s.writeAuditLog(ctx, o.ID, "ORDER_CANCELLED", "gateway", map[string]any{"detail": "cashier cancellation synchronized"})
 			}
 			return ""

@@ -54,12 +54,17 @@ func (s *PaymentService) HandleGatewayFiatEvent(ctx context.Context, raw string,
 		order.PaymentTradeNo != "" && order.PaymentTradeNo != confirmed.GatewayOrderID {
 		return "", fmt.Errorf("gateway fiat payment proof does not match local order")
 	}
-	if gatewayFiatSnapshot(order) != nil || psSnapshotStringValue(order.ProviderSnapshot["platform_provider_key"]) == payment.ProviderLoucer {
-		intent, err := gatewayFiatStoredRequest(order)
-		if err != nil || confirmed.RequestDigest != provider.GatewayFiatRequestDigest(confirmed.MerchantID, intent) ||
-			confirmed.Method != intent.Method || confirmed.ExpiresAt != intent.ExpiresAt || confirmed.OutTradeNo != intent.OutTradeNo {
-			return "", fmt.Errorf("gateway fiat payment proof does not match the original creation intent")
-		}
+	confirmedBinding, err := gatewayFiatResolution(confirmed)
+	if err != nil {
+		return "", err
+	}
+	eventBinding, err := gatewayFiatResolution(&event.Order)
+	if err != nil || confirmedBinding != eventBinding || confirmed.OutTradeNo != event.Order.OutTradeNo {
+		return "", errors.New("gateway fiat callback does not match confirmed order")
+	}
+	order, err = s.persistGatewayFiatOrder(ctx, order.ID, confirmed, nil)
+	if err != nil {
+		return "", err
 	}
 	metadata := gateway.MerchantIdentityMetadata()
 	metadata["provider_order_id"] = confirmed.ProviderOrderID
