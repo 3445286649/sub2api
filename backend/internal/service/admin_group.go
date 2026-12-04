@@ -388,6 +388,7 @@ func sanitizeGroupOpenAIFast(group *Group) {
 			group.OpenAIModelTierMultipliers = map[string]float64{}
 			group.FreeOpenAIFast = false
 			group.UsageAccelerationBadge = ""
+			group.OpenAIServiceTierPolicy = ""
 		}
 	}
 }
@@ -662,6 +663,10 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 	if err != nil {
 		return nil, err
 	}
+	tierPolicy, err := normalizeOpenAIServiceTierPolicy(input.OpenAIServiceTierPolicy)
+	if err != nil {
+		return nil, err
+	}
 	usageBadge, err := normalizeUsageAccelerationBadge(input.UsageAccelerationBadge)
 	if err != nil {
 		return nil, err
@@ -740,6 +745,7 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 		OpenAIModelTiers:                openAIModelTiers,
 		OpenAIModelTierMultipliers:      openAIModelTierMultipliers,
 		FreeOpenAIFast:                  input.FreeOpenAIFast,
+		OpenAIServiceTierPolicy:         tierPolicy,
 		UsageAccelerationBadge:          usageBadge,
 		RequireOAuthOnly:                input.RequireOAuthOnly,
 		RequirePrivacySet:               input.RequirePrivacySet,
@@ -757,6 +763,9 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 	}
 	sanitizeGroupMessagesDispatchFields(group)
 	sanitizeGroupOpenAIFast(group)
+	if err := validateGroupOpenAIServiceTierPolicy(group); err != nil {
+		return nil, err
+	}
 	if group.Platform != PlatformOpenAI && group.Platform != PlatformComposite {
 		group.AllowLive = false
 	}
@@ -1188,6 +1197,13 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 			}
 		}
 	}
+	if input.OpenAIServiceTierPolicy != nil {
+		policy, err := normalizeOpenAIServiceTierPolicy(*input.OpenAIServiceTierPolicy)
+		if err != nil {
+			return nil, err
+		}
+		group.OpenAIServiceTierPolicy = policy
+	}
 	if input.UsageAccelerationBadge != nil {
 		badge, err := normalizeUsageAccelerationBadge(*input.UsageAccelerationBadge)
 		if err != nil {
@@ -1253,6 +1269,9 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 	}
 	sanitizeGroupMessagesDispatchFields(group)
 	sanitizeGroupOpenAIFast(group)
+	if err := validateGroupOpenAIServiceTierPolicy(group); err != nil {
+		return nil, err
+	}
 	if group.Platform != PlatformOpenAI && group.Platform != PlatformComposite {
 		group.AllowLive = false
 	}

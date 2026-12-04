@@ -14,7 +14,7 @@ import (
 	"github.com/dgraph-io/ristretto"
 )
 
-const apiKeyAuthSnapshotVersion = 33 // v33: DeepSeek ASR/TTS/OCR permissions
+const apiKeyAuthSnapshotVersion = 34 // v34: explicit OpenAI group service tier policy
 
 type apiKeyAuthCacheConfig struct {
 	l1Size        int
@@ -448,6 +448,7 @@ func (s *APIKeyService) snapshotFromAPIKey(ctx context.Context, apiKey *APIKey) 
 			OpenAIModelTiers:                apiKey.Group.OpenAIModelTiers,
 			OpenAIModelTierMultipliers:      apiKey.Group.OpenAIModelTierMultipliers,
 			FreeOpenAIFast:                  apiKey.Group.FreeOpenAIFast,
+			OpenAIServiceTierPolicy:         apiKey.Group.OpenAIServiceTierPolicy,
 			UsageAccelerationBadge:          apiKey.Group.UsageAccelerationBadge,
 			DefaultMappedModel:              apiKey.Group.DefaultMappedModel,
 			MessagesDispatchModelConfig:     apiKey.Group.MessagesDispatchModelConfig,
@@ -566,6 +567,7 @@ func (s *APIKeyService) snapshotToAPIKey(key string, snapshot *APIKeyAuthSnapsho
 			OpenAIModelTiers:                snapshot.Group.OpenAIModelTiers,
 			OpenAIModelTierMultipliers:      snapshot.Group.OpenAIModelTierMultipliers,
 			FreeOpenAIFast:                  snapshot.Group.FreeOpenAIFast,
+			OpenAIServiceTierPolicy:         snapshot.Group.OpenAIServiceTierPolicy,
 			UsageAccelerationBadge:          snapshot.Group.UsageAccelerationBadge,
 			DefaultMappedModel:              snapshot.Group.DefaultMappedModel,
 			MessagesDispatchModelConfig:     snapshot.Group.MessagesDispatchModelConfig,

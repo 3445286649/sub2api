@@ -180,13 +180,14 @@ type AdminGroup struct {
 	OpenAIModelTiers           map[string]string  `json:"openai_model_tiers"`
 	OpenAIModelTierMultipliers map[string]float64 `json:"openai_model_tier_multipliers"`
 	// FreeOpenAIFast 是管理端计费策略，用户侧分组 DTO 无需暴露。
-	FreeOpenAIFast         bool   `json:"free_openai_fast"`
-	UsageAccelerationBadge string `json:"usage_acceleration_badge"`
-	AllowDeepSeekSearch    bool   `json:"allow_deepseek_search"`
-	AllowDeepSeekFetch     bool   `json:"allow_deepseek_fetch"`
-	AllowDeepSeekASR       bool   `json:"allow_deepseek_asr"`
-	AllowDeepSeekTTS       bool   `json:"allow_deepseek_tts"`
-	AllowDeepSeekOCR       bool   `json:"allow_deepseek_ocr"`
+	FreeOpenAIFast          bool   `json:"free_openai_fast"`
+	OpenAIServiceTierPolicy string `json:"openai_service_tier_policy"`
+	UsageAccelerationBadge  string `json:"usage_acceleration_badge"`
+	AllowDeepSeekSearch     bool   `json:"allow_deepseek_search"`
+	AllowDeepSeekFetch      bool   `json:"allow_deepseek_fetch"`
+	AllowDeepSeekASR        bool   `json:"allow_deepseek_asr"`
+	AllowDeepSeekTTS        bool   `json:"allow_deepseek_tts"`
+	AllowDeepSeekOCR        bool   `json:"allow_deepseek_ocr"`
 
 	// 分组利润控制（五个 token 平台分组可启用；margin/buffer 为小数存储）。
 	// 仅管理员可见：这三个字段与同响应中的 rate_multiplier 相乘即可反推出

@@ -142,6 +142,8 @@ const (
 	FieldOpenaiModelTiers = "openai_model_tiers"
 	// FieldOpenaiModelTierMultipliers holds the string denoting the openai_model_tier_multipliers field in the database.
 	FieldOpenaiModelTierMultipliers = "openai_model_tier_multipliers"
+	// FieldOpenaiServiceTierPolicy holds the string denoting the openai_service_tier_policy field in the database.
+	FieldOpenaiServiceTierPolicy = "openai_service_tier_policy"
 	// FieldUsageAccelerationBadge holds the string denoting the usage_acceleration_badge field in the database.
 	FieldUsageAccelerationBadge = "usage_acceleration_badge"
 	// FieldFreeOpenaiFast holds the string denoting the free_openai_fast field in the database.
@@ -312,6 +314,7 @@ var Columns = []string{
 	FieldForceOpenaiUltrafast,
 	FieldOpenaiModelTiers,
 	FieldOpenaiModelTierMultipliers,
+	FieldOpenaiServiceTierPolicy,
 	FieldUsageAccelerationBadge,
 	FieldFreeOpenaiFast,
 	FieldRequireOauthOnly,
@@ -459,6 +462,10 @@ var (
 	DefaultOpenaiModelTiers map[string]string
 	// DefaultOpenaiModelTierMultipliers holds the default value on creation for the "openai_model_tier_multipliers" field.
 	DefaultOpenaiModelTierMultipliers map[string]float64
+	// DefaultOpenaiServiceTierPolicy holds the default value on creation for the "openai_service_tier_policy" field.
+	DefaultOpenaiServiceTierPolicy string
+	// OpenaiServiceTierPolicyValidator is a validator for the "openai_service_tier_policy" field. It is called by the builders before save.
+	OpenaiServiceTierPolicyValidator func(string) error
 	// DefaultUsageAccelerationBadge holds the default value on creation for the "usage_acceleration_badge" field.
 	DefaultUsageAccelerationBadge string
 	// UsageAccelerationBadgeValidator is a validator for the "usage_acceleration_badge" field. It is called by the builders before save.
@@ -782,6 +789,11 @@ func ByForceOpenaiFast(opts ...sql.OrderTermOption) OrderOption {
 // ByForceOpenaiUltrafast orders the results by the force_openai_ultrafast field.
 func ByForceOpenaiUltrafast(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldForceOpenaiUltrafast, opts...).ToFunc()
+}
+
+// ByOpenaiServiceTierPolicy orders the results by the openai_service_tier_policy field.
+func ByOpenaiServiceTierPolicy(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOpenaiServiceTierPolicy, opts...).ToFunc()
 }
 
 // ByUsageAccelerationBadge orders the results by the usage_acceleration_badge field.

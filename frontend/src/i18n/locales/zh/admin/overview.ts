@@ -1341,13 +1341,20 @@ export default {
         enableAnyway: '仍然开启'
       },
       openaiFast: {
+        requestPolicy: '请求服务档位策略',
+        policyLegacy: '沿用现有规则',
+        policyUpstreamDefault: '上游默认（不传 service_tier）',
+        policyStandard: '固定标准（service_tier=default）',
+        policyHint: '切换前请关闭强制 Fast、强制 Ultrafast 和免费加速计费；使用上游默认还需清除按模型的标准档设置。关闭状态的历史加速模型选择会保留。',
+        policyBillingHint: '忽略客户端档位选择，本地按分组标准价格与基础倍率计费。图标仅用于展示；实际速度和上游收费由上游决定。全局拦截仍生效，强制加速冲突时拒绝请求。',
+
         usageBadge: '使用记录加速图标',
         badgeNone: '不指定',
         badgeFree: '免费 Fast（⚡）',
         badgeFreeUltrafast: '免费 Ultrafast（⚡⚡）',
         badgeBilledFast: '按 Fast 收费（⚡）',
         badgeBilledUltrafast: '按 Ultrafast 收费（⚡⚡）',
-        usageBadgeHint: '仅指定使用记录的图标、展示档位和提示文字，不开启真实加速或加价。没有生效的强制档位时，上游请求和用户计费固定为 Standard；真实强制档位及免费 Fast、免费 Ultrafast 仍按原规则执行。',
+        usageBadgeHint: '覆盖使用记录的图标、展示档位和提示。启用上方显式请求策略时，图标不改变出站档位或计费；沿用现有规则时保留历史行为：无强制档位则请求标准档并按标准计费，强制档位及免费加速继续按原规则处理。',
 
         title: 'OpenAI Fast 模式',
         force: '强制使用 Fast（priority）',

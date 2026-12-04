@@ -2292,6 +2292,9 @@ func openAIGroupForcedTier(ctx context.Context, account *Account, upstreamModel 
 	if !IsGroupContextValid(group) || !groupSupportsOpenAIFast(group.Platform) {
 		return ""
 	}
+	if group.OpenAIServiceTierPolicy != "" {
+		return "default"
+	}
 	model := openAIGroupRequestedModel(ctx, upstreamModel)
 	switch group.OpenAIModelTiers[model] {
 	case "default":
@@ -2346,6 +2349,9 @@ func openAIAccountSupportsForcedUltrafast(account *Account, upstreamModel string
 func (s *OpenAIGatewayService) applyOpenAIFastPolicyToBody(ctx context.Context, account *Account, model string, body []byte) ([]byte, error) {
 	if len(body) == 0 {
 		return body, nil
+	}
+	if updated, handled, err := s.applyExplicitOpenAIServiceTierPolicy(ctx, account, model, body); handled {
+		return updated, err
 	}
 	if forcedTier := openAIGroupForcedTier(ctx, account, model); forcedTier != "" {
 		updated, err := sjson.SetBytes(body, "service_tier", forcedTier)
@@ -2474,6 +2480,12 @@ func (s *OpenAIGatewayService) applyOpenAIFastPolicyToWSResponseCreate(
 	// upstream reject it rather than guessing at our layer.
 	if frameType != "response.create" {
 		return frame, nil, nil
+	}
+	if updated, handled, err := s.applyExplicitOpenAIServiceTierPolicy(ctx, account, model, frame); handled {
+		if blocked, ok := err.(*OpenAIFastBlockedError); ok {
+			return frame, blocked, nil
+		}
+		return updated, nil, err
 	}
 	if forcedTier := openAIGroupForcedTier(ctx, account, model); forcedTier != "" {
 		updated, err := sjson.SetBytes(frame, "service_tier", forcedTier)

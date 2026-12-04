@@ -19,7 +19,7 @@ func normalizeUsageAccelerationBadge(value string) (string, error) {
 }
 
 func openAIUsageBadgeStandard(ctx context.Context, account *Account, model string) bool {
-	if ctx == nil {
+	if ctx == nil || openAIGroupServiceTierPolicy(ctx, account) != "" {
 		return false
 	}
 	if snapshot, _ := ctx.Value(openAIGroupTierSnapshotKey{}).(*openAIGroupTierSnapshot); snapshot != nil {

@@ -1131,6 +1131,20 @@ func (_u *GroupUpdate) SetOpenaiModelTierMultipliers(v map[string]float64) *Grou
 	return _u
 }
 
+// SetOpenaiServiceTierPolicy sets the "openai_service_tier_policy" field.
+func (_u *GroupUpdate) SetOpenaiServiceTierPolicy(v string) *GroupUpdate {
+	_u.mutation.SetOpenaiServiceTierPolicy(v)
+	return _u
+}
+
+// SetNillableOpenaiServiceTierPolicy sets the "openai_service_tier_policy" field if the given value is not nil.
+func (_u *GroupUpdate) SetNillableOpenaiServiceTierPolicy(v *string) *GroupUpdate {
+	if v != nil {
+		_u.SetOpenaiServiceTierPolicy(*v)
+	}
+	return _u
+}
+
 // SetUsageAccelerationBadge sets the "usage_acceleration_badge" field.
 func (_u *GroupUpdate) SetUsageAccelerationBadge(v string) *GroupUpdate {
 	_u.mutation.SetUsageAccelerationBadge(v)
@@ -1681,6 +1695,11 @@ func (_u *GroupUpdate) check() error {
 			return &ValidationError{Name: "audio_stt_price_per_hour", err: fmt.Errorf(`ent2: validator failed for field "Group.audio_stt_price_per_hour": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.OpenaiServiceTierPolicy(); ok {
+		if err := group.OpenaiServiceTierPolicyValidator(v); err != nil {
+			return &ValidationError{Name: "openai_service_tier_policy", err: fmt.Errorf(`ent2: validator failed for field "Group.openai_service_tier_policy": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.UsageAccelerationBadge(); ok {
 		if err := group.UsageAccelerationBadgeValidator(v); err != nil {
 			return &ValidationError{Name: "usage_acceleration_badge", err: fmt.Errorf(`ent2: validator failed for field "Group.usage_acceleration_badge": %w`, err)}
@@ -2049,6 +2068,9 @@ func (_u *GroupUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.OpenaiModelTierMultipliers(); ok {
 		_spec.SetField(group.FieldOpenaiModelTierMultipliers, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.OpenaiServiceTierPolicy(); ok {
+		_spec.SetField(group.FieldOpenaiServiceTierPolicy, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.UsageAccelerationBadge(); ok {
 		_spec.SetField(group.FieldUsageAccelerationBadge, field.TypeString, value)
@@ -3520,6 +3542,20 @@ func (_u *GroupUpdateOne) SetOpenaiModelTierMultipliers(v map[string]float64) *G
 	return _u
 }
 
+// SetOpenaiServiceTierPolicy sets the "openai_service_tier_policy" field.
+func (_u *GroupUpdateOne) SetOpenaiServiceTierPolicy(v string) *GroupUpdateOne {
+	_u.mutation.SetOpenaiServiceTierPolicy(v)
+	return _u
+}
+
+// SetNillableOpenaiServiceTierPolicy sets the "openai_service_tier_policy" field if the given value is not nil.
+func (_u *GroupUpdateOne) SetNillableOpenaiServiceTierPolicy(v *string) *GroupUpdateOne {
+	if v != nil {
+		_u.SetOpenaiServiceTierPolicy(*v)
+	}
+	return _u
+}
+
 // SetUsageAccelerationBadge sets the "usage_acceleration_badge" field.
 func (_u *GroupUpdateOne) SetUsageAccelerationBadge(v string) *GroupUpdateOne {
 	_u.mutation.SetUsageAccelerationBadge(v)
@@ -4083,6 +4119,11 @@ func (_u *GroupUpdateOne) check() error {
 			return &ValidationError{Name: "audio_stt_price_per_hour", err: fmt.Errorf(`ent2: validator failed for field "Group.audio_stt_price_per_hour": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.OpenaiServiceTierPolicy(); ok {
+		if err := group.OpenaiServiceTierPolicyValidator(v); err != nil {
+			return &ValidationError{Name: "openai_service_tier_policy", err: fmt.Errorf(`ent2: validator failed for field "Group.openai_service_tier_policy": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.UsageAccelerationBadge(); ok {
 		if err := group.UsageAccelerationBadgeValidator(v); err != nil {
 			return &ValidationError{Name: "usage_acceleration_badge", err: fmt.Errorf(`ent2: validator failed for field "Group.usage_acceleration_badge": %w`, err)}
@@ -4468,6 +4509,9 @@ func (_u *GroupUpdateOne) sqlSave(ctx context.Context) (_node *Group, err error)
 	}
 	if value, ok := _u.mutation.OpenaiModelTierMultipliers(); ok {
 		_spec.SetField(group.FieldOpenaiModelTierMultipliers, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.OpenaiServiceTierPolicy(); ok {
+		_spec.SetField(group.FieldOpenaiServiceTierPolicy, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.UsageAccelerationBadge(); ok {
 		_spec.SetField(group.FieldUsageAccelerationBadge, field.TypeString, value)

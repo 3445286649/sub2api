@@ -11,6 +11,11 @@ import (
 // ServiceTierDetails is an immutable receipt of this request's tier decision.
 // Nil on historical rows: never infer their customer tier from today's group.
 type ServiceTierDetails struct {
+	ClientTier             string                    `json:"client_tier,omitempty"`
+	ClientTierPresent      *bool                     `json:"client_tier_present,omitempty"`
+	OutboundTierPresent    *bool                     `json:"outbound_tier_present,omitempty"`
+	Policy                 string                    `json:"policy,omitempty"`
+	PolicyVersion          int                       `json:"policy_version,omitempty"`
 	UsageAccelerationBadge string                    `json:"usage_acceleration_badge,omitempty"`
 	GroupTier              string                    `json:"group_tier,omitempty"`
 	RequestedTier          string                    `json:"requested_tier,omitempty"`
@@ -21,6 +26,10 @@ type ServiceTierDetails struct {
 }
 
 type openAIGroupTierSnapshot struct {
+	Policy                 string
+	ClientTier             string
+	ClientTierPresent      *bool
+	ClientTierError        error
 	UsageAccelerationBadge string
 	GroupID                int64
 	Tier                   string
@@ -61,7 +70,7 @@ func freezeOpenAIGroupTier(ctx context.Context, account *Account, model string) 
 	// Each forward attempt / WS turn gets its own scalar snapshot, including
 	// the no-override case. Never retain the mutable per-model map for billing.
 	tier := openAIGroupForcedTier(ctx, account, model)
-	snapshot := &openAIGroupTierSnapshot{GroupID: group.ID, UsageAccelerationBadge: group.UsageAccelerationBadge, Tier: tier, FreeFast: group.FreeOpenAIFast, Source: "existing_policy"}
+	snapshot := &openAIGroupTierSnapshot{Policy: openAIGroupServiceTierPolicy(ctx, account), GroupID: group.ID, UsageAccelerationBadge: group.UsageAccelerationBadge, Tier: tier, FreeFast: group.FreeOpenAIFast, Source: "existing_policy"}
 	if tier != "" {
 		snapshot.Source = "group_default"
 		if tier == "default" && group.UsageAccelerationBadge != "" {
@@ -74,6 +83,12 @@ func freezeOpenAIGroupTier(ctx context.Context, account *Account, model string) 
 				snapshot.Multiplier = group.OpenAIModelTierMultipliers[requestedModel]
 			}
 		}
+	}
+	if snapshot.Policy != "" {
+		snapshot.Tier = "default" // Internal customer billing tier; omission is decided separately.
+		snapshot.FreeFast = false
+		snapshot.Multiplier = 0
+		snapshot.Source = "group_" + snapshot.Policy
 	}
 	return context.WithValue(ctx, openAIGroupTierSnapshotKey{}, snapshot), snapshot
 }
@@ -125,6 +140,14 @@ func resolveOpenAIRecordServiceTier(apiKey *APIKey, account *Account, result *Op
 		logServiceTierBillingDowngrade("service.openai_gateway", account, result.RequestID, ApplyOpenAIServiceTierBillingResolution(account, result))
 	}
 	if snapshot != nil {
+		details.ClientTier = snapshot.ClientTier
+		details.ClientTierPresent = snapshot.ClientTierPresent
+		if snapshot.Policy != "" {
+			present := details.RequestedTier != ""
+			details.OutboundTierPresent = &present
+			details.Policy = snapshot.Policy
+			details.PolicyVersion = 1
+		}
 		details.UsageAccelerationBadge = snapshot.UsageAccelerationBadge
 	}
 	details.BillingTier = customerServiceTier(optionalStringValue(result.ServiceTier))
@@ -136,6 +159,13 @@ func resolveOpenAIRecordServiceTier(apiKey *APIKey, account *Account, result *Op
 }
 
 func openAIGroupTierPolicyConflict(ctx context.Context, account *Account, model, action string) string {
+	policy := openAIGroupServiceTierPolicy(ctx, account)
+	if policy == OpenAIServiceTierPolicyUpstreamDefault {
+		if action == OpenAIFastPolicyActionForcePriority {
+			return "Group upstream_default service tier policy conflicts with force_priority"
+		}
+		return ""
+	}
 	tier := openAIGroupForcedTier(ctx, account, model)
 	if tier != "" && (action == BetaPolicyActionFilter || (action == OpenAIFastPolicyActionForcePriority && tier != OpenAIFastTierPriority)) {
 		return fmt.Sprintf("Group service_tier=%s conflicts with the OpenAI service tier policy (%s) for model %s; update the group or policy before retrying", tier, action, strings.TrimSpace(model))

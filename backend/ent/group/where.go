@@ -330,6 +330,11 @@ func ForceOpenaiUltrafast(v bool) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldForceOpenaiUltrafast, v))
 }
 
+// OpenaiServiceTierPolicy applies equality check predicate on the "openai_service_tier_policy" field. It's identical to OpenaiServiceTierPolicyEQ.
+func OpenaiServiceTierPolicy(v string) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldOpenaiServiceTierPolicy, v))
+}
+
 // UsageAccelerationBadge applies equality check predicate on the "usage_acceleration_badge" field. It's identical to UsageAccelerationBadgeEQ.
 func UsageAccelerationBadge(v string) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldUsageAccelerationBadge, v))
@@ -2413,6 +2418,71 @@ func ForceOpenaiUltrafastEQ(v bool) predicate.Group {
 // ForceOpenaiUltrafastNEQ applies the NEQ predicate on the "force_openai_ultrafast" field.
 func ForceOpenaiUltrafastNEQ(v bool) predicate.Group {
 	return predicate.Group(sql.FieldNEQ(FieldForceOpenaiUltrafast, v))
+}
+
+// OpenaiServiceTierPolicyEQ applies the EQ predicate on the "openai_service_tier_policy" field.
+func OpenaiServiceTierPolicyEQ(v string) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldOpenaiServiceTierPolicy, v))
+}
+
+// OpenaiServiceTierPolicyNEQ applies the NEQ predicate on the "openai_service_tier_policy" field.
+func OpenaiServiceTierPolicyNEQ(v string) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldOpenaiServiceTierPolicy, v))
+}
+
+// OpenaiServiceTierPolicyIn applies the In predicate on the "openai_service_tier_policy" field.
+func OpenaiServiceTierPolicyIn(vs ...string) predicate.Group {
+	return predicate.Group(sql.FieldIn(FieldOpenaiServiceTierPolicy, vs...))
+}
+
+// OpenaiServiceTierPolicyNotIn applies the NotIn predicate on the "openai_service_tier_policy" field.
+func OpenaiServiceTierPolicyNotIn(vs ...string) predicate.Group {
+	return predicate.Group(sql.FieldNotIn(FieldOpenaiServiceTierPolicy, vs...))
+}
+
+// OpenaiServiceTierPolicyGT applies the GT predicate on the "openai_service_tier_policy" field.
+func OpenaiServiceTierPolicyGT(v string) predicate.Group {
+	return predicate.Group(sql.FieldGT(FieldOpenaiServiceTierPolicy, v))
+}
+
+// OpenaiServiceTierPolicyGTE applies the GTE predicate on the "openai_service_tier_policy" field.
+func OpenaiServiceTierPolicyGTE(v string) predicate.Group {
+	return predicate.Group(sql.FieldGTE(FieldOpenaiServiceTierPolicy, v))
+}
+
+// OpenaiServiceTierPolicyLT applies the LT predicate on the "openai_service_tier_policy" field.
+func OpenaiServiceTierPolicyLT(v string) predicate.Group {
+	return predicate.Group(sql.FieldLT(FieldOpenaiServiceTierPolicy, v))
+}
+
+// OpenaiServiceTierPolicyLTE applies the LTE predicate on the "openai_service_tier_policy" field.
+func OpenaiServiceTierPolicyLTE(v string) predicate.Group {
+	return predicate.Group(sql.FieldLTE(FieldOpenaiServiceTierPolicy, v))
+}
+
+// OpenaiServiceTierPolicyContains applies the Contains predicate on the "openai_service_tier_policy" field.
+func OpenaiServiceTierPolicyContains(v string) predicate.Group {
+	return predicate.Group(sql.FieldContains(FieldOpenaiServiceTierPolicy, v))
+}
+
+// OpenaiServiceTierPolicyHasPrefix applies the HasPrefix predicate on the "openai_service_tier_policy" field.
+func OpenaiServiceTierPolicyHasPrefix(v string) predicate.Group {
+	return predicate.Group(sql.FieldHasPrefix(FieldOpenaiServiceTierPolicy, v))
+}
+
+// OpenaiServiceTierPolicyHasSuffix applies the HasSuffix predicate on the "openai_service_tier_policy" field.
+func OpenaiServiceTierPolicyHasSuffix(v string) predicate.Group {
+	return predicate.Group(sql.FieldHasSuffix(FieldOpenaiServiceTierPolicy, v))
+}
+
+// OpenaiServiceTierPolicyEqualFold applies the EqualFold predicate on the "openai_service_tier_policy" field.
+func OpenaiServiceTierPolicyEqualFold(v string) predicate.Group {
+	return predicate.Group(sql.FieldEqualFold(FieldOpenaiServiceTierPolicy, v))
+}
+
+// OpenaiServiceTierPolicyContainsFold applies the ContainsFold predicate on the "openai_service_tier_policy" field.
+func OpenaiServiceTierPolicyContainsFold(v string) predicate.Group {
+	return predicate.Group(sql.FieldContainsFold(FieldOpenaiServiceTierPolicy, v))
 }
 
 // UsageAccelerationBadgeEQ applies the EQ predicate on the "usage_acceleration_badge" field.

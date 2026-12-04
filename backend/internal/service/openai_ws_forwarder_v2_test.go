@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/ctxkey"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 )
@@ -21,10 +22,14 @@ func TestForwardOpenAIWSV2_KeepsOutboundAndObservedServiceTiersSeparate(t *testi
 	cases := []struct {
 		name        string
 		requestTier string
+		policy      string
 		stream      bool
 	}{
 		{name: "priority_nonstream", requestTier: "priority", stream: false},
 		{name: "fast_stream", requestTier: "fast", stream: true},
+		{name: "omit_fast", requestTier: "fast", policy: "upstream_default", stream: true},
+		{name: "omit_ultrafast", requestTier: "ultrafast", policy: "upstream_default", stream: false},
+		{name: "standard_fast", requestTier: "fast", policy: "standard", stream: true},
 	}
 
 	for _, tc := range cases {
@@ -81,17 +86,28 @@ func TestForwardOpenAIWSV2_KeepsOutboundAndObservedServiceTiersSeparate(t *testi
 				`{"model":"gpt-5.5","stream":%t,"service_tier":%q,"input":[{"type":"input_text","text":"hi"}]}`,
 				tc.stream, tc.requestTier,
 			))
-			result, err := svc.Forward(context.Background(), c, account, body)
+			ctx := context.Background()
+			if tc.policy != "" {
+				ctx = context.WithValue(ctx, ctxkey.Group, &Group{ID: 7, Platform: PlatformOpenAI, Status: StatusActive, Hydrated: true, OpenAIServiceTierPolicy: tc.policy, UsageAccelerationBadge: "free_ultrafast"})
+			}
+			result, err := svc.Forward(ctx, c, account, body)
 			require.NoError(t, err)
 			require.NotNil(t, result)
 			require.True(t, result.OpenAIWSMode, "must take HTTP POST → forwardOpenAIWSV2, not HTTP fallback")
 			require.Equal(t, tc.stream, result.Stream)
 			require.Equal(t, "resp_tier_v2", result.RequestID)
-			require.NotNil(t, result.ServiceTier)
-			require.Equal(t, "priority", *result.ServiceTier)
 			require.Equal(t, "default", result.UpstreamResponseServiceTier)
-			require.Equal(t, "priority", captureConn.lastWrite["service_tier"],
-				"outbound WS payload still carries the requested Fast tier")
+			switch tc.policy {
+			case "upstream_default":
+				require.NotContains(t, captureConn.lastWrite, "service_tier")
+				require.Nil(t, result.ServiceTier)
+			case "standard":
+				require.Equal(t, "default", captureConn.lastWrite["service_tier"])
+				require.Equal(t, "default", *result.ServiceTier)
+			default:
+				require.Equal(t, "priority", *result.ServiceTier)
+				require.Equal(t, "priority", captureConn.lastWrite["service_tier"])
+			}
 		})
 	}
 }

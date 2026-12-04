@@ -1343,13 +1343,20 @@ export default {
         enableAnyway: 'Enable anyway'
       },
       openaiFast: {
+        requestPolicy: 'Request service tier policy',
+        policyLegacy: 'Keep existing rules',
+        policyUpstreamDefault: 'Upstream default (omit service_tier)',
+        policyStandard: 'Fixed standard (service_tier=default)',
+        policyHint: 'Disable forced Fast, forced Ultrafast and free accelerated billing before switching. Upstream default also requires clearing per-model Standard overrides. Inactive accelerated model selections are retained.',
+        policyBillingHint: 'Ignore client tier selection and bill at the group standard price and base multiplier. Badges are display only; actual speed and upstream charges depend on the provider. Global blocks still apply, and conflicting forced acceleration rejects the request.',
+
         usageBadge: 'Usage acceleration badge',
         badgeNone: 'Not specified',
         badgeFree: 'Free Fast (⚡)',
         badgeFreeUltrafast: 'Free Ultrafast (⚡⚡)',
         badgeBilledFast: 'Fast billing (⚡)',
         badgeBilledUltrafast: 'Ultrafast billing (⚡⚡)',
-        usageBadgeHint: 'Overrides only the usage icon, display tier and tooltip. Without an active forced tier, requests and customer billing use Standard. Forced tiers and free Fast or free Ultrafast keep their existing rules.',
+        usageBadgeHint: 'Overrides usage icons, display tier and tooltips. With an explicit request policy, the badge does not affect the outbound tier or billing. Existing-rules mode retains legacy behavior: without a forced tier, requests and billing use Standard; forced tiers and free acceleration keep their previous rules.',
 
         title: 'OpenAI Fast mode',
         force: 'Force Fast (priority)',

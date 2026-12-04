@@ -280,6 +280,10 @@ func (Group) Fields() []ent.Field {
 			Default(map[string]float64{}).
 			SchemaType(map[string]string{dialect.Postgres: "jsonb"}).
 			Comment("分组内公开模型名对应的 Fast/Ultrafast 标准价倍率"),
+		field.String("openai_service_tier_policy").
+			Default("").
+			MaxLen(32).
+			Comment("OpenAI request tier policy: legacy, upstream_default, standard"),
 		field.String("usage_acceleration_badge").
 			Default("").
 			MaxLen(32).

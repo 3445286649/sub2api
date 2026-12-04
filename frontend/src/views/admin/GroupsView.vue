@@ -1571,6 +1571,16 @@
           <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
             {{ t("admin.groups.openaiFast.title") }}
           </h4>
+          <div class="mb-4">
+            <label for="create-openai-service-tier-policy" class="mb-2 block text-sm text-gray-600 dark:text-gray-400">{{ t("admin.groups.openaiFast.requestPolicy") }}</label>
+            <select id="create-openai-service-tier-policy" v-model="createForm.openai_service_tier_policy" class="input w-full" data-testid="create-openai-service-tier-policy">
+              <option value="">{{ t("admin.groups.openaiFast.policyLegacy") }}</option>
+              <option value="upstream_default" :disabled="createForm.force_openai_fast || createForm.force_openai_ultrafast || createForm.free_openai_fast || Object.values(createForm.openai_model_tiers).includes('default')">{{ t("admin.groups.openaiFast.policyUpstreamDefault") }}</option>
+              <option value="standard" :disabled="createForm.force_openai_fast || createForm.force_openai_ultrafast || createForm.free_openai_fast">{{ t("admin.groups.openaiFast.policyStandard") }}</option>
+            </select>
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t("admin.groups.openaiFast.policyHint") }}</p>
+            <p v-if="createForm.openai_service_tier_policy" class="mt-1 text-xs text-amber-600 dark:text-amber-400">{{ t("admin.groups.openaiFast.policyBillingHint") }}</p>
+          </div>
           <div class="flex items-center justify-between gap-4">
             <label class="text-sm text-gray-600 dark:text-gray-400">
               {{ t("admin.groups.openaiFast.force") }}
@@ -1578,6 +1588,7 @@
             <Toggle
               data-testid="create-force-openai-fast"
               :aria-label="t('admin.groups.openaiFast.force')"
+              :disabled="createForm.openai_service_tier_policy !== ''"
               v-model="createForm.force_openai_fast"
             />
           </div>
@@ -1591,6 +1602,7 @@
             <Toggle
               data-testid="create-force-openai-ultrafast"
               :aria-label="t('admin.groups.openaiFast.ultrafast')"
+              :disabled="createForm.openai_service_tier_policy !== ''"
               v-model="createForm.force_openai_ultrafast"
             />
           </div>
@@ -1607,6 +1619,7 @@
             <Toggle
               data-testid="create-free-openai-fast"
               :aria-label="t('admin.groups.openaiFast.free')"
+              :disabled="createForm.openai_service_tier_policy !== ''"
               v-model="createForm.free_openai_fast"
             />
           </div>
@@ -1640,7 +1653,7 @@
             <div v-if="createTierModels.length" class="mt-2 max-h-64 overflow-y-auto border border-gray-200 dark:border-dark-400 rounded-md divide-y divide-gray-200 dark:divide-dark-400">
               <div v-for="model in createTierModels" :key="model" class="flex flex-wrap items-center gap-3 px-3 py-2">
                 <span class="min-w-0 flex-1 basis-full break-all text-sm text-gray-700 dark:text-gray-300 sm:basis-0">{{ model }}</span>
-                <select class="input w-36 shrink-0" :aria-label="model" :value="createForm.openai_model_tiers[model] ?? ''" @change="updateOpenAIModelTier(createForm.openai_model_tiers, createForm.openai_model_tier_multipliers, model, $event)">
+                <select class="input w-36 shrink-0" :disabled="createForm.openai_service_tier_policy !== ''" :aria-label="model" :value="createForm.openai_model_tiers[model] ?? ''" @change="updateOpenAIModelTier(createForm.openai_model_tiers, createForm.openai_model_tier_multipliers, model, $event)">
                   <option value="">{{ t("admin.groups.openaiFast.followDefault") }}</option>
                   <option value="default">{{ t("admin.groups.openaiFast.standard") }}</option>
                   <option value="priority" :disabled="!createForm.force_openai_fast">Fast</option>
@@ -1650,7 +1663,7 @@
                   :aria-label="`${model} ${t('admin.groups.openaiFast.tierMultiplier')}`"
                   :title="t('admin.groups.openaiFast.tierMultiplierHint')"
                   :placeholder="t('admin.groups.openaiFast.tierMultiplier')"
-                  :disabled="!['priority', 'ultrafast'].includes(createForm.openai_model_tiers[model] ?? '')"
+                  :disabled="createForm.openai_service_tier_policy !== '' || !['priority', 'ultrafast'].includes(createForm.openai_model_tiers[model] ?? '')"
                   :value="createForm.openai_model_tier_multipliers[model] ?? ''"
                   @input="updateOpenAIModelTierMultiplier(createForm.openai_model_tier_multipliers, model, $event)" />
               </div>
@@ -3274,6 +3287,16 @@
           <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
             {{ t("admin.groups.openaiFast.title") }}
           </h4>
+          <div class="mb-4">
+            <label for="edit-openai-service-tier-policy" class="mb-2 block text-sm text-gray-600 dark:text-gray-400">{{ t("admin.groups.openaiFast.requestPolicy") }}</label>
+            <select id="edit-openai-service-tier-policy" v-model="editForm.openai_service_tier_policy" class="input w-full" data-testid="edit-openai-service-tier-policy">
+              <option value="">{{ t("admin.groups.openaiFast.policyLegacy") }}</option>
+              <option value="upstream_default" :disabled="editForm.force_openai_fast || editForm.force_openai_ultrafast || editForm.free_openai_fast || Object.values(editForm.openai_model_tiers).includes('default')">{{ t("admin.groups.openaiFast.policyUpstreamDefault") }}</option>
+              <option value="standard" :disabled="editForm.force_openai_fast || editForm.force_openai_ultrafast || editForm.free_openai_fast">{{ t("admin.groups.openaiFast.policyStandard") }}</option>
+            </select>
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t("admin.groups.openaiFast.policyHint") }}</p>
+            <p v-if="editForm.openai_service_tier_policy" class="mt-1 text-xs text-amber-600 dark:text-amber-400">{{ t("admin.groups.openaiFast.policyBillingHint") }}</p>
+          </div>
           <div class="flex items-center justify-between gap-4">
             <label class="text-sm text-gray-600 dark:text-gray-400">
               {{ t("admin.groups.openaiFast.force") }}
@@ -3281,6 +3304,7 @@
             <Toggle
               data-testid="edit-force-openai-fast"
               :aria-label="t('admin.groups.openaiFast.force')"
+              :disabled="editForm.openai_service_tier_policy !== ''"
               v-model="editForm.force_openai_fast"
             />
           </div>
@@ -3294,6 +3318,7 @@
             <Toggle
               data-testid="edit-force-openai-ultrafast"
               :aria-label="t('admin.groups.openaiFast.ultrafast')"
+              :disabled="editForm.openai_service_tier_policy !== ''"
               v-model="editForm.force_openai_ultrafast"
             />
           </div>
@@ -3310,6 +3335,7 @@
             <Toggle
               data-testid="edit-free-openai-fast"
               :aria-label="t('admin.groups.openaiFast.free')"
+              :disabled="editForm.openai_service_tier_policy !== ''"
               v-model="editForm.free_openai_fast"
             />
           </div>
@@ -3343,7 +3369,7 @@
             <div v-if="editTierModels.length" class="mt-2 max-h-64 overflow-y-auto border border-gray-200 dark:border-dark-400 rounded-md divide-y divide-gray-200 dark:divide-dark-400">
               <div v-for="model in editTierModels" :key="model" class="flex flex-wrap items-center gap-3 px-3 py-2">
                 <span class="min-w-0 flex-1 basis-full break-all text-sm text-gray-700 dark:text-gray-300 sm:basis-0">{{ model }}</span>
-                <select class="input w-36 shrink-0" :aria-label="model" :value="editForm.openai_model_tiers[model] ?? ''" @change="updateOpenAIModelTier(editForm.openai_model_tiers, editForm.openai_model_tier_multipliers, model, $event)">
+                <select class="input w-36 shrink-0" :disabled="editForm.openai_service_tier_policy !== ''" :aria-label="model" :value="editForm.openai_model_tiers[model] ?? ''" @change="updateOpenAIModelTier(editForm.openai_model_tiers, editForm.openai_model_tier_multipliers, model, $event)">
                   <option value="">{{ t("admin.groups.openaiFast.followDefault") }}</option>
                   <option value="default">{{ t("admin.groups.openaiFast.standard") }}</option>
                   <option value="priority" :disabled="!editForm.force_openai_fast">Fast</option>
@@ -3353,7 +3379,7 @@
                   :aria-label="`${model} ${t('admin.groups.openaiFast.tierMultiplier')}`"
                   :title="t('admin.groups.openaiFast.tierMultiplierHint')"
                   :placeholder="t('admin.groups.openaiFast.tierMultiplier')"
-                  :disabled="!['priority', 'ultrafast'].includes(editForm.openai_model_tiers[model] ?? '')"
+                  :disabled="editForm.openai_service_tier_policy !== '' || !['priority', 'ultrafast'].includes(editForm.openai_model_tiers[model] ?? '')"
                   :value="editForm.openai_model_tier_multipliers[model] ?? ''"
                   @input="updateOpenAIModelTierMultiplier(editForm.openai_model_tier_multipliers, model, $event)" />
               </div>
@@ -5195,6 +5221,7 @@ const createForm = reactive({
   weekly_limit_usd: null as number | null,
   monthly_limit_usd: null as number | null,
   long_context_pricing_enabled: true,
+  openai_service_tier_policy: "" as "" | "upstream_default" | "standard",
   force_openai_fast: false,
   force_openai_ultrafast: false,
   openai_model_tiers: {} as Record<string, OpenAIModelTier>,
@@ -5573,6 +5600,7 @@ const editForm = reactive({
   weekly_limit_usd: null as number | null,
   monthly_limit_usd: null as number | null,
   long_context_pricing_enabled: true,
+  openai_service_tier_policy: "" as "" | "upstream_default" | "standard",
   force_openai_fast: false,
   force_openai_ultrafast: false,
   openai_model_tiers: {} as Record<string, OpenAIModelTier>,
@@ -6081,6 +6109,7 @@ const closeCreateModal = () => {
   createForm.video_price_1080p = null;
   createForm.video_model_prices = createVideoModelPricesForm();
   createForm.long_context_pricing_enabled = true;
+  createForm.openai_service_tier_policy = "";
   createForm.force_openai_fast = false;
   createForm.force_openai_ultrafast = false;
   createForm.openai_model_tiers = {};
@@ -6214,6 +6243,7 @@ const handleCreateGroup = async () => {
     // 构建请求数据，包含模型路由配置
     const requestData = {
       ...createGroupForm,
+      openai_service_tier_policy: supportsGroupOpenAIFast(createForm.platform) ? createForm.openai_service_tier_policy : "",
       force_openai_fast: normalizeGroupOpenAIFast(
         createForm.platform,
         createForm.force_openai_fast,
@@ -6376,6 +6406,7 @@ const handleEdit = async (group: AdminGroup) => {
   editForm.monthly_limit_usd = group.monthly_limit_usd;
   editForm.long_context_pricing_enabled =
     group.long_context_pricing_enabled ?? true;
+  editForm.openai_service_tier_policy = group.openai_service_tier_policy ?? "";
   editForm.force_openai_fast = group.force_openai_fast ?? false;
   editForm.force_openai_ultrafast = group.force_openai_ultrafast ?? false;
   editForm.openai_model_tiers = { ...(group.openai_model_tiers ?? {}) };
@@ -6526,6 +6557,7 @@ const closeEditModal = () => {
   editForm.video_price_1080p = null;
   editForm.video_model_prices = createVideoModelPricesForm();
   editForm.long_context_pricing_enabled = true;
+  editForm.openai_service_tier_policy = "";
   editForm.force_openai_fast = false;
   editForm.force_openai_ultrafast = false;
   editForm.openai_model_tiers = {};
@@ -6593,6 +6625,7 @@ const handleUpdateGroup = async () => {
     // 转换 fallback_group_id: null -> 0 (后端使用 0 表示清除)
     const payload = {
       ...editForm,
+      openai_service_tier_policy: supportsGroupOpenAIFast(editForm.platform) ? editForm.openai_service_tier_policy : "",
       force_openai_fast: normalizeGroupOpenAIFast(
         editForm.platform,
         editForm.force_openai_fast,

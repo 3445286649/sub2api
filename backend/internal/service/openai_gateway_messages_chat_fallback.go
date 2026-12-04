@@ -113,10 +113,18 @@ func (s *OpenAIGatewayService) forwardAnthropicViaRawChatCompletions(
 	// Use the final outbound value for usage logs and billing.
 	reasoningEffort := extractOpenAIReasoningEffortFromBody(chatBody, upstreamModel, billingModel, originalModel)
 	reasoningEffort = ApplyThinkingEnabledFallback(reasoningEffort, chatBody, upstreamModel)
-	// Unlike forwardResponsesViaRawChatCompletions, applyOpenAIFastPolicyToBody
-	// is intentionally skipped: Anthropic Messages bodies carry no service_tier,
-	// so the converted Chat Completions body never contains one and the policy
-	// would always be a no-op on this path.
+	// Explicit group tier policies also cover the direct Messages -> CC path.
+	if updated, handled, policyErr := s.applyExplicitOpenAIServiceTierPolicy(ctx, account, upstreamModel, chatBody); handled {
+		if policyErr != nil {
+			if blocked, ok := policyErr.(*OpenAIFastBlockedError); ok {
+				MarkOpsClientBusinessLimited(c, OpsClientBusinessLimitedReasonLocalPolicyDenied)
+				writeAnthropicError(c, http.StatusForbidden, "forbidden_error", blocked.Message)
+			}
+			return nil, policyErr
+		}
+		chatBody = updated
+		serviceTier = extractOpenAIServiceTierFromBody(chatBody)
+	}
 
 	logger.L().Debug("openai messages: forwarding via raw chat completions",
 		zap.Int64("account_id", account.ID),

@@ -840,6 +840,20 @@ func (_c *GroupCreate) SetOpenaiModelTierMultipliers(v map[string]float64) *Grou
 	return _c
 }
 
+// SetOpenaiServiceTierPolicy sets the "openai_service_tier_policy" field.
+func (_c *GroupCreate) SetOpenaiServiceTierPolicy(v string) *GroupCreate {
+	_c.mutation.SetOpenaiServiceTierPolicy(v)
+	return _c
+}
+
+// SetNillableOpenaiServiceTierPolicy sets the "openai_service_tier_policy" field if the given value is not nil.
+func (_c *GroupCreate) SetNillableOpenaiServiceTierPolicy(v *string) *GroupCreate {
+	if v != nil {
+		_c.SetOpenaiServiceTierPolicy(*v)
+	}
+	return _c
+}
+
 // SetUsageAccelerationBadge sets the "usage_acceleration_badge" field.
 func (_c *GroupCreate) SetUsageAccelerationBadge(v string) *GroupCreate {
 	_c.mutation.SetUsageAccelerationBadge(v)
@@ -1337,6 +1351,10 @@ func (_c *GroupCreate) defaults() error {
 		v := group.DefaultOpenaiModelTierMultipliers
 		_c.mutation.SetOpenaiModelTierMultipliers(v)
 	}
+	if _, ok := _c.mutation.OpenaiServiceTierPolicy(); !ok {
+		v := group.DefaultOpenaiServiceTierPolicy
+		_c.mutation.SetOpenaiServiceTierPolicy(v)
+	}
 	if _, ok := _c.mutation.UsageAccelerationBadge(); !ok {
 		v := group.DefaultUsageAccelerationBadge
 		_c.mutation.SetUsageAccelerationBadge(v)
@@ -1580,6 +1598,14 @@ func (_c *GroupCreate) check() error {
 	}
 	if _, ok := _c.mutation.OpenaiModelTierMultipliers(); !ok {
 		return &ValidationError{Name: "openai_model_tier_multipliers", err: errors.New(`ent2: missing required field "Group.openai_model_tier_multipliers"`)}
+	}
+	if _, ok := _c.mutation.OpenaiServiceTierPolicy(); !ok {
+		return &ValidationError{Name: "openai_service_tier_policy", err: errors.New(`ent2: missing required field "Group.openai_service_tier_policy"`)}
+	}
+	if v, ok := _c.mutation.OpenaiServiceTierPolicy(); ok {
+		if err := group.OpenaiServiceTierPolicyValidator(v); err != nil {
+			return &ValidationError{Name: "openai_service_tier_policy", err: fmt.Errorf(`ent2: validator failed for field "Group.openai_service_tier_policy": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.UsageAccelerationBadge(); !ok {
 		return &ValidationError{Name: "usage_acceleration_badge", err: errors.New(`ent2: missing required field "Group.usage_acceleration_badge"`)}
@@ -1927,6 +1953,10 @@ func (_c *GroupCreate) createSpec() (*Group, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.OpenaiModelTierMultipliers(); ok {
 		_spec.SetField(group.FieldOpenaiModelTierMultipliers, field.TypeJSON, value)
 		_node.OpenaiModelTierMultipliers = value
+	}
+	if value, ok := _c.mutation.OpenaiServiceTierPolicy(); ok {
+		_spec.SetField(group.FieldOpenaiServiceTierPolicy, field.TypeString, value)
+		_node.OpenaiServiceTierPolicy = value
 	}
 	if value, ok := _c.mutation.UsageAccelerationBadge(); ok {
 		_spec.SetField(group.FieldUsageAccelerationBadge, field.TypeString, value)
@@ -3153,6 +3183,18 @@ func (u *GroupUpsert) SetOpenaiModelTierMultipliers(v map[string]float64) *Group
 // UpdateOpenaiModelTierMultipliers sets the "openai_model_tier_multipliers" field to the value that was provided on create.
 func (u *GroupUpsert) UpdateOpenaiModelTierMultipliers() *GroupUpsert {
 	u.SetExcluded(group.FieldOpenaiModelTierMultipliers)
+	return u
+}
+
+// SetOpenaiServiceTierPolicy sets the "openai_service_tier_policy" field.
+func (u *GroupUpsert) SetOpenaiServiceTierPolicy(v string) *GroupUpsert {
+	u.Set(group.FieldOpenaiServiceTierPolicy, v)
+	return u
+}
+
+// UpdateOpenaiServiceTierPolicy sets the "openai_service_tier_policy" field to the value that was provided on create.
+func (u *GroupUpsert) UpdateOpenaiServiceTierPolicy() *GroupUpsert {
+	u.SetExcluded(group.FieldOpenaiServiceTierPolicy)
 	return u
 }
 
@@ -4587,6 +4629,20 @@ func (u *GroupUpsertOne) SetOpenaiModelTierMultipliers(v map[string]float64) *Gr
 func (u *GroupUpsertOne) UpdateOpenaiModelTierMultipliers() *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
 		s.UpdateOpenaiModelTierMultipliers()
+	})
+}
+
+// SetOpenaiServiceTierPolicy sets the "openai_service_tier_policy" field.
+func (u *GroupUpsertOne) SetOpenaiServiceTierPolicy(v string) *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetOpenaiServiceTierPolicy(v)
+	})
+}
+
+// UpdateOpenaiServiceTierPolicy sets the "openai_service_tier_policy" field to the value that was provided on create.
+func (u *GroupUpsertOne) UpdateOpenaiServiceTierPolicy() *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateOpenaiServiceTierPolicy()
 	})
 }
 
@@ -6222,6 +6278,20 @@ func (u *GroupUpsertBulk) SetOpenaiModelTierMultipliers(v map[string]float64) *G
 func (u *GroupUpsertBulk) UpdateOpenaiModelTierMultipliers() *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
 		s.UpdateOpenaiModelTierMultipliers()
+	})
+}
+
+// SetOpenaiServiceTierPolicy sets the "openai_service_tier_policy" field.
+func (u *GroupUpsertBulk) SetOpenaiServiceTierPolicy(v string) *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetOpenaiServiceTierPolicy(v)
+	})
+}
+
+// UpdateOpenaiServiceTierPolicy sets the "openai_service_tier_policy" field to the value that was provided on create.
+func (u *GroupUpsertBulk) UpdateOpenaiServiceTierPolicy() *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateOpenaiServiceTierPolicy()
 	})
 }
 

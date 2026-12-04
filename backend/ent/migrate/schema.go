@@ -1020,6 +1020,7 @@ var (
 		{Name: "force_openai_ultrafast", Type: field.TypeBool, Default: false},
 		{Name: "openai_model_tiers", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
 		{Name: "openai_model_tier_multipliers", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "openai_service_tier_policy", Type: field.TypeString, Size: 32, Default: ""},
 		{Name: "usage_acceleration_badge", Type: field.TypeString, Size: 32, Default: ""},
 		{Name: "free_openai_fast", Type: field.TypeBool, Default: false},
 		{Name: "require_oauth_only", Type: field.TypeBool, Default: false},

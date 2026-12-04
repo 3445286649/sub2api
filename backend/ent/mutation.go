@@ -24445,6 +24445,7 @@ type GroupMutation struct {
 	force_openai_ultrafast                  *bool
 	openai_model_tiers                      *map[string]string
 	openai_model_tier_multipliers           *map[string]float64
+	openai_service_tier_policy              *string
 	usage_acceleration_badge                *string
 	free_openai_fast                        *bool
 	require_oauth_only                      *bool
@@ -27681,6 +27682,42 @@ func (m *GroupMutation) ResetOpenaiModelTierMultipliers() {
 	m.openai_model_tier_multipliers = nil
 }
 
+// SetOpenaiServiceTierPolicy sets the "openai_service_tier_policy" field.
+func (m *GroupMutation) SetOpenaiServiceTierPolicy(s string) {
+	m.openai_service_tier_policy = &s
+}
+
+// OpenaiServiceTierPolicy returns the value of the "openai_service_tier_policy" field in the mutation.
+func (m *GroupMutation) OpenaiServiceTierPolicy() (r string, exists bool) {
+	v := m.openai_service_tier_policy
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOpenaiServiceTierPolicy returns the old "openai_service_tier_policy" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldOpenaiServiceTierPolicy(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOpenaiServiceTierPolicy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOpenaiServiceTierPolicy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOpenaiServiceTierPolicy: %w", err)
+	}
+	return oldValue.OpenaiServiceTierPolicy, nil
+}
+
+// ResetOpenaiServiceTierPolicy resets all changes to the "openai_service_tier_policy" field.
+func (m *GroupMutation) ResetOpenaiServiceTierPolicy() {
+	m.openai_service_tier_policy = nil
+}
+
 // SetUsageAccelerationBadge sets the "usage_acceleration_badge" field.
 func (m *GroupMutation) SetUsageAccelerationBadge(s string) {
 	m.usage_acceleration_badge = &s
@@ -28690,7 +28727,7 @@ func (m *GroupMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GroupMutation) Fields() []string {
-	fields := make([]string, 0, 79)
+	fields := make([]string, 0, 80)
 	if m.created_at != nil {
 		fields = append(fields, group.FieldCreatedAt)
 	}
@@ -28880,6 +28917,9 @@ func (m *GroupMutation) Fields() []string {
 	if m.openai_model_tier_multipliers != nil {
 		fields = append(fields, group.FieldOpenaiModelTierMultipliers)
 	}
+	if m.openai_service_tier_policy != nil {
+		fields = append(fields, group.FieldOpenaiServiceTierPolicy)
+	}
 	if m.usage_acceleration_badge != nil {
 		fields = append(fields, group.FieldUsageAccelerationBadge)
 	}
@@ -29062,6 +29102,8 @@ func (m *GroupMutation) Field(name string) (ent.Value, bool) {
 		return m.OpenaiModelTiers()
 	case group.FieldOpenaiModelTierMultipliers:
 		return m.OpenaiModelTierMultipliers()
+	case group.FieldOpenaiServiceTierPolicy:
+		return m.OpenaiServiceTierPolicy()
 	case group.FieldUsageAccelerationBadge:
 		return m.UsageAccelerationBadge()
 	case group.FieldFreeOpenaiFast:
@@ -29229,6 +29271,8 @@ func (m *GroupMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldOpenaiModelTiers(ctx)
 	case group.FieldOpenaiModelTierMultipliers:
 		return m.OldOpenaiModelTierMultipliers(ctx)
+	case group.FieldOpenaiServiceTierPolicy:
+		return m.OldOpenaiServiceTierPolicy(ctx)
 	case group.FieldUsageAccelerationBadge:
 		return m.OldUsageAccelerationBadge(ctx)
 	case group.FieldFreeOpenaiFast:
@@ -29710,6 +29754,13 @@ func (m *GroupMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetOpenaiModelTierMultipliers(v)
+		return nil
+	case group.FieldOpenaiServiceTierPolicy:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOpenaiServiceTierPolicy(v)
 		return nil
 	case group.FieldUsageAccelerationBadge:
 		v, ok := value.(string)
@@ -30528,6 +30579,9 @@ func (m *GroupMutation) ResetField(name string) error {
 		return nil
 	case group.FieldOpenaiModelTierMultipliers:
 		m.ResetOpenaiModelTierMultipliers()
+		return nil
+	case group.FieldOpenaiServiceTierPolicy:
+		m.ResetOpenaiServiceTierPolicy()
 		return nil
 	case group.FieldUsageAccelerationBadge:
 		m.ResetUsageAccelerationBadge()

@@ -299,6 +299,7 @@ type CreateGroupInput struct {
 	OpenAIModelTiers            map[string]string
 	OpenAIModelTierMultipliers  map[string]float64
 	FreeOpenAIFast              bool
+	OpenAIServiceTierPolicy     string
 	UsageAccelerationBadge      string
 	DefaultMappedModel          string
 	RequireOAuthOnly            bool
@@ -393,6 +394,7 @@ type UpdateGroupInput struct {
 	OpenAIModelTiers            *map[string]string
 	OpenAIModelTierMultipliers  *map[string]float64
 	FreeOpenAIFast              *bool
+	OpenAIServiceTierPolicy     *string
 	UsageAccelerationBadge      *string
 	DefaultMappedModel          *string
 	RequireOAuthOnly            *bool

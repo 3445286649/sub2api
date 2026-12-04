@@ -250,6 +250,7 @@ type CreateGroupRequest struct {
 	OpenAIModelTiers            map[string]string                         `json:"openai_model_tiers"`
 	OpenAIModelTierMultipliers  map[string]float64                        `json:"openai_model_tier_multipliers"`
 	FreeOpenAIFast              bool                                      `json:"free_openai_fast"`
+	OpenAIServiceTierPolicy     string                                    `json:"openai_service_tier_policy"`
 	UsageAccelerationBadge      string                                    `json:"usage_acceleration_badge"`
 	RequireOAuthOnly            bool                                      `json:"require_oauth_only"`
 	RequirePrivacySet           bool                                      `json:"require_privacy_set"`
@@ -338,6 +339,7 @@ type UpdateGroupRequest struct {
 	OpenAIModelTiers            *map[string]string                         `json:"openai_model_tiers"`
 	OpenAIModelTierMultipliers  *map[string]float64                        `json:"openai_model_tier_multipliers"`
 	FreeOpenAIFast              *bool                                      `json:"free_openai_fast"`
+	OpenAIServiceTierPolicy     *string                                    `json:"openai_service_tier_policy"`
 	UsageAccelerationBadge      *string                                    `json:"usage_acceleration_badge"`
 	RequireOAuthOnly            *bool                                      `json:"require_oauth_only"`
 	RequirePrivacySet           *bool                                      `json:"require_privacy_set"`
@@ -761,6 +763,7 @@ func (h *GroupHandler) Create(c *gin.Context) {
 		OpenAIModelTiers:                req.OpenAIModelTiers,
 		OpenAIModelTierMultipliers:      req.OpenAIModelTierMultipliers,
 		FreeOpenAIFast:                  req.FreeOpenAIFast,
+		OpenAIServiceTierPolicy:         req.OpenAIServiceTierPolicy,
 		UsageAccelerationBadge:          req.UsageAccelerationBadge,
 		RequireOAuthOnly:                req.RequireOAuthOnly,
 		RequirePrivacySet:               req.RequirePrivacySet,
@@ -920,6 +923,7 @@ func (h *GroupHandler) Update(c *gin.Context) {
 		OpenAIModelTiers:                req.OpenAIModelTiers,
 		OpenAIModelTierMultipliers:      req.OpenAIModelTierMultipliers,
 		FreeOpenAIFast:                  req.FreeOpenAIFast,
+		OpenAIServiceTierPolicy:         req.OpenAIServiceTierPolicy,
 		UsageAccelerationBadge:          req.UsageAccelerationBadge,
 		RequireOAuthOnly:                req.RequireOAuthOnly,
 		RequirePrivacySet:               req.RequirePrivacySet,

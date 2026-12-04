@@ -124,6 +124,7 @@ type APIKeyAuthGroupSnapshot struct {
 	OpenAIModelTiers            map[string]string                 `json:"openai_model_tiers,omitempty"`
 	OpenAIModelTierMultipliers  map[string]float64                `json:"openai_model_tier_multipliers,omitempty"`
 	FreeOpenAIFast              bool                              `json:"free_openai_fast"`
+	OpenAIServiceTierPolicy     string                            `json:"openai_service_tier_policy"`
 	UsageAccelerationBadge      string                            `json:"usage_acceleration_badge"`
 	DefaultMappedModel          string                            `json:"default_mapped_model,omitempty"`
 	MessagesDispatchModelConfig OpenAIMessagesDispatchModelConfig `json:"messages_dispatch_model_config,omitempty"`

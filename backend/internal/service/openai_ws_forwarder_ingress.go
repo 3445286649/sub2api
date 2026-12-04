@@ -455,6 +455,7 @@ func (s *OpenAIGatewayService) ProxyResponsesWebSocketFromClient(
 		// before evaluating policy, so whitelist / filter behavior remains stable.
 		policyCtx := openAIWSTierPolicyContext(ctx, hooks, turn, originalModel)
 		policyCtx, tierSnapshot := freezeOpenAIGroupTier(policyCtx, account, upstreamModel)
+		captureOpenAIClientTier(tierSnapshot, trimmed)
 		policyApplied, blocked, policyErr := s.applyOpenAIFastPolicyToWSResponseCreate(policyCtx, account, upstreamModel, normalized)
 		if policyErr != nil {
 			return openAIWSClientPayload{}, NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "invalid websocket request payload", policyErr)

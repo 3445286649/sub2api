@@ -53,3 +53,21 @@ func TestGetByKeyForAuth_OpenAIModelTiersStayInTheirGroup(t *testing.T) {
 	require.Empty(t, otherAuth.Group.OpenAIModelTierMultipliers)
 	require.Empty(t, otherAuth.Group.UsageAccelerationBadge)
 }
+
+func TestGetByKeyForAuth_OpenAIServiceTierPolicyPersistence(t *testing.T) {
+	repo, client := newAPIKeyRepoSQLite(t)
+	ctx := context.Background()
+	user := mustCreateAPIKeyRepoUser(t, ctx, client, "tier-policy@test.com")
+	group, err := client.Group.Create().SetName("tier-policy").SetPlatform(service.PlatformOpenAI).SetOpenaiServiceTierPolicy("upstream_default").Save(ctx)
+	require.NoError(t, err)
+	key := &service.APIKey{UserID: user.ID, Key: "sk-tier-policy", Name: "tier-policy", GroupID: &group.ID, Status: service.StatusActive}
+	require.NoError(t, repo.Create(ctx, key))
+	auth, err := repo.GetByKeyForAuth(ctx, key.Key)
+	require.NoError(t, err)
+	require.Equal(t, "upstream_default", auth.Group.OpenAIServiceTierPolicy)
+	_, err = client.Group.UpdateOneID(group.ID).SetOpenaiServiceTierPolicy("standard").Save(ctx)
+	require.NoError(t, err)
+	auth, err = repo.GetByKeyForAuth(ctx, key.Key)
+	require.NoError(t, err)
+	require.Equal(t, "standard", auth.Group.OpenAIServiceTierPolicy)
+}

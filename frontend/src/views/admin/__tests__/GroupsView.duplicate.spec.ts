@@ -325,6 +325,28 @@ describe('GroupsView duplicate action', () => {
     wrapper.unmount()
   })
 
+  it('saves upstream default independently of the display badge and disables acceleration', async () => {
+    const group = { ...sourceGroup, force_openai_fast: false, force_openai_ultrafast: false, free_openai_fast: false,
+      openai_model_tiers: {}, openai_service_tier_policy: 'upstream_default', usage_acceleration_badge: 'free_ultrafast' }
+    listGroups.mockResolvedValue({ items: [group], total: 1, page: 1, page_size: 20, pages: 1 })
+    const wrapper = mountView()
+    try {
+      await flushPromises()
+      await wrapper.findAll('button').find(button => button.text() === 'common.edit')!.trigger('click')
+      await flushPromises()
+      const policy = wrapper.get<HTMLSelectElement>('[data-testid="edit-openai-service-tier-policy"]')
+      expect(policy.element.value).toBe('upstream_default')
+      expect(wrapper.get('[data-testid="edit-force-openai-fast"]').attributes('disabled')).toBeDefined()
+      expect(wrapper.get('[data-testid="edit-force-openai-ultrafast"]').attributes('disabled')).toBeDefined()
+      expect(wrapper.get('[data-testid="edit-usage-acceleration-badge"]').attributes('disabled')).toBeUndefined()
+      await wrapper.get('#edit-group-form').trigger('submit')
+      await flushPromises()
+      expect(updateGroup).toHaveBeenLastCalledWith(42, expect.objectContaining({
+        openai_service_tier_policy: 'upstream_default', usage_acceleration_badge: 'free_ultrafast', force_openai_fast: false,
+      }))
+    } finally { wrapper.unmount() }
+  })
+
   it('creates a group with an explicit Standard model while acceleration is disabled', async () => {
     vi.mocked(adminAPI.groups.create).mockResolvedValueOnce(sourceGroup)
     const wrapper = mountView()

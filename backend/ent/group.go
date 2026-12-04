@@ -146,6 +146,8 @@ type Group struct {
 	OpenaiModelTiers map[string]string `json:"openai_model_tiers,omitempty"`
 	// 分组内公开模型名对应的 Fast/Ultrafast 标准价倍率
 	OpenaiModelTierMultipliers map[string]float64 `json:"openai_model_tier_multipliers,omitempty"`
+	// OpenAI request tier policy: legacy, upstream_default, standard
+	OpenaiServiceTierPolicy string `json:"openai_service_tier_policy,omitempty"`
 	// Usage badge override; does not enable accelerated billing
 	UsageAccelerationBadge string `json:"usage_acceleration_badge,omitempty"`
 	// 是否让此 OpenAI/Composite 分组的 Fast/Ultrafast 请求按 Standard 价格计费
@@ -292,7 +294,7 @@ func (*Group) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullFloat64)
 		case group.FieldID, group.FieldDefaultValidityDays, group.FieldFallbackGroupID, group.FieldFallbackGroupIDOnInvalidRequest, group.FieldSortOrder, group.FieldRpmLimit:
 			values[i] = new(sql.NullInt64)
-		case group.FieldName, group.FieldDescription, group.FieldPeakStart, group.FieldPeakEnd, group.FieldStatus, group.FieldDuplicateOperationID, group.FieldPlatform, group.FieldSubscriptionType, group.FieldUsageAccelerationBadge, group.FieldDefaultMappedModel, group.FieldMaxReasoningEffort, group.FieldMaxReasoningEffortOverLimit:
+		case group.FieldName, group.FieldDescription, group.FieldPeakStart, group.FieldPeakEnd, group.FieldStatus, group.FieldDuplicateOperationID, group.FieldPlatform, group.FieldSubscriptionType, group.FieldOpenaiServiceTierPolicy, group.FieldUsageAccelerationBadge, group.FieldDefaultMappedModel, group.FieldMaxReasoningEffort, group.FieldMaxReasoningEffortOverLimit:
 			values[i] = new(sql.NullString)
 		case group.FieldCreatedAt, group.FieldUpdatedAt, group.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -730,6 +732,12 @@ func (_m *Group) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field openai_model_tier_multipliers: %w", err)
 				}
 			}
+		case group.FieldOpenaiServiceTierPolicy:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field openai_service_tier_policy", values[i])
+			} else if value.Valid {
+				_m.OpenaiServiceTierPolicy = value.String
+			}
 		case group.FieldUsageAccelerationBadge:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field usage_acceleration_badge", values[i])
@@ -1138,6 +1146,9 @@ func (_m *Group) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("openai_model_tier_multipliers=")
 	builder.WriteString(fmt.Sprintf("%v", _m.OpenaiModelTierMultipliers))
+	builder.WriteString(", ")
+	builder.WriteString("openai_service_tier_policy=")
+	builder.WriteString(_m.OpenaiServiceTierPolicy)
 	builder.WriteString(", ")
 	builder.WriteString("usage_acceleration_badge=")
 	builder.WriteString(_m.UsageAccelerationBadge)

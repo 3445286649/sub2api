@@ -38,6 +38,7 @@ func (s *OpenAIGatewayService) ForwardAsAnthropic(
 	applyOpenAICompatModelNormalization(tierRequest)
 	tierUpstreamModel := normalizeOpenAIModelForUpstream(account, resolveOpenAIForwardModel(account, tierRequest.Model, defaultMappedModel))
 	ctx, tierSnapshot := freezeOpenAIGroupTierForRequest(ctx, account, tierRequestedModel, tierUpstreamModel)
+	captureOpenAIClientTier(tierSnapshot, body)
 	defer func() { stampOpenAIGroupTier(forwardResult, tierSnapshot) }()
 	defer func() { stampGrokRejection(c, forwardResult) }()
 	// 工具 Schema 清洗必须先于所有分流：下游每条路径（原生 Anthropic 直通、
@@ -89,6 +90,12 @@ func (s *OpenAIGatewayService) ForwardAsAnthropic(
 	}
 	switch s.resolveUpstreamProtocolFor(ctx, account, APIProtocolAnthropic, routingModel) {
 	case APIProtocolAnthropic:
+		if openAIGroupServiceTierPolicy(ctx, account) != "" {
+			blocked := &OpenAIFastBlockedError{Message: "OpenAI service tier policy requires an OpenAI Responses or Chat Completions upstream; native Anthropic routing is incompatible"}
+			MarkOpsClientBusinessLimited(c, OpsClientBusinessLimitedReasonLocalPolicyDenied)
+			writeAnthropicError(c, http.StatusForbidden, "forbidden_error", blocked.Message)
+			return nil, blocked
+		}
 		// 上游为供应商原生 Anthropic 端点：/v1/messages 零转换直通（仅模型名映射 +
 		// 少量 body 清洗），完整保留 thinking / tool_use / cache 语义。
 		return s.forwardAnthropicViaNativeAnthropicEndpoint(ctx, c, account, body, defaultMappedModel)

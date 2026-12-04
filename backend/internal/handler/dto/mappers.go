@@ -155,6 +155,7 @@ func GroupFromServiceAdmin(g *service.Group) *AdminGroup {
 		OpenAIModelTiers:            g.OpenAIModelTiers,
 		OpenAIModelTierMultipliers:  g.OpenAIModelTierMultipliers,
 		FreeOpenAIFast:              g.FreeOpenAIFast,
+		OpenAIServiceTierPolicy:     g.OpenAIServiceTierPolicy,
 		UsageAccelerationBadge:      g.UsageAccelerationBadge,
 		AllowDeepSeekSearch:         g.AllowDeepSeekSearch,
 		AllowDeepSeekFetch:          g.AllowDeepSeekFetch,

@@ -699,6 +699,7 @@ func (s *OpenAIGatewayService) proxyResponsesWebSocketV2Passthrough(
 	if err := validateOpenAIWSBearerToken(account, token); err != nil {
 		return err
 	}
+	originalFirstMessage := firstClientMessage
 	if isOpenAIResponsesLiteWebSocketPayload(firstClientMessage) {
 		liteFirstMessage, _, liteErr := normalizeOpenAIResponsesLitePayloadForAccount(firstClientMessage, account)
 		if liteErr != nil {
@@ -782,6 +783,7 @@ func (s *OpenAIGatewayService) proxyResponsesWebSocketV2Passthrough(
 	usageMeta := newOpenAIWSPassthroughUsageMeta(initialRequestModel, firstClientMessage)
 	firstPolicyCtx := openAIWSTierPolicyContext(ctx, hooks, 1, initialRequestModel)
 	firstPolicyCtx, firstTierSnapshot := freezeOpenAIGroupTier(firstPolicyCtx, account, capturedSessionModel)
+	captureOpenAIClientTier(firstTierSnapshot, originalFirstMessage)
 	updatedFirst, blocked, policyErr := s.applyOpenAIFastPolicyToWSResponseCreate(firstPolicyCtx, account, capturedSessionModel, firstClientMessage)
 	if policyErr != nil {
 		return fmt.Errorf("apply openai fast policy on first ws frame: %w", policyErr)
@@ -1012,6 +1014,7 @@ func (s *OpenAIGatewayService) proxyResponsesWebSocketV2Passthrough(
 			eventType := strings.TrimSpace(gjson.GetBytes(payload, "type").String())
 			isResponseCreate := eventType == "response.create"
 			responseCreateAt := time.Time{}
+			originalPayload := payload
 			acceptedTurn := false
 			if isResponseCreate {
 				responseCreateAt = time.Now()
@@ -1135,6 +1138,7 @@ func (s *OpenAIGatewayService) proxyResponsesWebSocketV2Passthrough(
 				framePolicyCtx = openAIWSTierPolicyContext(ctx, hooks, turnNo, requestModelForThisFrame)
 			}
 			framePolicyCtx, frameTierSnapshot := freezeOpenAIGroupTier(framePolicyCtx, account, model)
+			captureOpenAIClientTier(frameTierSnapshot, originalPayload)
 			out, blocked, policyErr := s.applyOpenAIFastPolicyToWSResponseCreate(framePolicyCtx, account, model, payload)
 			// 多轮 passthrough usage：仅在成功（non-block / non-err）
 			// 的 response.create 帧上更新 usageMeta，使用

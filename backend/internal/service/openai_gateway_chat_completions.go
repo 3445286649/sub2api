@@ -112,6 +112,7 @@ func (s *OpenAIGatewayService) forwardAsChatCompletions(
 	tierRequestedModel := gjson.GetBytes(body, "model").String()
 	tierUpstreamModel := normalizeOpenAIModelForUpstream(account, resolveOpenAIForwardModel(account, tierRequestedModel, defaultMappedModel))
 	ctx, tierSnapshot := freezeOpenAIGroupTierForRequest(ctx, account, tierRequestedModel, tierUpstreamModel)
+	captureOpenAIClientTier(tierSnapshot, body)
 	defer func() { stampOpenAIGroupTier(forwardResult, tierSnapshot) }()
 	defer func() { stampGrokRejection(c, forwardResult) }()
 	rememberOpenCodeInboundBody(c, body)

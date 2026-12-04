@@ -713,6 +713,7 @@ export interface Group {
 export interface AdminGroup extends Group {
   // 管理端的 name / description 始终是原字段，各语言译文另放在 i18n 里
   i18n?: GroupI18n
+  openai_service_tier_policy?: '' | 'upstream_default' | 'standard'
   force_openai_fast: boolean
   force_openai_ultrafast: boolean
   openai_model_tiers: Record<string, 'default' | 'priority' | 'ultrafast'>
@@ -903,6 +904,7 @@ export interface CreateGroupRequest {
   weekly_limit_usd?: number | null
   monthly_limit_usd?: number | null
   long_context_pricing_enabled?: boolean
+  openai_service_tier_policy?: '' | 'upstream_default' | 'standard'
   force_openai_fast?: boolean
   usage_acceleration_badge?: UsageAccelerationBadge
   free_openai_fast?: boolean
@@ -982,6 +984,7 @@ export interface UpdateGroupRequest {
   weekly_limit_usd?: number | null
   monthly_limit_usd?: number | null
   long_context_pricing_enabled?: boolean
+  openai_service_tier_policy?: '' | 'upstream_default' | 'standard'
   force_openai_fast?: boolean
   usage_acceleration_badge?: UsageAccelerationBadge
   free_openai_fast?: boolean
@@ -2128,6 +2131,11 @@ export interface UsageLogAccountSummary {
 
 export interface AdminUsageLog extends UsageLog {
   service_tier_details?: {
+    client_tier?: string
+    client_tier_present?: boolean
+    outbound_tier_present?: boolean
+    policy?: '' | 'upstream_default' | 'standard'
+    policy_version?: number
     group_tier?: string
     requested_tier?: string
     upstream_tier?: string
