@@ -15,7 +15,7 @@
         <div class="tickets-heading-actions">
           <span v-if="syncFailed" class="tickets-sync tickets-sync-error" role="status"><span></span>{{ t('tickets.syncFailed') }}</span>
           <button
-            class="ticket-icon-button"
+            class="ticket-icon-button tickets-heading-refresh"
             type="button"
             :disabled="refreshing"
             :title="t('tickets.refresh')"
@@ -77,7 +77,10 @@
         </button>
       </nav>
 
-      <div class="tickets-workspace">
+      <div
+        class="tickets-workspace"
+        :class="{ 'has-context': showContext, 'tickets-context-open': contextOpen }"
+      >
         <aside class="tickets-inbox" :aria-label="t(admin ? 'tickets.adminTitle' : 'tickets.title')">
           <div class="tickets-list-tools">
             <label class="tickets-search">
@@ -114,32 +117,14 @@
               <router-link v-else-if="!admin && isBalanceInsufficient && rechargeRoute" :to="rechargeRoute" class="ticket-text-button">{{ t('tickets.goRecharge') }}</router-link>
             </div>
             <template v-else>
-              <button
+              <TicketListRow
                 v-for="item in items"
                 :key="item.id"
-                type="button"
-                class="ticket-list-item"
-                :class="{ selected: selectedID === item.id, unread: item.unread_count > 0 }"
-                :aria-current="selectedID === item.id ? 'true' : undefined"
-                @click="select(item.id)"
-              >
-                <span class="ticket-item-top">
-                  <span class="ticket-number">#{{ item.id }}</span>
-                  <time :datetime="item.last_message_at" :title="formatDate(item.last_message_at)">{{ shortDate(item.last_message_at) }}</time>
-                </span>
-                <span class="ticket-item-subject">
-                  <strong>{{ item.subject }}</strong>
-                  <span v-if="item.unread_count" class="ticket-unread" :aria-label="t('tickets.unread')">{{ item.unread_count > 99 ? '99+' : item.unread_count }}</span>
-                </span>
-                <span class="ticket-item-preview">{{ item.last_message_preview }}</span>
-                <span class="ticket-item-bottom">
-                  <TicketStatusBadge :status="item.status" />
-                  <span v-if="item.priority !== 'normal'" class="badge" :class="priorityBadgeClass(item.priority)">
-                    {{ t(`tickets.priorities.${item.priority}`) }}
-                  </span>
-                  <span class="ticket-item-category">{{ admin ? item.user_name || item.user_email : t(`tickets.categories.${item.category}`) }}</span>
-                </span>
-              </button>
+                :item="item"
+                :admin="admin"
+                :selected="selectedID === item.id"
+                @select="select"
+              />
             </template>
           </div>
 
@@ -186,147 +171,21 @@
             <button type="button" class="ticket-text-button" @click="back">{{ t('tickets.back') }}</button>
           </div>
           <template v-else>
-            <header class="ticket-detail-header">
-              <div class="ticket-detail-title-row">
-                <button
-                  type="button"
-                  class="ticket-icon-button tickets-mobile-back"
-                  :title="t('tickets.back')"
-                  :aria-label="t('tickets.back')"
-                  @click="back"
-                >
-                  <Icon name="arrowLeft" size="sm" />
-                </button>
-                <div class="ticket-detail-title">
-                  <div>
-                    <span class="ticket-number">#{{ detail.ticket.id }}</span>
-                    <TicketStatusBadge :status="detail.ticket.status" />
-                    <span v-if="detail.ticket.priority !== 'normal'" class="badge" :class="priorityBadgeClass(detail.ticket.priority)">
-                      {{ t(`tickets.priorities.${detail.ticket.priority}`) }}
-                    </span>
-                  </div>
-                  <h2>{{ detail.ticket.subject }}</h2>
-                </div>
-                <div class="ticket-detail-actions">
-                  <button
-                    v-if="admin && detail.ticket.status !== 'resolved' && detail.ticket.status !== 'closed'"
-                    type="button"
-                    class="btn btn-success btn-sm"
-                    data-testid="ticket-admin-resolve"
-                    :disabled="mutating"
-                    @click="update({ status: 'resolved' })"
-                  >
-                    <Icon name="checkCircle" size="sm" />{{ t('tickets.resolve') }}
-                  </button>
-                  <button
-                    v-if="detail.ticket.status !== 'closed'"
-                    type="button"
-                    class="ticket-icon-button"
-                    :disabled="mutating"
-                    :title="t('tickets.close')"
-                    :aria-label="t('tickets.close')"
-                    @click="closeDialogOpen = true"
-                  >
-                    <Icon name="xCircle" size="md" />
-                  </button>
-                </div>
-              </div>
-
-              <div class="ticket-detail-meta">
-                <span>{{ t(`tickets.categories.${detail.ticket.category}`) }}</span>
-                <span v-if="admin && detail.ticket.assignee_name" class="badge badge-gray">
-                  {{ t('tickets.assignee') }}: {{ detail.ticket.assignee_name }}
-                </span>
-                <time :datetime="detail.ticket.created_at">{{ formatDate(detail.ticket.created_at) }}</time>
-              </div>
-
-              <div v-if="admin" class="ticket-admin-toolbar" data-testid="ticket-admin-toolbar">
-                <button
-                  v-if="isAssignedToMe"
-                  type="button"
-                  class="btn btn-secondary btn-sm"
-                  data-testid="ticket-admin-release"
-                  :disabled="mutating"
-                  @click="update({ assigned_to: 'unassigned' })"
-                >
-                  <Icon name="user" size="sm" />{{ t('tickets.release') }}
-                </button>
-                <button
-                  v-else
-                  type="button"
-                  class="btn btn-secondary btn-sm"
-                  data-testid="ticket-admin-claim"
-                  :disabled="mutating"
-                  @click="update({ assigned_to: 'me' })"
-                >
-                  <Icon name="userPlus" size="sm" />{{ t('tickets.claim') }}
-                </button>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs text-gray-500 dark:text-dark-400">{{ t('tickets.priority') }}</span>
-                  <Select
-                    :model-value="detail.ticket.priority"
-                    :options="priorityOptions"
-                    :disabled="mutating"
-                    :aria-label="t('tickets.priority')"
-                    class="min-w-[7.5rem]"
-                    @update:model-value="onPriorityChange"
-                  />
-                </div>
-              </div>
-
-              <template v-if="admin && detail.requester">
-                <dl class="ticket-requester-stats">
-                  <div>
-                    <dt>{{ t('tickets.todayTokens') }}</dt>
-                    <dd :title="detail.requester.usage_stats_available ? undefined : t('tickets.statsUnavailable')">
-                      {{ detail.requester.usage_stats_available ? formatTokensK(detail.requester.today_tokens ?? 0) : '—' }}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{{ t('tickets.todayCost') }}</dt>
-                    <dd class="ticket-user-balance" :title="detail.requester.usage_stats_available ? undefined : t('tickets.statsUnavailable')">
-                      {{ detail.requester.usage_stats_available ? formatCurrency(detail.requester.today_cost ?? 0) : '—' }}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt :title="t('tickets.rechargeStatsHint')">{{ t('tickets.recharged14d') }}</dt>
-                    <dd class="ticket-user-balance" :title="detail.requester.recharge_stats_available ? undefined : t('tickets.statsUnavailable')">
-                      {{ detail.requester.recharge_stats_available ? formatCurrency(detail.requester.recharged_14d ?? 0) : '—' }}
-                    </dd>
-                  </div>
-                </dl>
-                <dl class="ticket-requester-info">
-                  <div>
-                    <dt>{{ t('tickets.requester') }}</dt>
-                    <dd>{{ detail.requester.username || detail.ticket.user_name || '#' + detail.requester.id }}<span class="ticket-requester-id">#{{ detail.requester.id }}</span></dd>
-                  </div>
-                  <div>
-                    <dt>{{ t('tickets.balance') }}</dt>
-                    <dd class="ticket-user-balance">{{ formatCurrency(detail.requester.balance) }}</dd>
-                  </div>
-                  <div>
-                    <dt>{{ t('tickets.contact') }}</dt>
-                    <dd>{{ detail.ticket.contact || t('tickets.noContact') }}</dd>
-                  </div>
-                  <div>
-                    <dt>{{ t('tickets.accountStatus') }}</dt>
-                    <dd>{{ detail.requester.status === 'active' ? t('tickets.active') : detail.requester.status === 'disabled' ? t('tickets.disabled') : detail.requester.status }}</dd>
-                  </div>
-                  <div class="ticket-requester-email">
-                    <dt>{{ t('common.email') }}</dt>
-                    <dd>{{ detail.requester.email }}</dd>
-                  </div>
-                  <div class="ticket-requester-registered">
-                    <dt>{{ t('tickets.registered') }}</dt>
-                    <dd>{{ shortDate(detail.requester.created_at) }}</dd>
-                  </div>
-                </dl>
-              </template>
-              <div v-else-if="!admin && detail.ticket.contact" class="ticket-user-contact">
-                <Icon name="userCircle" size="sm" />
-                <span>{{ t('tickets.contact') }}: {{ detail.ticket.contact }}</span>
-              </div>
-            </header>
+            <TicketDetailHeader
+              :detail="detail"
+              :admin="admin"
+              :mutating="mutating"
+              :is-assigned-to-me="isAssignedToMe"
+              :context-open="contextOpen"
+              :priority-options="priorityOptions"
+              @back="back"
+              @resolve="update({ status: 'resolved' })"
+              @close="closeDialogOpen = true"
+              @claim="update({ assigned_to: 'me' })"
+              @release="update({ assigned_to: 'unassigned' })"
+              @toggle-context="contextOpen = !contextOpen"
+              @priority-change="update({ priority: $event })"
+            />
 
             <div v-if="detailError" class="ticket-inline-error" role="alert">
               {{ detailError }}
@@ -355,61 +214,34 @@
                 <Icon name="refresh" size="sm" />{{ t('tickets.reopen') }}
               </button>
             </footer>
-            <form
+            <TicketComposer
               v-else
-              class="ticket-composer"
-              :class="{ 'drag-over': composerDragging }"
-              @submit.prevent="sendReply"
-              @keydown="handleComposeKey"
-              @dragenter="onComposerDragEnter"
-              @dragover="onComposerDragOver"
-              @dragleave="onComposerDragLeave"
-              @drop="onComposerDrop"
-            >
-              <div v-if="composerDragging" class="ticket-composer-drop-hint">{{ t('tickets.imageDropHint') }}</div>
-              <TicketImagePicker
-                ref="replyImagePicker"
-                :items="draftAttachments"
-                :disabled="mutating"
-                :show-trigger="false"
-                @select="addDraftImages"
-                @remove="removeDraftImage"
-              />
-              <label class="sr-only" for="ticket-reply">{{ t('tickets.reply') }}</label>
-              <textarea
-                id="ticket-reply"
-                ref="replyInput"
-                v-model="draft"
-                maxlength="10000"
-                :disabled="mutating"
-                :placeholder="t('tickets.replyPlaceholder')"
-                rows="3"
-                @paste="onReplyPaste"
-              ></textarea>
-              <div class="ticket-composer-actions">
-                <div class="ticket-composer-tools">
-                  <button
-                    type="button"
-                    class="ticket-icon-button ticket-attach-button"
-                    :disabled="mutating || draftAttachments.length >= TICKET_IMAGE_MAX_COUNT"
-                    :title="t('tickets.imageHint')"
-                    :aria-label="t('tickets.addImage')"
-                    @click="replyImagePicker?.openPicker()"
-                  >
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 19.5h16.5A2.25 2.25 0 0022.5 17.25V6.75A2.25 2.25 0 0020.25 4.5H3.75A2.25 2.25 0 001.5 6.75v10.5A2.25 2.25 0 003.75 19.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
-                    </svg>
-                  </button>
-                  <span class="ticket-character-count" aria-live="off">{{ draft.length ? draft.length + ' / 10000' : '' }}</span>
-                </div>
-                <button type="submit" class="btn btn-primary btn-sm" :disabled="!canSend">
-                  <Icon :name="mutating || uploadingImages ? 'refresh' : 'arrowUp'" size="sm" :class="{ 'animate-spin motion-reduce:animate-none': mutating || uploadingImages }" />
-                  {{ t('tickets.send') }}
-                </button>
-              </div>
-            </form>
+              ref="composer"
+              v-model="draft"
+              :attachments="draftAttachments"
+              :can-send="canSend"
+              :mutating="mutating"
+              :uploading-images="uploadingImages"
+              @send="sendReply"
+              @add-images="addDraftImages"
+              @remove-image="removeDraftImage"
+            />
           </template>
         </section>
+
+        <button
+          v-if="showContext"
+          type="button"
+          class="tickets-context-scrim"
+          :aria-label="t('tickets.close')"
+          tabindex="-1"
+          @click="contextOpen = false"
+        ></button>
+        <TicketContextPanel
+          v-if="showContext && detail"
+          :detail="detail"
+          @close="contextOpen = false"
+        />
       </div>
     </section>
 
@@ -527,8 +359,8 @@
         <span class="ticket-character-count">{{ newTicket.content.length }} / 10000</span>
       </form>
       <template #footer>
-        <button class="btn btn-secondary" type="button" :disabled="mutating" @click="closeNewTicket">{{ t('tickets.cancel') }}</button>
-        <button class="btn btn-primary" type="submit" form="new-ticket-form" :disabled="mutating || !canSubmitNewTicket || !canCreateTicket">
+        <button class="btn btn-secondary ticket-dialog-btn" type="button" :disabled="mutating" @click="closeNewTicket">{{ t('tickets.cancel') }}</button>
+        <button class="btn btn-primary ticket-dialog-btn" type="submit" form="new-ticket-form" :disabled="mutating || !canSubmitNewTicket || !canCreateTicket">
           <Icon :name="mutating ? 'refresh' : 'plus'" size="sm" :class="{ 'animate-spin motion-reduce:animate-none': mutating }" />
           {{ t('tickets.create') }}
         </button>
@@ -585,8 +417,8 @@
         <span class="ticket-character-count">{{ proactiveContent.length }} / 10000</span>
       </form>
       <template #footer>
-        <button class="btn btn-secondary" type="button" :disabled="proactiveSending" @click="closeProactive">{{ t('tickets.cancel') }}</button>
-        <button class="btn btn-primary" type="submit" form="proactive-ticket-form" :disabled="proactiveSending || !canSubmitProactive">
+        <button class="btn btn-secondary ticket-dialog-btn" type="button" :disabled="proactiveSending" @click="closeProactive">{{ t('tickets.cancel') }}</button>
+        <button class="btn btn-primary ticket-dialog-btn" type="submit" form="proactive-ticket-form" :disabled="proactiveSending || !canSubmitProactive">
           <Icon :name="proactiveSending ? 'refresh' : 'arrowUp'" size="sm" :class="{ 'animate-spin motion-reduce:animate-none': proactiveSending }" />
           {{ t('tickets.proactiveSend') }}
         </button>
@@ -609,7 +441,10 @@ import BaseDialog from '@/components/common/BaseDialog.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import Select from '@/components/common/Select.vue'
 import TicketImagePicker from '@/components/tickets/TicketImagePicker.vue'
-import TicketStatusBadge from '@/components/tickets/TicketStatusBadge.vue'
+import TicketComposer from '@/components/tickets/TicketComposer.vue'
+import TicketContextPanel from '@/components/tickets/TicketContextPanel.vue'
+import TicketDetailHeader from '@/components/tickets/TicketDetailHeader.vue'
+import TicketListRow from '@/components/tickets/TicketListRow.vue'
 import TicketTimeline from '@/components/tickets/TicketTimeline.vue'
 import VendorStatusDrawer from '@/components/user/monitor/VendorStatusDrawer.vue'
 import { useVendorStatus } from '@/composables/useVendorStatus'
@@ -628,7 +463,7 @@ import {
   type PendingTicketImage
 } from '@/components/tickets/ticketImages'
 import { useTicketWorkspace } from '@/composables/useTicketWorkspace'
-import { newClientID, ticketsAPI, ticketCategories, ticketPriorities, type CreateTicket, type TicketPriority } from '@/api/tickets'
+import { newClientID, ticketsAPI, ticketCategories, ticketPriorities, type CreateTicket } from '@/api/tickets'
 import { usersAPI } from '@/api/admin/users'
 import type { AdminUser } from '@/types'
 import {
@@ -638,8 +473,6 @@ import {
   formatTicketBalanceAmount
 } from '@/utils/apiError'
 import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
-import { formatCurrency, formatTokensK } from '@/utils/format'
-import { isComposerSendKey } from '@/utils/ticketComposer'
 import '@/styles/tickets.css'
 
 const props = defineProps<{ admin: boolean }>()
@@ -659,6 +492,10 @@ const {
   refresh, older, markRead, addDraftImages, removeDraftImage, send, update, create, resetFilters, select, back, changePage,
   syncBalanceGateFromError
 } = useTicketWorkspace(toRef(props, 'admin'))
+
+// 提问人信息在宽屏是第三栏，窄屏是覆盖式抽屉。
+const contextOpen = ref(false)
+const showContext = computed(() => props.admin && Boolean(detail.value?.requester))
 
 const minCreateBalance = computed(() => {
   const raw = stats.value.min_create_balance
@@ -755,18 +592,6 @@ const isAssignedToMe = computed(() => {
   return Boolean(assignedTo && currentUserID && assignedTo === currentUserID)
 })
 
-function priorityBadgeClass(priority: TicketPriority) {
-  if (priority === 'urgent') return 'badge-danger'
-  if (priority === 'high') return 'badge-warning'
-  return 'badge-gray'
-}
-
-function onPriorityChange(value: string | number | boolean | null) {
-  if (typeof value !== 'string' || !detail.value) return
-  if (value === detail.value.ticket.priority) return
-  void update({ priority: value as TicketPriority })
-}
-
 const newTicketOpen = ref(false)
 const vendorStatusDrawerMounted = ref(false)
 const vendorStatusDrawerOpen = ref(false)
@@ -798,10 +623,7 @@ const proactiveSending = ref(false)
 const proactiveImages = reactive<PendingTicketImage[]>([])
 let proactiveSearchTimer: number | undefined
 const closeDialogOpen = ref(false)
-const replyInput = ref<HTMLTextAreaElement | null>(null)
-const replyImagePicker = ref<InstanceType<typeof TicketImagePicker> | null>(null)
-const composerDragging = ref(false)
-let composerDragDepth = 0
+const composer = ref<InstanceType<typeof TicketComposer> | null>(null)
 const newTicketDragging = ref(false)
 let newTicketDragDepth = 0
 const proactiveDragging = ref(false)
@@ -831,8 +653,6 @@ const canSubmitProactive = computed(() =>
 )
 
 const dateLocale = computed(() => locale.value === 'zh' ? 'zh-CN' : 'en-GB')
-const formatDate = (value: string) => new Intl.DateTimeFormat(dateLocale.value, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(value))
-const shortDate = (value: string) => new Intl.DateTimeFormat(dateLocale.value, { month: '2-digit', day: '2-digit' }).format(new Date(value))
 const quotaTime = (value: string) => new Intl.DateTimeFormat(dateLocale.value, { timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(value))
 
 watch(revision, async () => {
@@ -847,7 +667,7 @@ watch(revision, async () => {
   await nextTick()
   if (shouldScroll) { await timeline.value?.scrollToBottom(); void markRead() }
 })
-watch(selectedID, () => { closeDialogOpen.value = false; atBottom.value = true; hasNewMessages.value = false; composerDragging.value = false; composerDragDepth = 0 })
+watch(selectedID, () => { closeDialogOpen.value = false; atBottom.value = true; hasNewMessages.value = false; contextOpen.value = false; composer.value?.resetDrag() })
 
 function onBottom(bottom: boolean) {
   atBottom.value = bottom
@@ -863,45 +683,8 @@ async function loadOlder() {
 async function sendReply() {
   const id = selectedID.value
   if (await send()) {
-    if (id === selectedID.value) { await timeline.value?.scrollToBottom(true); replyInput.value?.focus() }
+    if (id === selectedID.value) { await timeline.value?.scrollToBottom(true); composer.value?.focus() }
   }
-}
-function handleComposeKey(event: KeyboardEvent) {
-  if (!isComposerSendKey(event)) return
-  event.preventDefault()
-  if (!canSend.value) return
-  void sendReply()
-}
-function onReplyPaste(event: ClipboardEvent) {
-  if (mutating.value) return
-  const images = extractClipboardImages(event)
-  if (!images.length) return
-  event.preventDefault()
-  void addDraftImages(images)
-}
-function onComposerDragEnter(event: DragEvent) {
-  if (mutating.value || !hasDraggedFiles(event)) return
-  event.preventDefault()
-  composerDragDepth += 1
-  composerDragging.value = true
-}
-function onComposerDragOver(event: DragEvent) {
-  if (mutating.value || !hasDraggedFiles(event)) return
-  event.preventDefault()
-}
-function onComposerDragLeave(event: DragEvent) {
-  if (!hasDraggedFiles(event)) return
-  composerDragDepth = Math.max(0, composerDragDepth - 1)
-  if (composerDragDepth === 0) composerDragging.value = false
-}
-function onComposerDrop(event: DragEvent) {
-  if (!hasDraggedFiles(event)) return
-  event.preventDefault()
-  composerDragDepth = 0
-  composerDragging.value = false
-  if (mutating.value) return
-  const files = event.dataTransfer?.files ? Array.from(event.dataTransfer.files) : []
-  if (files.length) void addDraftImages(files)
 }
 function openNewTicket() {
   if (!canCreateTicket.value || loading.value) return

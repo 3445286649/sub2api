@@ -11,6 +11,14 @@
   --t-on-accent: #ffffff;
   --t-warn: var(--accent-warn);
   --t-shadow: var(--shadow-card);
+  /* 浅色下 --brand / --accent-* 直接当文字只有 3.2–3.7:1，压暗到 ≥4.5:1 再用于正文。
+     --t-accent-strong 用于承载白字的实心徽标，保证白字同样过 4.5:1。 */
+  --t-accent-text: color-mix(in srgb, var(--brand) 70%, var(--text));
+  --t-accent-strong: color-mix(in srgb, var(--brand) 78%, var(--text));
+  --t-ok-text: color-mix(in srgb, var(--accent-ok) 75%, var(--text));
+  --t-warn-text: color-mix(in srgb, var(--accent-warn) 65%, var(--text));
+  /* 工作区按自身可用宽度（受侧栏折叠影响）决定是否显示第三栏 */
+  container-type: inline-size;
   min-width: 0;
   color: var(--t-text);
   letter-spacing: 0;
@@ -18,6 +26,10 @@
 
 .dark .tickets-page {
   --t-on-accent: #0f172a;
+  --t-accent-text: var(--brand);
+  --t-accent-strong: var(--brand);
+  --t-ok-text: var(--accent-ok);
+  --t-warn-text: var(--accent-warn);
 }
 
 .tickets-heading {
@@ -26,7 +38,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 16px;
-  padding-bottom: 18px;
+  padding-bottom: 10px;
 }
 
 .tickets-heading-title {
@@ -37,36 +49,54 @@
 }
 
 .tickets-heading-icon {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
   color: var(--t-accent);
-  background: var(--t-accent-soft);
-  border: 1px solid var(--t-line);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--t-accent) 18%, transparent),
+    color-mix(in srgb, var(--t-accent) 5%, transparent)
+  );
+  border: 1px solid color-mix(in srgb, var(--t-accent) 22%, var(--t-line));
   border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.dark .tickets-heading-icon {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .tickets-heading h1 {
-  font-size: 22px;
-  line-height: 1.35;
+  font-size: 21px;
+  line-height: 1.3;
   font-weight: 700;
+  letter-spacing: -0.011em;
   overflow-wrap: anywhere;
 }
 
 .tickets-heading p {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 4px;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 5px;
   font-size: 12px;
   color: var(--t-muted);
 }
 
 .tickets-unread-summary {
-  color: var(--t-accent);
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--t-accent-soft);
+  color: var(--t-accent-text);
+  font-size: 11px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .tickets-heading-actions {
@@ -76,12 +106,16 @@
 }
 
 .tickets-sync {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  margin-right: 2px;
+  padding: 3px 9px;
+  border: 1px solid var(--t-line);
+  border-radius: 999px;
+  background: var(--t-surface-alt);
   color: var(--t-muted);
-  margin-right: 6px;
+  font-size: 11px;
 }
 
 .tickets-sync > span {
@@ -89,14 +123,39 @@
   height: 6px;
   border-radius: 50%;
   background: var(--accent-ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-ok) 18%, transparent);
 }
 
 .tickets-sync-error > span {
   background: var(--t-warn);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--t-warn) 18%, transparent);
+}
+
+/* 刷新按钮：带上可见面，与分段 tab 同语言 */
+.tickets-heading .tickets-heading-refresh {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  color: var(--t-muted);
+  border: 1px solid var(--t-line);
+  border-radius: 11px;
+  background: var(--t-surface);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tickets-heading .tickets-heading-refresh:hover:not(:disabled) {
+    color: var(--t-accent);
+    border-color: color-mix(in srgb, var(--t-accent) 35%, var(--t-line));
+    background: var(--t-accent-soft);
+  }
+}
+
+.tickets-heading .tickets-heading-refresh:disabled {
+  opacity: 0.55;
 }
 
 .ticket-icon-button,
-.ticket-button,
 .ticket-text-button {
   display: inline-flex;
   align-items: center;
@@ -116,41 +175,20 @@
   border: 1px solid transparent;
 }
 
-.ticket-button {
-  min-height: 36px;
-  padding: 7px 13px;
-  border: 1px solid var(--t-line-strong);
-  background: var(--t-surface);
-  color: var(--t-text);
-  line-height: 1.4;
-}
-
-.ticket-button > svg,
 .ticket-text-button > svg {
   flex-shrink: 0;
 }
 
-.ticket-button-primary {
-  background: var(--t-accent);
-  border-color: var(--t-accent);
-  color: var(--t-on-accent);
-  box-shadow: 0 4px 12px -2px color-mix(in srgb, var(--t-accent) 30%, transparent);
-}
-
 .ticket-text-button {
   padding: 5px 4px;
-  color: var(--t-accent);
+  color: var(--t-accent-text);
   min-height: 30px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .ticket-icon-button:hover:not(:disabled),
-  .ticket-button:hover:not(:disabled):not(.ticket-button-primary) {
+  .ticket-icon-button:hover:not(:disabled) {
     background: var(--t-surface-alt);
     border-color: var(--t-line);
-  }
-  .ticket-button-primary:hover:not(:disabled) {
-    filter: brightness(0.95);
   }
   .ticket-text-button:hover:not(:disabled) {
     text-decoration: underline;
@@ -158,13 +196,8 @@
   }
 }
 
-.ticket-icon-button:active:not(:disabled),
-.ticket-button:active:not(:disabled):not(.ticket-button-primary) {
+.ticket-icon-button:active:not(:disabled) {
   background: var(--t-surface-alt);
-}
-
-.ticket-button-primary:active:not(:disabled) {
-  filter: brightness(0.92);
 }
 
 .ticket-text-button:active:not(:disabled) {
@@ -187,30 +220,60 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+  margin: 10px 0 0;
+  padding: 0 2px;
   color: var(--t-muted);
   font-size: 12px;
-  margin: -2px 0 16px;
+  line-height: 1.6;
 }
 
 .tickets-quota > svg {
   flex-shrink: 0;
+  opacity: 0.8;
 }
 
 .tickets-quota time {
   margin-left: auto;
+  font-variant-numeric: tabular-nums;
 }
 
+/* 额度耗尽：同一行内升级为琥珀色提示条 */
 .tickets-quota-used {
-  color: var(--t-warn);
+  padding: 7px 11px;
+  border: 1px solid color-mix(in oklab, var(--t-warn) 30%, var(--t-line));
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--t-warn) 7%, var(--t-surface));
+  color: var(--t-warn-text);
 }
 
+.tickets-quota-used > svg {
+  color: var(--t-warn);
+  opacity: 1;
+}
+
+.tickets-quota-used time {
+  color: var(--t-muted);
+}
+
+/* 余额不足：整块警示卡，左侧 3px 色条 */
 .tickets-quota-balance {
-  padding: 10px 14px;
-  border: 1px solid color-mix(in oklab, var(--t-warn) 32%, var(--t-line));
-  border-radius: 12px;
-  background: color-mix(in oklab, var(--t-warn) 8%, var(--t-surface));
-  color: var(--t-text);
+  position: relative;
   gap: 8px 12px;
+  margin: 10px 0 0;
+  padding: 11px 14px 11px 17px;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--t-warn) 28%, var(--t-line));
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--t-warn) 6%, var(--t-surface));
+  color: var(--t-text);
+}
+
+.tickets-quota-balance::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--t-warn);
 }
 
 .tickets-quota-balance-body {
@@ -219,13 +282,13 @@
   gap: 8px;
   flex: 1 1 16rem;
   min-width: 0;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .tickets-quota-balance-body > svg {
-  color: var(--t-warn);
   flex-shrink: 0;
   margin-top: 2px;
+  color: var(--t-warn);
 }
 
 .tickets-quota-balance-text {
@@ -240,69 +303,106 @@
 
 .tickets-quota-action {
   margin-left: auto;
-  text-decoration: none;
-  white-space: nowrap;
   flex-shrink: 0;
+  white-space: nowrap;
+  color: var(--t-accent-text);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tickets-quota-action:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    background: transparent;
+  }
 }
 
 .tickets-status-tabs {
-  display: flex;
-  gap: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 3px;
   overflow-x: auto;
-  border-bottom: 1px solid var(--t-line);
+  border: 1px solid var(--t-line);
+  border-radius: 12px;
   scrollbar-width: none;
+  background-color: var(--t-surface-alt);
+  /* 横向溢出时在两端渐隐，暗示标签条可左右滑动 */
+  background-image:
+    linear-gradient(to right, var(--t-surface-alt) 30%, transparent),
+    linear-gradient(to left, var(--t-surface-alt) 30%, transparent),
+    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--t-text) 16%, transparent), transparent),
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--t-text) 16%, transparent), transparent);
+  background-repeat: no-repeat;
+  background-size: 22px 100%, 22px 100%, 10px 100%, 10px 100%;
+  background-position: 0 0, 100% 0, 0 0, 100% 0;
+  background-attachment: local, local, scroll, scroll;
+}
+
+.tickets-status-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tickets-status-tabs button {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   flex-shrink: 0;
-  border-bottom: 2px solid transparent;
-  padding: 10px 0 12px;
+  padding: 6px 11px;
+  border-radius: 9px;
   color: var(--t-muted);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
+  line-height: 1.5;
   white-space: nowrap;
-  transition: color 150ms ease, border-color 150ms ease;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .tickets-status-tabs button:hover {
-    color: var(--t-accent);
+  .tickets-status-tabs button:hover:not(.active) {
+    color: var(--t-text);
+    background: color-mix(in srgb, var(--t-text) 5%, transparent);
   }
 }
 
-.tickets-status-tabs button.active,
-.tickets-status-tabs button:active {
-  color: var(--t-accent);
+.tickets-status-tabs button.active {
+  background: var(--t-surface);
+  color: var(--t-text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 0 0 1px color-mix(in srgb, var(--t-line) 70%, transparent);
 }
 
-.tickets-status-tabs button.active {
-  border-color: var(--t-accent);
-  font-weight: 600;
+.dark .tickets-status-tabs button.active {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--t-line);
 }
 
 .tickets-status-tabs button span {
-  background: var(--t-surface-alt);
-  min-width: 22px;
-  padding: 1px 6px;
+  min-width: 18px;
+  padding: 0 5px;
   border-radius: 999px;
+  color: var(--t-muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  text-align: center;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 .tickets-status-tabs button.active span {
+  color: var(--t-accent-text);
   background: var(--t-accent-soft);
 }
 
 .tickets-status-tabs button span.tab-badge-unread {
-  background: var(--t-accent);
   color: var(--t-on-accent);
+  background: var(--t-accent-strong);
   font-weight: 600;
 }
 
 .tickets-workspace {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(260px, 31%) minmax(0, 1fr);
   min-height: max(380px, min(640px, calc(100dvh - 250px)));
@@ -452,7 +552,7 @@
   height: 18px;
   padding-inline: 5px;
   border-radius: 999px;
-  background: var(--t-accent);
+  background: var(--t-accent-strong);
   color: var(--t-on-accent);
   font-size: 10px;
   font-weight: 700;
@@ -506,6 +606,189 @@
   min-width: 0;
   min-height: 0;
   background: var(--t-bg);
+}
+
+.ticket-context {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(304px, 88%);
+  border-left: 1px solid var(--t-line);
+  background: var(--t-surface);
+  box-shadow: var(--shadow-float);
+  transform: translateX(101%);
+  transition: transform 220ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.tickets-context-open .ticket-context {
+  transform: none;
+}
+
+.tickets-context-scrim {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  padding: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--t-text) 14%, transparent);
+  cursor: pointer;
+}
+
+.tickets-context-open .tickets-context-scrim {
+  display: block;
+}
+
+.ticket-context-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--t-line);
+}
+
+.ticket-context-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--t-accent) 22%, var(--t-line));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--t-accent) 18%, transparent),
+    color-mix(in srgb, var(--t-accent) 5%, transparent)
+  );
+  color: var(--t-accent-text);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.ticket-context-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ticket-context-identity strong {
+  overflow: hidden;
+  color: var(--t-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ticket-context-status {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.ticket-context-status.is-active {
+  color: var(--t-ok-text);
+  background: color-mix(in srgb, var(--accent-ok) 12%, transparent);
+}
+
+.ticket-context-status.is-inactive {
+  color: var(--t-muted);
+  background: var(--t-surface-alt);
+}
+
+.ticket-context-close {
+  flex-shrink: 0;
+}
+
+.ticket-context-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 16px 18px;
+}
+
+.ticket-context .ticket-requester-stats {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.ticket-context .ticket-requester-stats > div {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px;
+  border: 1px solid var(--t-line);
+  border-radius: 10px;
+  background: var(--t-surface-alt);
+}
+
+.ticket-context .ticket-requester-stats dt {
+  font-size: 11px;
+}
+
+.ticket-context .ticket-requester-stats dd {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ticket-context .ticket-requester-info {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+}
+
+.ticket-context .ticket-requester-info > div {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.ticket-context .ticket-requester-info dd {
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket-context {
+    transition: none;
+  }
+}
+
+@container (min-width: 980px) {
+  .tickets-workspace.has-context {
+    grid-template-columns: minmax(240px, 26%) minmax(0, 1fr) 280px;
+  }
+
+  /* 宽屏常驻第三栏：不再是抽屉 */
+  .tickets-workspace .ticket-context {
+    position: static;
+    width: auto;
+    transform: none;
+    transition: none;
+    box-shadow: none;
+  }
+
+  .tickets-context-scrim,
+  .ticket-context-close,
+  .ticket-context-toggle {
+    display: none;
+  }
 }
 
 .tickets-welcome,
@@ -716,7 +999,7 @@
 .ticket-composer {
   position: relative;
   flex-shrink: 0;
-  padding: 14px 20px;
+  padding: 12px 16px 14px;
   background: var(--t-surface);
   border-top: 1px solid var(--t-line);
   transition: background-color 140ms ease, border-color 140ms ease;
@@ -731,33 +1014,64 @@
   margin-bottom: 8px;
   padding: 6px 10px;
   border: 1px dashed var(--t-accent);
-  border-radius: 8px;
-  color: var(--t-accent);
+  border-radius: 10px;
+  color: var(--t-accent-text);
   font-size: 12px;
   text-align: center;
 }
 
+/* 待发送的图片缩略图条：位于输入框上方，窄屏可横向滑动 */
+.ticket-composer .ticket-pending-images {
+  flex-wrap: nowrap;
+  margin-bottom: 10px;
+  padding-bottom: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ticket-composer .ticket-pending-images::-webkit-scrollbar {
+  display: none;
+}
+
+.ticket-composer-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--t-line-strong);
+  border-radius: 14px;
+  background: var(--t-bg);
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.ticket-composer-field:focus-within {
+  border-color: var(--t-accent);
+  background: var(--t-surface);
+  box-shadow: 0 0 0 3px var(--t-accent-soft);
+}
+
 .ticket-composer textarea {
   display: block;
-  resize: vertical;
-  min-height: 64px;
-  max-height: 220px;
+  resize: none;
+  min-height: 44px;
+  max-height: 200px;
   width: 100%;
+  padding: 4px 0;
   border: 0;
+  overflow-y: auto;
   background: transparent;
   color: var(--t-text);
   font-size: 13px;
   line-height: 1.7;
-  padding: 6px 0;
+  outline: 0;
 }
 
 .ticket-composer textarea::placeholder {
   color: var(--t-muted);
 }
 
-.ticket-composer textarea:focus-visible {
-  outline-offset: 3px;
-  border-radius: 6px;
+.ticket-composer textarea:disabled {
+  opacity: 0.6;
 }
 
 .ticket-composer-actions {
@@ -765,7 +1079,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-top: 10px;
 }
 
 .ticket-composer-tools {
@@ -776,14 +1089,24 @@
 }
 
 .ticket-attach-button {
-  border: 1px solid var(--t-line);
+  border: 0;
+  background: transparent;
 }
 
 .ticket-character-count {
-  font-size: 10px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--t-surface-alt);
   color: var(--t-muted);
+  font-size: 10.5px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.ticket-character-count.is-full {
+  background: color-mix(in srgb, var(--t-warn) 14%, transparent);
+  color: var(--t-warn-text);
+  font-weight: 600;
 }
 
 .ticket-modal-attachments {
@@ -987,9 +1310,6 @@
   .tickets-workspace {
     grid-template-columns: minmax(230px, 33%) minmax(0, 1fr);
   }
-  .ticket-requester-info {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .ticket-detail-header {
     max-height: min(52%, 420px);
   }
@@ -1026,7 +1346,7 @@
     min-height: 0;
   }
   .ticket-composer textarea {
-    max-height: 120px;
+    max-height: 132px;
   }
   .ticket-detail-title h2 {
     font-size: 16px;
@@ -1042,23 +1362,31 @@
     padding-bottom: 14px;
   }
   .tickets-heading h1 {
-    font-size: 20px;
+    font-size: 19px;
   }
   .tickets-heading-icon {
-    display: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
   }
   .tickets-heading-actions {
-    gap: 4px;
+    gap: 6px;
   }
   .tickets-sync {
     display: none;
   }
   .tickets-status-tabs {
-    gap: 20px;
+    display: flex;
+    width: 100%;
+    scroll-snap-type: x proximity;
+  }
+  .tickets-status-tabs button {
+    scroll-snap-align: start;
+    padding-inline: 10px;
   }
   .tickets-quota {
     font-size: 11px;
-    margin: 0 0 12px;
+    margin: 8px 0 0;
   }
   .tickets-quota time {
     width: 100%;
@@ -1091,35 +1419,18 @@
   .ticket-detail-meta time {
     margin-left: 0;
   }
-  .ticket-requester-info {
-    gap: 7px 12px;
-    font-size: 11px;
-  }
-  .ticket-requester-info > div {
-    flex-direction: column;
-    gap: 2px;
-  }
-  .ticket-requester-info .ticket-requester-email {
-    grid-column: 1 / -1;
-  }
-  .ticket-requester-info .ticket-requester-registered {
-    display: none;
-  }
-  .ticket-requester-stats {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
   .ticket-composer {
-    padding: 12px;
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px));
   }
-  .ticket-composer-actions .ticket-button {
-    padding-inline: 10px;
-    font-size: 12px;
+  .ticket-composer-field {
+    padding: 6px 6px 6px 10px;
+    border-radius: 12px;
   }
   .ticket-composer textarea {
-    min-height: 58px;
+    min-height: 40px;
   }
   .ticket-closed-bar {
-    padding: 12px;
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -1136,14 +1447,26 @@
     height: 44px;
     flex: 0 0 44px;
   }
-  .ticket-button,
+  /* .btn 是应用级组件，只在本页与工单弹窗内放大，避免波及其他页面 */
+  .tickets-page .btn,
+  .ticket-dialog-btn,
   .ticket-text-button,
   .tickets-status-tabs button {
+    min-height: 44px;
+  }
+  .tickets-search {
     min-height: 44px;
   }
   .ticket-lightbox-btn {
     width: 44px;
     height: 44px;
+  }
+}
+
+/* 矮视口（横屏手机）：头部让出高度，保证时间线仍有可读区域 */
+@media (max-height: 560px) and (max-width: 900px) {
+  .ticket-detail-header {
+    max-height: 34%;
   }
 }
 
@@ -1157,7 +1480,6 @@
     opacity: 0.7;
   }
   .ticket-icon-button,
-  .ticket-button,
   .ticket-text-button,
   .ticket-list-item,
   .ticket-composer,

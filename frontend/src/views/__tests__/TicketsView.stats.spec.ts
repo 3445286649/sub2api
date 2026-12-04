@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, shallowMount, type VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import TicketsView from '../TicketsView.vue'
@@ -58,15 +58,21 @@ async function mountDetail(detail: TicketDetail, admin = true) {
   })
   await router.push(admin ? '/admin/tickets/1' : '/tickets/1')
   await router.isReady()
-  wrapper = shallowMount(TicketsView, {
+  wrapper = mount(TicketsView, {
     props: { admin },
     global: {
       plugins: [router],
       stubs: {
         AppLayout: { template: '<div><slot /></div>' },
+        Select: { props: ['options', 'modelValue', 'size', 'disabled'], template: '<div class="stub-select" />' },
+        BaseDialog: {
+          props: ['show'],
+          template: '<div v-if="show" class="stub-dialog"><slot /><slot name="footer" /></div>',
+        },
+        ConfirmDialog: { template: '<div />' },
         TicketTimeline: {
-          template: '<div />',
-          methods: { scrollToBottom: vi.fn() },
+          template: '<div class="stub-timeline" />',
+          methods: { scrollToBottom: vi.fn(), capturePosition: vi.fn(), restorePosition: vi.fn() },
         },
       },
     },
@@ -190,7 +196,11 @@ describe('TicketsView requester statistics availability', () => {
   })
 
   it('guards spinners with reduced-motion and keeps 16px mobile inputs', () => {
-    const source = readFileSync(resolve(__dirname, '../TicketsView.vue'), 'utf8')
+    // 工作区外壳的加载态分布在页面与回复框两处，拆分组件后一并统计。
+    const source = [
+      readFileSync(resolve(__dirname, '../TicketsView.vue'), 'utf8'),
+      readFileSync(resolve(__dirname, '../../components/tickets/TicketComposer.vue'), 'utf8'),
+    ].join('\n')
     const cssSource = readFileSync(resolve(__dirname, '../../styles/tickets.css'), 'utf8')
     const spinMatches = source.match(/animate-spin/g) || []
     expect(spinMatches).toHaveLength(5)
